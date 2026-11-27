@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101126-19" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101126-20" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1240,7 +1240,7 @@ function tipoEq(e){const s=String(e&&e.equipo||'').normalize('NFD').replace(/[̀
 const eqSel=ctx=>ctx==='cq'?S.cq:S.F.eq;
 function eqCombo(ctx,ph){const sel=eqSel(ctx),e=sel?eqDe(sel):null,ab=S.eqAb===ctx||(ctx==='cq'&&!sel);
   return `<div class="eqcb ${ab?'ab':''} ${ctx==='f'?'fino':''}" id="eqCb" data-ctx="${ctx}">
-   <input id="eqIn" class="eqin up" ${ctx==='cq'?'readonly':''} autocomplete="off" placeholder="${ph||'— elegir equipo —'}" value="${ab?esc(S.eqf||''):sel?esc(sel):''}" onclick="tocarEq('${ctx}')" oninput="S.eqf=this.value;$('eqLst').innerHTML=eqGrupos('${ctx}')">
+   <input id="eqIn" class="eqin up" ${(ctx==='cq'||!(ab&&S.eqf))?'readonly':''} autocomplete="off" placeholder="${ph||'— elegir equipo —'}" value="${ab?esc(S.eqf||''):sel?esc(sel):''}" onclick="tocarEq('${ctx}')" oninput="S.eqf=this.value;$('eqLst').innerHTML=eqGrupos('${ctx}')">
    <i onclick="event.stopPropagation();tglEq('${ctx}')">${ab?'▲':'▼'}</i>
    <div class="eqdrop" id="eqLst" style="${ab?'':'display:none'}">${ab?eqGrupos(ctx):''}</div></div>`;}
 function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
@@ -1253,13 +1253,13 @@ function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
   const K=Object.keys(G).sort();if(!K.length)return '<div class="dim" style="padding:8px">'+(eqObra().length?'Sin equipos con ese filtro.':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}.`)+'</div>';
   return K.map(t=>`<div class="eqg">${esc(t)} <small>(${String(G[t].length).padStart(2,'0')})</small></div><div class="eqc">${G[t].sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap)).map(x=>`<span class="${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${esc(x.cod_sap)}</span>`).join('')}</div>`).join('');}
 function abrirEq(ctx,si){const cb=$('eqCb'),l=$('eqLst'),i=$('eqIn');if(!cb)return;S.eqf='';
-  if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';cb.querySelector('i').textContent='▲';
+  if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';i.readOnly=true;i.placeholder='toca otra vez para escribir';cb.querySelector('i').textContent='▲';
     setTimeout(()=>{const z=$('eqLst');if(z&&z.scrollIntoView&&S.eqAb===ctx)z.scrollIntoView({block:'nearest',behavior:'smooth'});},350);}   // si el teclado tapa la lista, se desplaza para mostrarla
-  else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=ctx==='cq';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
+  else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=true;i.placeholder='— elegir equipo —';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
 function tglEq(ctx){abrirEq(ctx,!$('eqCb').classList.contains('ab'));}
 /* 1er toque: abre la lista (sin teclado) · 2do toque: escribir para filtrar */
-function tocarEq(ctx){const i=$('eqIn');if(!$('eqCb').classList.contains('ab')){abrirEq(ctx,true);if(ctx==='f'&&i)i.placeholder='escribe el número (ej. 14)';return;}
-  if(i&&i.readOnly){i.readOnly=false;i.placeholder='escribe código o tipo…';i.focus();}}
+function tocarEq(ctx){const i=$('eqIn');if(!$('eqCb').classList.contains('ab')){abrirEq(ctx,true);return;}
+  if(i&&i.readOnly){i.readOnly=false;i.placeholder=ctx==='f'?'escribe el número (ej. 14)':'escribe código o tipo…';i.focus();}}
 function pickEq(ctx,c){S.eqAb=null;S.eqf='';if(ctx==='cq')return elegirCq(c);
   guardarCampos();const e=eqDe(c);S.F.eq=c;S.F.eqTxt=c+' · '+(e&&e.equipo||'');S.F.ch.estado=paradaAbierta(c)?'INOPERATIVO':'OPERATIVO';S.F.ch.parTur=null;pintar();}
 document.addEventListener('click',ev=>{const cb=$('eqCb');if(cb&&cb.classList.contains('ab')&&!ev.target.closest('#eqCb'))abrirEq(cb.dataset.ctx,false);
