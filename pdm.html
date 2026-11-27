@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101126-6" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.101126-7" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -426,20 +426,28 @@ async function pintarSeg(){const v=document.getElementById('v-seg'),h=new Date()
   let L=[];for(let d=0;;d+=1000){let q=sb.from('pdm_registros').select('fecha,tecnicos,obra').eq('anulado',false).gte('fecha',dias[0]).lte('fecha',hoy);if(SEG.obra)q=q.eq('obra',SEG.obra);
     const {data,error}=await q.range(d,d+999);if(error){v.innerHTML=ctl+`<div class="card vacio">${esc(error.message)}</div>`;enlaza();return;}L=L.concat(data||[]);if(!data||data.length<1000)break;}
   const M={};L.forEach(r=>(r.tecnicos||[]).forEach(t=>{const m=M[t]=M[t]||{};m[r.fecha]=(m[r.fecha]||0)+1;}));
+  /* externos (taller tercero / representante): se listan aparte y se indica si dejaron equipos inoperativos */
+  const P={};try{let qp=sb.from('pdm_paradas').select('cod_sap,obra,reg_inicio').is('fin',null).eq('anulado',false);if(SEG.obra)qp=qp.eq('obra',SEG.obra);
+    const {data:ps}=await qp;const ids=[...new Set((ps||[]).map(p=>p.reg_inicio).filter(Boolean))],por={};
+    for(let i=0;i<ids.length;i+=100){const {data:rs}=await sb.from('pdm_registros').select('id,tecnicos').in('id',ids.slice(i,i+100));(rs||[]).forEach(r=>por[r.id]=r.tecnicos||[]);}
+    (ps||[]).forEach(p=>(por[p.reg_inicio]||[]).filter(t=>/^OTRO:/.test(t)).forEach(t=>{(P[t]=P[t]||[]);if(!P[t].includes(p.cod_sap))P[t].push(p.cod_sap);}));}catch(_){}
+  const X=[...new Set([...Object.keys(M).filter(k=>/^OTRO:/.test(k)),...Object.keys(P)])].sort();
   const enSeg=segFn();
   const T=COL.filter(c=>c.activo!==false&&enSeg(c)&&(!SEG.obra||c.obra===SEG.obra)).map(c=>({cod:c.codigo,nom:[c.nombres,c.ap_paterno].filter(Boolean).join(' ')}));
   Object.keys(M).forEach(cod=>{if(!/^OTRO:/.test(cod)&&!T.some(t=>t.cod===cod)&&!COL.some(c=>c.codigo===cod&&!enSeg(c)))T.push({cod,nom:'(no figura en colaboradores)'});});
   T.sort((a,b)=>String(a.cod).localeCompare(String(b.cod)));
+  const nIn=T.length;X.forEach(k=>T.push({cod:k,nom:'',ext:true,pe:P[k]||[]}));
   const colTot=dias.map(d=>T.reduce((s,t)=>s+((M[t.cod]||{})[d]||0),0));
   const cab=dias.map(d=>{const dt=new Date(d+'T12:00:00');return `<th class="${dt.getDay()===0?'dom':''} ${d===hoy?'hoy':''}">${d.slice(8)}<small>${SEGD[dt.getDay()]}</small></th>`;}).join('');
   const filas=T.map(t=>{const m=M[t.cod]||{};let tot=0;
     const c=dias.map(d=>{const k=m[d]||0;tot+=k;return k?`<td class="n" data-t="${esc(t.cod)}" data-d="${d}">${k}</td>`:`<td class="x">X</td>`;}).join('');
-    return `<tr><td class="nm"><b class="mono">${esc(t.cod)}</b> <span class="dim">${esc(t.nom)}</span></td>${c}<td class="tt">${tot}</td></tr>`;}).join('');
+    const nombre=t.ext?`<b>${esc(t.cod.replace(/^OTRO:\s*/,''))}</b> <span class="dim">externo</span>${t.pe.length?` <span class="pill p-b" title="Equipos que siguen inoperativos: ${esc(t.pe.join(', '))}">⏳ ${t.pe.length} inop.: ${esc(t.pe.join(', '))}</span>`:''}`:`<b class="mono">${esc(t.cod)}</b> <span class="dim">${esc(t.nom)}</span>`;
+    return `<tr${t.ext?' style="background:#fffbea"':''}><td class="nm"${t.ext?' style="background:#fffbea"':''}>${nombre}</td>${c}<td class="tt">${tot}</td></tr>`;}).join('');
   v.innerHTML=ctl+`<div class="tw" style="max-height:none"><table class="sg"><thead><tr><th style="text-align:left;position:sticky;left:0;z-index:3">Colaborador</th>${cab}<th>Total</th></tr></thead>
-    <tbody>${filas||'<tr><td class="vacio" colspan="'+(dias.length+2)+'">Sin colaboradores para esta obra.</td></tr>'}<tr class="tot"><td class="nm" style="background:#f4f6fa">Total del día</td>${colTot.map(x=>`<td>${x}</td>`).join('')}<td>${colTot.reduce((a,b)=>a+b,0)}</td></tr></tbody></table></div>`;
+    <tbody>${filas||'<tr><td class="vacio" colspan="'+(dias.length+2)+'">Sin colaboradores para esta obra.</td></tr>'}<tr class="tot"><td class="nm" style="background:#f4f6fa">Total del día</td>${colTot.map(x=>`<td>${x}</td>`).join('')}<td>${colTot.reduce((a,b)=>a+b,0)}</td></tr></tbody></table></div>`+(X.length?`<div class="dim" style="margin-top:8px;font-size:11.5px">Los externos (taller tercero / representante de marca) se agregan al registrar un parte. «⏳ inop.» = equipos en que participaron y que siguen con la parada abierta: se pasan a operativo desde la app (Equipos inoperativos → Pasar a OPERATIVO) o aquí, con ✎ Editar la parada.</div>`:'');
   enlaza();
   v.querySelectorAll('td.n').forEach(td=>td.onclick=()=>{FIL.tec.clear();FIL.tec.add(td.dataset.t);fDesde.value=fHasta.value=td.dataset.d;PER='';pintarFil();irVista('reg');buscar(0);});
-  pie.textContent=`Seguimiento · ${T.length} colaborador(es) · ${dias.length} día(s) · ${L.length} registro(s)`;}
+  pie.textContent=`Seguimiento · ${nIn} colaborador(es)${X.length?' + '+X.length+' externo(s)':''} · ${dias.length} día(s) · ${L.length} registro(s)`;}
 
 /* ═══════════ EDITAR UN REGISTRO (solo administrador): corregir o completar datos que faltan ═══════════ */
 const aIsoE=v=>{if(!v)return null;const d=new Date(v);return isNaN(d)?null:d.toISOString();};

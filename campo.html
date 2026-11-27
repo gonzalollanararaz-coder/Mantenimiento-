@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101126-17" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101126-19" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -215,6 +215,7 @@ input.fill::placeholder{color:#c9b98a;-webkit-text-fill-color:#c9b98a;opacity:1;
 .sgs{display:flex;gap:4px}.sgs div{flex:1;min-width:0;text-align:center;border-radius:8px;padding:5px 0 3px;font-size:14px;font-weight:800}
 .sgs div small{display:block;font-size:9.5px;font-weight:600;color:var(--mu);margin-top:1px}
 .sgs .n{background:#16301f;color:#4ade80}.sgs .x{background:#3a1c1c;color:#f87171}.sgs .hoy{outline:2px solid var(--am)}
+.sgc.ext{border-left:3px solid var(--am)}.sgp{margin-top:9px;font-size:12.5px;color:#fbbf24;line-height:1.55}.sgp .pill{display:inline-block;margin-top:6px;cursor:pointer}
 .sgs.t14 div{font-size:12.5px;padding:4px 0 2px}.sgs.t14 div small{font-size:8.5px}
 .inoc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.inoc .cod{font-size:21px;font-weight:900;color:var(--am)}.inoc .hr{font-size:20px;font-weight:900;color:#f87171;white-space:nowrap}.inoc .hr small{font-size:12px;color:var(--mu);font-weight:600}
 .inoc .nm{color:var(--mu);font-size:13px}.inoc .mot{display:inline-block;margin-top:6px;background:#2a1414;border:1px solid #7f1d1d;color:#fca5a5;border-radius:7px;padding:2px 8px;font-size:12.5px;font-weight:700}
@@ -1245,14 +1246,15 @@ function eqCombo(ctx,ph){const sel=eqSel(ctx),e=sel?eqDe(sel):null,ab=S.eqAb===c
 function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
   if(ctx==='f'){const Q=String(S.eqf||'').toUpperCase().trim(),L=eqObra().filter(x=>!Q||String(x.cod_sap).toUpperCase().includes(Q)).sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap));
     const otroR=(!Q||'OTRO'.includes(Q)||!L.length)?`<div class="eqr ${sel==='OTRO'?'on':''}" style="border-top:1px dashed #3a434d;font-style:italic" onclick="event.stopPropagation();pickEq('f','OTRO')">OTRO · equipo que no está en la lista</div>`:'';
-    if(!L.length)return '<div class="dim" style="padding:10px">Ningún código coincide</div>'+otroR;
+    if(!L.length)return '<div class="dim" style="padding:10px">'+(eqObra().length?'Ningún código coincide':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}. Revisa su status en la pestaña Equipos o usa OTRO.`)+'</div>'+otroR;
     const mk=c=>{const i=Q?c.toUpperCase().indexOf(Q):-1;return i<0?esc(c):esc(c.slice(0,i))+'<b>'+esc(c.slice(i,i+Q.length))+'</b>'+esc(c.slice(i+Q.length));};
     return L.map(x=>`<div class="eqr ${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('f','${esc(x.cod_sap)}')">${mk(x.cod_sap)}</div>`).join('')+otroR;}
   eqObra().filter(x=>!q||nrm(x.cod_sap+' '+tipoEq(x)+' '+(x.equipo||'')).includes(q)).forEach(x=>{const t=tipoEq(x);(G[t]=G[t]||[]).push(x);});
-  const K=Object.keys(G).sort();if(!K.length)return '<div class="dim" style="padding:8px">Sin equipos.</div>';
+  const K=Object.keys(G).sort();if(!K.length)return '<div class="dim" style="padding:8px">'+(eqObra().length?'Sin equipos con ese filtro.':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}.`)+'</div>';
   return K.map(t=>`<div class="eqg">${esc(t)} <small>(${String(G[t].length).padStart(2,'0')})</small></div><div class="eqc">${G[t].sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap)).map(x=>`<span class="${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${esc(x.cod_sap)}</span>`).join('')}</div>`).join('');}
 function abrirEq(ctx,si){const cb=$('eqCb'),l=$('eqLst'),i=$('eqIn');if(!cb)return;S.eqf='';
-  if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';cb.querySelector('i').textContent='▲';}
+  if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';cb.querySelector('i').textContent='▲';
+    setTimeout(()=>{const z=$('eqLst');if(z&&z.scrollIntoView&&S.eqAb===ctx)z.scrollIntoView({block:'nearest',behavior:'smooth'});},350);}   // si el teclado tapa la lista, se desplaza para mostrarla
   else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=ctx==='cq';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
 function tglEq(ctx){abrirEq(ctx,!$('eqCb').classList.contains('ab'));}
 /* 1er toque: abre la lista (sin teclado) · 2do toque: escribir para filtrar */
@@ -1302,20 +1304,32 @@ const SEGD=['D','L','M','M','J','V','S'];
 /* puestos que aparecen en el seguimiento: los marcados en Configuración → Puestos de trabajo (sin esa columna: todos menos supervisores) */
 const enSegApp=c=>{const L=S.MAE.filter(m=>m.tipo==='ESPECIALIDAD');if(!L.some(m=>'seguimiento' in m))return !esSup(c);
   return L.some(m=>m.seguimiento===true&&nrm(m.valor)===nrm(c.especialidad));};
-async function cargarSeg(){const box=$('sgRes'),n=+(S.segK||'7'),h=new Date(),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+async function cargarSeg(){const n=+(S.segK||'7'),h=new Date(),iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const dias=[];for(let i=n-1;i>=0;i--)dias.push(iso(new Date(h.getTime()-i*86400000)));
-  const key='seg_'+(S.obra||'todas')+'_'+n;let M=await DB.get(key).catch(()=>null);
+  const key='seg2_'+(S.obra||'todas')+'_'+n;let C=await DB.get(key).catch(()=>null);      // {M: conteos por persona y día, P: equipos que siguen inoperativos por externo}
   if(S.online){try{let L=[];for(let d=0;;d+=1000){let q=sb.from('pdm_registros').select('fecha,tecnicos').eq('anulado',false).gte('fecha',dias[0]).lte('fecha',dias[n-1]);if(S.obra)q=q.eq('obra',S.obra);
       const {data,error}=await q.range(d,d+999);if(error)throw error;L=L.concat(data||[]);if(!data||data.length<1000)break;}
-    M={};L.forEach(r=>(r.tecnicos||[]).forEach(t=>{const m=M[t]=M[t]||{};m[r.fecha]=(m[r.fecha]||0)+1;}));DB.set(key,M).catch(()=>{});}catch(_){}}
+    const M={};L.forEach(r=>(r.tecnicos||[]).forEach(t=>{const m=M[t]=M[t]||{};m[r.fecha]=(m[r.fecha]||0)+1;}));
+    /* externos (taller tercero / representante): se muestra si dejaron equipos inoperativos (parada abierta) */
+    const P={};try{let qp=sb.from('pdm_paradas').select('cod_sap,obra,reg_inicio').is('fin',null).eq('anulado',false);if(S.obra)qp=qp.eq('obra',S.obra);
+      const {data:ps}=await qp;const ids=[...new Set((ps||[]).map(p=>p.reg_inicio).filter(Boolean))],por={};
+      for(let i=0;i<ids.length;i+=100){const {data:rs}=await sb.from('pdm_registros').select('id,tecnicos').in('id',ids.slice(i,i+100));(rs||[]).forEach(r=>por[r.id]=r.tecnicos||[]);}
+      (ps||[]).forEach(p=>(por[p.reg_inicio]||[]).filter(esOtroTec).forEach(t=>{(P[t]=P[t]||[]);if(!P[t].includes(p.cod_sap))P[t].push(p.cod_sap);}));}catch(_){}
+    C={M,P};DB.set(key,C).catch(()=>{});}catch(_){}}
   if(S.pant!=='seg'||!$('sgRes'))return;
-  if(!M){$('sgRes').innerHTML='Sin datos descargados todavía.';return;}
+  if(!C){$('sgRes').innerHTML='Sin datos descargados todavía.';return;}
+  const M=C.M||{},P=C.P||{};
   const T=(S.COL||[]).filter(c=>enSegApp(c)&&(!S.obra||c.obra===S.obra)).sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo)));
+  const X=[...new Set([...Object.keys(M).filter(esOtroTec),...Object.keys(P)])].sort();            // externos
   const hoy=iso(h),cls=n>7?'sgs t14':'sgs',celdas=f=>dias.map(d=>{const v=f(d),dw=SEGD[new Date(d+'T12:00:00').getDay()]+d.slice(8);return `<div class="${v?'n':'x'} ${d===hoy?'hoy':''}">${v||'X'}<small>${dw}</small></div>`;}).join('');
-  const tot=d=>T.reduce((s,c)=>s+((M[c.codigo]||{})[d]||0),0);
+  const tot=d=>[...T.map(c=>c.codigo),...X].reduce((s,k)=>s+((M[k]||{})[d]||0),0);
   $('sgRes').className='';
-  $('sgRes').innerHTML=(T.length?T.map(c=>{const m=M[c.codigo]||{},suma=dias.reduce((s,d)=>s+(m[d]||0),0);
-      return `<div class="sgc"><div class="t"><div><b>${esc(c.codigo)}</b>${S.col&&c.codigo===S.col.codigo?' <small>· tú</small>':''}<br><small>${esc([String(c.nombres||'').split(' ')[0],c.ap_paterno].filter(Boolean).join(' '))}</small></div><span>${suma}</span></div><div class="${cls}">${celdas(d=>m[d]||0)}</div></div>`;}).join('')
+  const cardsT=T.map(c=>{const m=M[c.codigo]||{},suma=dias.reduce((s,d)=>s+(m[d]||0),0);
+      return `<div class="sgc"><div class="t"><div><b>${esc(c.codigo)}</b>${S.col&&c.codigo===S.col.codigo?' <small>· tú</small>':''}<br><small>${esc([String(c.nombres||'').split(' ')[0],c.ap_paterno].filter(Boolean).join(' '))}</small></div><span>${suma}</span></div><div class="${cls}">${celdas(d=>m[d]||0)}</div></div>`;}).join('');
+  const cardsX=X.length?`<div class="dim" style="margin:14px 0 6px;font-size:12.5px">Taller tercero / representantes de marca</div>`+X.map(k=>{const m=M[k]||{},suma=dias.reduce((s,d)=>s+(m[d]||0),0),pe=P[k]||[];
+      return `<div class="sgc ext"><div class="t"><div><b>${esc(nombreOtro(k))}</b> <small>· externo</small></div><span>${suma}</span></div><div class="${cls}">${celdas(d=>m[d]||0)}</div>
+       ${pe.length?`<div class="sgp">⏳ Pendiente: ${pe.length} equipo${pe.length>1?'s siguen':' sigue'} inoperativo${pe.length>1?'s':''} · ${esc(pe.join(', '))}<br><span class="pill p-w" onclick="ir('ino')">Ver inoperativos y pasar a OPERATIVO</span></div>`:''}</div>`;}).join(''):'';
+  $('sgRes').innerHTML=((T.length||X.length)?cardsT+cardsX
       +`<div class="sgc tot"><div class="t"><b>Total del día</b><span>${dias.reduce((s,d)=>s+tot(d),0)}</span></div><div class="${cls}">${celdas(tot)}</div></div>`
     :'<div class="dim">No hay colaboradores registrados en esta obra.</div>');}
 async function cargarPend(){const box=$('pdRes');let L=(await DB.get('pend').catch(()=>null))||[];
