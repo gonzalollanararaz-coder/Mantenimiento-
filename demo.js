@@ -170,11 +170,11 @@
   }
   function entrar() {
     if (!INFO || !INFO.superadmin) return alert('Solo el superadministrador puede usar el modo prueba.');
-    if (!confirm('MODO PRUEBA\n\nVerás los datos reales, pero nada de lo que guardes, edites o borres llegará a la base.\nAl salir se descarta todo.\n\n¿Entrar?')) return;
+    if (!confirm('¿Entrar al MODO PRUEBA?\nVerás datos reales; nada se guardará.')) return;
     limpiar().then(function () { poner(K, '1'); location.reload(); });
   }
   function salir() { limpiar().then(function () { quitar(K); location.reload(); }); }
-  function reiniciar() { if (!confirm('¿Descartar todo lo hecho en esta prueba y empezar de nuevo?')) return; limpiar().then(function () { location.reload(); }); }
+  function reiniciar() { if (!confirm('¿Reiniciar la prueba?')) return; limpiar().then(function () { location.reload(); }); }
 
   /* 5) aviso visible (solo en la ventana principal) */
   var esApp = /campo\.html/.test(location.pathname);
@@ -185,12 +185,39 @@
       + '#demoPill.on{background:#7c2d12;color:#fff;border:2px solid #FFC20E}#demoPill.off{background:#1f2937;color:#FFC20E;border:1px solid #374151;cursor:pointer;padding:6px 12px;opacity:.85}#demoPill.off:hover{opacity:1}'
       + '#demoPill button{border:none;border-radius:999px;padding:4px 9px;font-weight:700;font-size:11.5px;font-family:inherit;cursor:pointer;background:#FFC20E;color:#1c1500}#demoPill button.s{background:#fff;color:#7c2d12}'
       + '#demoPill small{font-weight:500;opacity:.85}'
-      + 'html.demo-on body::after{content:"";position:fixed;inset:0;border:3px dashed #FFC20E;pointer-events:none;z-index:99980}';
+      + '#demoChip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;background:#1c232b;border-bottom:1px solid #FFC20E;color:#FFC20E;padding:4px 12px;font:800 12.5px/1.2 -apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.03em}'
+      + '#demoChip.off{display:inline-flex;margin-left:auto;margin-right:2px;background:#232930;border:1px solid #39414a;border-radius:999px;padding:4px 7px;font-size:14px;cursor:pointer;opacity:.85}'
+      + '#demoChip.off+#net{margin-left:0}'
+      + '#demoChip button{border:1px solid #39414a;background:#232930;color:#e9ecef;border-radius:999px;padding:3px 12px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}'
+      + 'html.demo-on body::after{content:"";position:fixed;inset:0;border:1.5px dashed #FFC20E;pointer-events:none;z-index:99980}';
     document.head.appendChild(s);
+  }
+  /* en la app: chip dentro de la barra superior (no flota sobre los campos) */
+  function chipApp() {
+    var h = document.querySelector('header'); if (!h) return false;
+    var p = document.getElementById('demoChip');
+    var visible = activo() || (INFO && INFO.superadmin);
+    if (!visible) { if (p) p.remove(); document.documentElement.classList.remove('demo-on'); return true; }
+    var enBarra = activo();
+    if (p && (p.parentNode === h) === enBarra) { p.remove(); p = null; }   // cambia de lugar según el estado
+    if (!p) { p = document.createElement(enBarra ? 'div' : 'span'); p.id = 'demoChip';
+      if (enBarra) h.parentNode.insertBefore(p, h.nextSibling); else h.insertBefore(p, document.getElementById('net') || null); }
+    if (activo()) {
+      document.documentElement.classList.add('demo-on');
+      var cta = INFO && INFO.demo;
+      p.className = 'on'; p.onclick = null; p.title = cta ? 'Cuenta de prueba' : 'Modo prueba';
+      p.innerHTML = '<span>🧪 ' + (cta ? 'CUENTA DEMO' : 'MODO PRUEBA') + '</span>' + (cta ? '' : '<button>Salir</button>');
+      var b = p.querySelector('button'); if (b) b.onclick = function (e) { e.stopPropagation(); if (confirm('¿Salir del MODO PRUEBA?')) salir(); };
+    } else {
+      document.documentElement.classList.remove('demo-on');
+      p.className = 'off'; p.innerHTML = '🧪'; p.title = 'Entrar al modo prueba'; p.onclick = entrar;
+    }
+    return true;
   }
   function pintarPill() {
     if (!ARRIBA || !document.body) return;
     css();
+    if (esApp && chipApp()) return;
     var p = document.getElementById('demoPill');
     var visible = activo() || (INFO && INFO.superadmin);
     if (!visible) { if (p) p.remove(); document.documentElement.classList.remove('demo-on'); return; }
@@ -201,7 +228,7 @@
       p.className = 'on';
       p.innerHTML = '🧪 MODO PRUEBA <small>· nada se guarda' + (n ? ' · ' + n + ' cambio' + (n === 1 ? '' : 's') + ' simulado' + (n === 1 ? '' : 's') : '') + (cta && INFO.demo_hasta ? ' · vence ' + INFO.demo_hasta.split('-').reverse().join('/') : '') + '</small>'
         + '<button title="Descartar lo hecho en la prueba">↺ Reiniciar</button>' + (cta ? '' : '<button class="s" title="Volver a los datos reales">Salir</button>');
-      var b = p.querySelectorAll('button'); b[0].onclick = reiniciar; if (b[1]) b[1].onclick = function () { if (confirm('¿Salir del modo prueba? Se descarta todo lo simulado.')) salir(); };
+      var b = p.querySelectorAll('button'); b[0].onclick = reiniciar; if (b[1]) b[1].onclick = function () { if (confirm('¿Salir del MODO PRUEBA?')) salir(); };
     } else {
       document.documentElement.classList.remove('demo-on');
       p.className = 'off'; p.title = 'Entrar al modo prueba (solo superadministrador)'; p.innerHTML = '🧪 Prueba'; p.onclick = entrar;

@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-1" data-pagina="REPORTE (app de campo)">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="gllr-version" content="V.061226-2" data-pagina="REPORTE (app de campo)">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
 <link rel="icon" href="campo-32.png" sizes="32x32">
@@ -17,6 +17,12 @@
 (function(){try{var sw=Math.min(screen.width,screen.height);
 if(sw&&sw<700&&window.innerWidth>sw*1.5){document.documentElement.style.zoom=(window.innerWidth/screen.width).toFixed(2);}
 }catch(e){}})();
+/* sin zoom: ni pellizco ni doble toque; el ancho se ajusta al de cada celular */
+(function(){var no=function(e){e.preventDefault();};
+document.addEventListener('gesturestart',no,{passive:false});document.addEventListener('gesturechange',no,{passive:false});
+document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+document.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
+var st=document.createElement('style');st.textContent='html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}html,body{max-width:100%;overflow-x:hidden}';document.head.appendChild(st);})();
 </script>
 <script src="supabase.js"></script>
 <script src="demo.js"></script>
