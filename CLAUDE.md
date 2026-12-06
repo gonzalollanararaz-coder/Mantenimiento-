@@ -32,3 +32,7 @@ Web y app de la **Unidad de Equipos (UDE) de JJC Contratistas Generales**. Dueñ
 ## Flujo de trabajo con GitHub
 - Trabajar en una rama `claude/...`, subir y **crear Pull Request**; Gonzalo revisa y hace Merge a `main` (que publica la web).
 - Los `.sql` se entregan aparte: Gonzalo los ejecuta en Supabase → SQL Editor. Deben poder re-ejecutarse sin error.
+
+## Mantener este archivo
+- Al terminar cada cambio importante (nueva pestaña, tabla, regla o decisión),
+  actualiza este CLAUDE.md en la misma rama y en el mismo Pull Request.
