@@ -2,12 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091126-1" data-pagina="Usuarios">
+<meta name="gllr-version" content="V.061226-1" data-pagina="Usuarios">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Usuarios &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="supabase.js"></script>
+<script src="demo.js"></script>
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--ink:#1a1d21;--mu:#6b747d;--line:#e1e5ea;--navy:#1F3864;--azul:#4254A5}
 *{box-sizing:border-box}
@@ -111,7 +112,9 @@ async function cargar(){
   if(!es.error&&es.data&&es.data.length)ESPS=es.data.filter(x=>x.activo!==false).sort((a,b)=>(a.orden??999)-(b.orden??999)).map(x=>x.valor);
   COL=c.data||[];OBRAS=[...new Set((m.data||[]).map(x=>x.cod_proyec).filter(Boolean))].sort();
   REP={};(g.data||[]).forEach(r=>(r.tecnicos||[]).forEach(t=>REP[t]=(REP[t]||0)+1));
+  try{const {data:ex,error:ee}=await sb.from('profiles').select('id,superadmin,demo,demo_hasta');if(!ee)(ex||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),...x};});}catch(_){}
   armar();pintar();if(selKey)abrir(selKey,true);}
+const SUPER=()=>!!(yo&&PRO[yo.id]&&PRO[yo.id].superadmin);
 function armar(){R=COL.map(c=>{const u=c.user_id?USR.find(x=>x.id===c.user_id)||null:null;return {key:'c'+c.id,c,u};});
   USR.forEach(u=>{if(!COL.some(c=>c.user_id===u.id))R.push({key:'u'+u.id,c:null,u});});
   R=R.filter(r=>!((r.u&&r.u.id===yo.id)||(r.c&&r.c.user_id===yo.id)));}
@@ -160,7 +163,8 @@ function codigoNuevo(n,p,m){const base=codigoBase(n,p),u=COL.map(c=>c.codigo).co
 function partirNombre(t){const w=up(t).split(' ').filter(Boolean);if(w.length>=3){const m=w.pop(),p=w.pop();return [w.join(' '),p,m];}if(w.length===2)return [w[0],w[1],''];return [w[0]||'','',''];}
 function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerrar();return;}const e=est(r),pf=perfilDe(r),pg=pags(r),ob=obrasDe(r),ad=esAdm(r);
   const [pn,pp,pm]=r.c?[r.c.nombres,r.c.ap_paterno,r.c.ap_materno||'']:partirNombre(r.u.nombre&&!r.u.nombre.includes('@')?r.u.nombre:'');
-  $('dTit').textContent=nomR(r);$('dSub').innerHTML=`${r.c?'<span class="cod">'+esc(r.c.codigo)+'</span> · ':''}${estP(e)}${ad?' <span class="pill a">admin</span>':''}`;
+  const pxs=r.u?PRO[r.u.id]||{}:{};
+  $('dTit').textContent=nomR(r);$('dSub').innerHTML=`${r.c?'<span class="cod">'+esc(r.c.codigo)+'</span> · ':''}${estP(e)}${ad?' <span class="pill a">admin</span>':''}${pxs.superadmin?' <span class="pill a">superadmin</span>':''}${pxs.demo?' <span class="pill a" style="background:#7c2d12;color:#fff">DEMO</span>':''}`;
   const colSec=r.c?`<div class="sec"><h4>Datos del colaborador</h4><div class="fr">
      <label>Nombres<input data-c="nombres" value="${esc(pn)}"></label><label>Ap. paterno<input data-c="ap_paterno" value="${esc(pp)}"></label>
      <label>Ap. materno<input data-c="ap_materno" value="${esc(pm)}"></label><label>Puesto de trabajo<select data-c="especialidad"><option value="">—</option>${espsCon(r.c.especialidad).map(x=>`<option ${x===r.c.especialidad?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -183,7 +187,15 @@ function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerr
     <div class="sec"><h4>App del celular</h4><div class="tg app ${ad?'dis':''}"><span class="${ad||pg.includes('campo')?'on':''}" data-pg="campo">App REPORTE</span></div></div>
     <div class="sec"><h4>Pestañas de la web</h4><div class="tg ${ad?'dis':''}">${PEST.map(([k,l])=>`<span class="${ad||pg.includes(k)?'on':''}" data-pg="${k}">${l}</span>`).join('')}</div>${ad?'<div class="msg" style="margin-top:6px">El administrador entra a todas.</div>':''}</div>
     <div class="sec"><h4>Obras que ve</h4><div class="tg ${ad?'dis':''}"><span class="${ad||(OBRAS.length&&OBRAS.every(o=>ob.includes(o)))?'on':''}" data-all>Todas</span>${OBRAS.map(o=>`<span class="${ad||ob.includes(o)?'on':''}" data-o="${esc(o)}">${esc(o)}${r.c&&o===r.c.obra?' ★':''}</span>`).join('')}</div>${ad?'<div class="msg" style="margin-top:6px">El administrador ve todas las obras.</div>':''}</div>`;
-  $('dB').innerHTML=colSec+ingSec+permSec;
+  const px=r.u?PRO[r.u.id]||{}:{};
+  const demoSec=r.u&&SUPER()&&!px.superadmin?`<div class="sec"><h4>🧪 Cuenta de prueba (DEMO)</h4>
+     <div class="tg"><span class="${px.demo?'on':''}" id="dmTg">${px.demo?'Es cuenta DEMO':'Convertir en cuenta DEMO'}</span></div>
+     ${px.demo?`<div class="fr" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Vence el<input type="date" id="dmHasta" value="${esc(px.demo_hasta||'')}"></label></div>`:''}
+     <div class="msg" style="margin-top:6px">Ve los datos reales de las pestañas y obras marcadas abajo, pero <b>nada de lo que haga se guarda</b> (la base se lo impide). Al vencer, ya no puede ingresar.</div></div>`:'';
+  $('dB').innerHTML=colSec+ingSec+demoSec+permSec;
+  if($('dmTg'))$('dmTg').onclick=()=>{const on=!px.demo;if(on&&esAdm(r))return alert('Un administrador no puede ser cuenta DEMO. Cámbiale primero el perfil.');
+    const h=new Date(Date.now()+30*864e5).toISOString().slice(0,10);guardarPerfil(r,on?{demo:true,demo_hasta:px.demo_hasta||h}:{demo:false,demo_hasta:null});};
+  if($('dmHasta'))$('dmHasta').onchange=e=>guardarPerfil(r,{demo_hasta:e.target.value||null});
   $('dF').innerHTML=(e==='pend'?`<button class="btn pri" data-a="ok">✓ Aprobar</button><button class="btn r" data-a="del">Rechazar</button>`:'')+`<span class="okm" id="okm"></span><span class="sp"></span>${!r.u&&r.c?'<button class="btn r" id="delC">Eliminar colaborador</button>':''}<button class="btn" id="cerrar2">Cerrar</button>`;
   conectar(r);if(!quieto){$('dB').scrollTop=0;$('dr').classList.add('on');$('veil').classList.add('on');}pintar();}
 function ok(t){const m=$('okm');if(m){m.textContent=t||'✓ Guardado';clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',1800);}}
