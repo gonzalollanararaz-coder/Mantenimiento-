@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.071226-3" data-pagina="SOS">
+<meta name="gllr-version" content="V.071226-4" data-pagina="SOS">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SOS &mdash; Muestreo de Aceites</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1364,10 +1364,12 @@ function svgGraficoFicha(claves,historial,W,H){
   const xAt=ix=>n<=1?padL+anchoPlot/2:padL+ix*anchoPlot/(n-1);
   const yAt=v=>padT+(H-padT-padB)*(1-v/max);
   let svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font-family:inherit">`;
-  for(let gl=0;gl<=4;gl++){
-    const y=padT+(H-padT-padB)*(1-gl/4);
+  // menos rayas en el eje si el gráfico es bajo (así los números no se enciman)
+  const altoPlot=H-padT-padB, nGl=altoPlot>=90?4:altoPlot>=50?2:1;
+  for(let gl=0;gl<=nGl;gl++){
+    const y=padT+altoPlot*(1-gl/nGl);
     svg+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#e6e9ec"/>`;
-    svg+=`<text x="${padL-5}" y="${y+4.5}" font-size="${FP}" text-anchor="end" fill="#555">${f1(max*gl/4)}</text>`;
+    svg+=`<text x="${padL-5}" y="${y+4.5}" font-size="${FP}" text-anchor="end" fill="#555">${f1(max*gl/nGl)}</text>`;
   }
   historial.forEach((h,ix)=>{
     const x=xAt(ix), y=H-padB+15, fe=fmtDate(h.f_muestreo);
@@ -1431,9 +1433,10 @@ function fichaSOS(id){
   const grupos=gruposFicha();
 
   // ── gráficos 2×2 ──
-  const GW=358, GH=117;
-  const graficos=grupos.map(g=>{const r=svgGraficoFicha(g.claves,historial,GW,GH);
+  const GW=358, GH=117;   // GH = alto de cada gráfico con el cuadro de gráficos en su alto normal (400 px)
+  const graficosHTML=gh=>grupos.map(g=>{const r=svgGraficoFicha(g.claves,historial,GW,gh);
     return `<div class="fcard"><b>${esc(g.titulo.toUpperCase())}</b><div class="fley">${r.leyenda}</div>${r.svg}</div>`;}).join('');
+  const graficos=graficosHTML(GH);
 
   // ── comparativa: últimas 6 muestras, en 2 columnas ──
   const ultimas=historial.slice(-6);
@@ -1476,7 +1479,7 @@ function fichaSOS(id){
       ${img?`<img src="${img}" alt="" style="height:56px;width:auto;flex:0 0 auto;border-radius:8px">`:''}
       <div id="fEst" style="flex:1;min-width:0;text-align:center;font-size:20pt;font-weight:700;color:${est.c};line-height:1.05;white-space:nowrap">${esc(est.t)}</div>
     </div>
-    <div class="fbox" style="left:8px;top:88px;width:300px;height:222px;border-color:#2F52A0">
+    <div class="fbox" id="fBoxDat" style="left:8px;top:88px;width:300px;height:222px;border-color:#2F52A0">
       <div class="fbar az">Datos del equipo</div>
       <div class="ftxt" id="fDat" style="white-space:normal"><table class="ftab fdat">
         ${datoF('Equipo / Cód. SAP',[e?e.equipo:'',p.cod_sap].filter(Boolean).join(' · '))}
@@ -1489,19 +1492,19 @@ function fichaSOS(id){
         ${datoF('N° muestra',p.nro_muestra)}
       </table></div>
     </div>
-    <div class="fbox" style="left:314px;top:88px;width:471px;height:108px;border-color:#8A8A8A">
+    <div class="fbox" id="fBoxObs" style="left:314px;top:88px;width:471px;height:108px;border-color:#8A8A8A">
       <div class="fbar pl">Comentario de laboratorio</div>
       <div class="ftxt" id="fObs">${p.observacion_lab?esc(p.observacion_lab):'<span style="color:#98a2ad">El laboratorio no incluyó comentarios ni recomendaciones para esta muestra.</span>'}</div>
     </div>
-    <div class="fbox" style="left:314px;top:202px;width:471px;height:108px;border-color:#FFC000">
+    <div class="fbox" id="fBoxAcc" style="left:314px;top:202px;width:471px;height:108px;border-color:#FFC000">
       <div class="fbar am">Recomendaciones</div>
       <div class="ftxt" id="fAcc" contenteditable="true" spellcheck="true">${esc(accTxt)}</div>
     </div>
-    <div class="fbox" style="left:8px;top:316px;width:777px;height:400px;border-color:#22A33A">
+    <div class="fbox" id="fBoxGraf" style="left:8px;top:316px;width:777px;height:400px;border-color:#22A33A">
       <div class="fbar ve">Gráficos y tendencias</div>
       <div class="fgraf">${graficos}</div>
     </div>
-    <div class="fbox" style="left:8px;top:722px;width:777px;height:392px;border-color:#2F52A0">
+    <div class="fbox" id="fBoxComp" style="left:8px;top:722px;width:777px;height:392px;border-color:#2F52A0">
       <div class="fbar az">Comparativa con historial · ${esc([e?e.equipo:'',p.cod_sap,sistema].filter(Boolean).join(' · '))}
         <span style="font-weight:400;text-transform:none">· ↑ aumenta · ↓ disminuye · → estable</span></div>
       <div class="ftxt" id="fComp" style="white-space:normal">${compHTML}</div>
@@ -1523,8 +1526,66 @@ function fichaSOS(id){
 
   const modal=document.getElementById('mficha'), esc_=document.getElementById('fichaEsc'), wrap=document.getElementById('fpWrap');
   const encajar=()=>{ const fe=document.getElementById('fEst'); let t=20; while(fe&&fe.scrollWidth>fe.clientWidth+1&&t>12){t-=1;fe.style.fontSize=t+'pt';}
-    encajarTexto(document.getElementById('fObs')); encajarTexto(document.getElementById('fAcc'));
+    distribuir();
     encajarTexto(document.getElementById('fDat')); encajarTexto(document.getElementById('fComp'),6,true); };
+  /* Comentario de laboratorio y Recomendaciones deben leerse completos. Si no entran:
+     - se elige la forma que ocupe menos alto: A) los dos a la derecha de Datos del equipo, o
+       B) Comentario a la derecha y Recomendaciones debajo, a todo el ancho de la hoja;
+     - esos cuadros crecen hacia abajo y el espacio se toma primero de la comparativa (hasta
+       COMP_MIN; su letra se achica sola) y luego del cuadro de gráficos (hasta GRAF_MIN, que
+       los deja legibles);
+     - solo si aun así no entran, la letra de esos dos cuadros baja de 10 pt (mínimo 7 pt, y en
+       último caso 6 pt). */
+  function distribuir(){
+    const $=id=>document.getElementById(id);
+    const bD=$('fBoxDat'), bO=$('fBoxObs'), bA=$('fBoxAcc'), bG=$('fBoxGraf'), bC=$('fBoxComp'), tO=$('fObs'), tA=$('fAcc'), tC=$('fComp');
+    if(!bO||!bA||!bG||!bC)return;
+    const TOP=88, FIN=1114, SEP=6, H2MIN=222, GRAF_STD=400, COMP_STD=392, GRAF_MIN=340, COMP_MIN=300;
+    const H2MAX=H2MIN+(COMP_STD-COMP_MIN)+(GRAF_STD-GRAF_MIN), X_DER=314, W_DER=471, X_IZQ=8, W_TOT=777;
+    // posición normal, para medir lo que ocupa la barra y los márgenes de cada cuadro
+    bD.style.height=H2MIN+'px'; bO.style.height='108px';
+    Object.assign(bA.style,{left:X_DER+'px',width:W_DER+'px',top:'202px',height:'108px'});
+    const natural=el=>{ const f=el.style.flex; el.style.flex='none'; const h=el.scrollHeight; el.style.flex=f; return h; };
+    const cO=bO.offsetHeight-tO.offsetHeight, cA=bA.offsetHeight-tA.offsetHeight;
+    const medir=()=>{
+      const nO=cO+natural(tO)+2, nA=cA+natural(tA)+2;            // Recomendaciones a la derecha
+      bA.style.width=W_TOT+'px'; const nAt=cA+natural(tA)+2;      // Recomendaciones a todo el ancho
+      bA.style.width=W_DER+'px';
+      return {nO,nA,nAt,A:Math.max(H2MIN,nO+SEP+nA),B:Math.max(H2MIN,nO)+SEP+nAt};
+    };
+    let fs=10, m;
+    for(;;){
+      tO.style.fontSize=tA.style.fontSize=fs+'pt'; m=medir();
+      if(Math.min(m.A,m.B)<=H2MAX||fs<=7)break;
+      fs-=0.5;
+    }
+    const modoB=m.B<m.A, falta_=Math.min(m.A,m.B)>H2MAX;
+    const H2=Math.min(H2MAX,modoB?m.B:m.A);
+    if(!modoB){
+      let hO;
+      if(!falta_) hO=Math.max(m.nO,Math.min(H2-SEP-m.nA,(H2-SEP)/2));
+      else hO=(H2-SEP)*m.nO/(m.nO+m.nA);
+      hO=Math.round(hO);
+      bD.style.height=H2+'px'; bO.style.height=hO+'px';
+      Object.assign(bA.style,{left:X_DER+'px',width:W_DER+'px',top:(TOP+hO+SEP)+'px',height:(H2-SEP-hO)+'px'});
+    }else{
+      let hO=Math.max(H2MIN,m.nO);
+      if(falta_) hO=Math.max(H2MIN,Math.round((H2-SEP)*m.nO/(m.nO+m.nAt)));
+      bD.style.height=hO+'px'; bO.style.height=hO+'px';
+      Object.assign(bA.style,{left:X_IZQ+'px',width:W_TOT+'px',top:(TOP+hO+SEP)+'px',height:(H2-SEP-hO)+'px'});
+    }
+    // lo que crecen los cuadros de arriba se descuenta: primero de la comparativa, luego de los gráficos
+    let falta=H2-H2MIN, cH=COMP_STD, gH=GRAF_STD, d;
+    d=Math.min(falta,COMP_STD-COMP_MIN); cH-=d; falta-=d;
+    gH-=falta;
+    const gTop=TOP+H2+SEP, cTop=gTop+gH+SEP;
+    bG.style.top=gTop+'px'; bG.style.height=gH+'px';
+    bC.style.top=cTop+'px'; bC.style.height=(FIN-cTop)+'px';
+    const gh=Math.round(GH+(gH-GRAF_STD)/2);
+    if(bG.dataset.gh!==String(gh)){ bG.dataset.gh=gh; bG.querySelector('.fgraf').innerHTML=graficosHTML(gh); }
+    if(falta_){ encajarTexto(tO,6); encajarTexto(tA,6); }
+    encajarTexto(tC,6,true);
+  }
   // en pantalla la hoja se escala al ancho disponible (al imprimir va a tamaño real)
   const escalar=()=>{ const s=Math.min(1,(wrap.clientWidth-24)/793); esc_.style.transform=`scale(${s})`;
     esc_.style.width='793px'; esc_.style.height=(esc_.scrollHeight*s)+'px'; };
@@ -1538,7 +1599,7 @@ function fichaSOS(id){
   // Acciones correctivas: editable a mano, se guarda al salir del cuadro
   const acc=document.getElementById('fAcc');
   acc.addEventListener('blur',async()=>{
-    try{ await guardarAcciones(p,acc.innerText); encajarTexto(acc); }
+    try{ await guardarAcciones(p,acc.innerText); distribuir(); }
     catch(err){ alert('No se pudieron guardar las recomendaciones: '+err.message); }
   });
 
@@ -1569,7 +1630,7 @@ ${datosHist}
 Escribe en español, en un párrafo breve (máximo 6 líneas), una interpretación práctica de lo que podría estar pasando (mirando la tendencia, no solo el valor actual) y una recomendación concreta. No repitas los números tal cual, interprétalos.`;
       const texto=(await llamarIA(prompt)).trim();
       // queda guardado de forma permanente en ACCIONES CORRECTIVAS
-      const a=document.getElementById('fAcc'); if(a){ a.innerText=texto; encajarTexto(a); }
+      const a=document.getElementById('fAcc'); if(a){ a.innerText=texto; distribuir(); }
       // si no se puede guardar, igual se muestra el texto (no se pierde el análisis)
       try{ await guardarAcciones(p,texto); }
       catch(err){ return texto+'\n\n⚠ No se pudo guardar en RECOMENDACIONES: '+err.message; }
