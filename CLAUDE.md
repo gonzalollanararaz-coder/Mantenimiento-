@@ -12,7 +12,7 @@ Web y app de la **Unidad de Equipos (UDE) de JJC Contratistas Generales**. Dueñ
 - `sw.js`: service worker network-first; precarga páginas. **Subir el número de `CACHE` al cambiar archivos precargados.** Nunca debe reemplazar una página por otra.
 - `demo.js`: **modo prueba** (se carga en todas las páginas justo después de `supabase.js`). Lee datos reales; simula toda escritura (insert/update/upsert/delete, rpc de escritura, storage, signUp); guarda en el navegador con sufijo `__demo` / prefijo `demo__`. Solo el **superadmin** entra/sale; las **cuentas DEMO** quedan siempre en prueba (y la base les bloquea escrituras con políticas restrictivas `zz_demo_*`). En la app el aviso va en una franja bajo el encabezado.
 - `desfase.js`: corrección de horómetros con desfase de panel.
-- `partes.html` ("Partes Diarios de Trabajo", V.101026-1 = 10/10/2026): **idea inicial, reemplazada por `pdm.html`** (Parte diario mecánico, desde V.231026-1). Usa tablas antiguas `partes` y `parte_repuestos`. No tiene pestaña ni acceso en el menú; solo queda en la precarga de `sw.js` y en la lista de versiones (`ARCH`) de `index.html`. No desarrollar más; candidata a retirar.
+- **Retirado (07/12/2026):** "Partes Diarios de Trabajo" (`partes.html`, tablas `partes`/`parte_repuestos`, bucket `partes`) era la idea inicial del Parte diario; quedó reemplazada por `pdm.html` y se eliminó (ver `retirar_partes.sql`). No volver a usarlo.
 
 ## Convenciones
 - Cada página tiene `<meta name="gllr-version" content="V.DDMMAA-n">`: **subirla en cada cambio** de esa página.
