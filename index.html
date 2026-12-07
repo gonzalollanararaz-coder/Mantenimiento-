@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.071226-2" data-pagina="Equipos">
+<meta name="gllr-version" content="V.071226-3" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1053,13 +1053,15 @@ let selId=null, selIds=new Set(), undoStack=[];
 /* ===== arranque / sesión ===== */
 async function init(){const {data:{session}}=await sb.auth.getSession();if(session)await trasLogin();else mostrar("auth");}
 sb.auth.onAuthStateChange((_e,s)=>{if(s)trasLogin();else{stopPoll();stopGate();mostrar("auth");}});
+let claveOk=false; // clave temporal (123456789 o puesta por el admin) ya cambiada en esta sesión
 async function trasLogin(){
   const {data:{user}}=await sb.auth.getUser();
   const {data,error}=await sb.from("profiles").select("*").eq("id",user.id).single();
   if(error){console.error(error);return;}
   perfil=data;
   // clave temporal (la puso el administrador): debe crear una propia antes de entrar
-  if(perfil.estado==="aprobado"&&perfil.debe_cambiar_clave&&!perfil.demo){pedirClaveNueva();return;}
+  const tmpLocal=localStorage.getItem("gllr_clave_tmp")===user.id||localStorage.getItem("gllr_clave_tmp")==="?";
+  if(perfil.estado==="aprobado"&&(perfil.debe_cambiar_clave||tmpLocal)&&!perfil.demo&&!claveOk){if(tmpLocal)localStorage.setItem("gllr_clave_tmp",user.id);pedirClaveNueva();return;}
   if(perfil.estado==="aprobado")entrarApp();else mostrarGate();
 }
 function pedirClaveNueva(){if(document.getElementById("ccWeb"))return;
@@ -1083,9 +1085,9 @@ function pedirClaveNueva(){if(document.getElementById("ccWeb"))return;
     ok.disabled=true;ok.textContent="Guardando…";
     const {error}=await sb.auth.updateUser({password:a});
     if(error){ok.disabled=false;ok.textContent="Guardar mi clave";return m(/different|same/i.test(error.message)?"La nueva clave debe ser distinta a la temporal.":"No se pudo cambiar: "+error.message);}
-    const r=await sb.rpc("pdm_clave_cambiada");
-    if(r.error){ok.disabled=false;ok.textContent="Guardar mi clave";return m("Tu clave cambió, pero falta registrarlo. Avisa al administrador. ("+r.error.message+")");}
-    document.getElementById("ccWeb").remove();inPass.value="";trasLogin();};
+    try{const r=await sb.rpc("pdm_clave_cambiada");if(r.error)console.warn(r.error);}catch(e){console.warn(e);}
+    claveOk=true;localStorage.removeItem("gllr_clave_tmp");
+    document.getElementById("ccWeb").remove();inPass.value="";alert("✓ Clave guardada. Desde ahora ingresa con tu nueva clave.");trasLogin();};
   setTimeout(()=>document.getElementById("ccP1").focus(),50);}
 function mostrar(v){vAuth.classList.toggle("hide",v!=="auth");vGate.classList.toggle("hide",v!=="gate");vApp.classList.toggle("hide",v!=="app");}
 function mostrarGate(){
@@ -1123,7 +1125,8 @@ btnAuth.onclick=async()=>{
   btnAuth.disabled=true;
   try{
     if(modoRegistro){const {error}=await sb.auth.signUp({email,password:pass,options:{data:{nombre}}});if(error)throw error;amsg("¡Registro exitoso! Tu cuenta queda pendiente de aprobación. Ya puedes iniciar sesión.","ok");modoRegistro=false;fldNombre.style.display="none";btnAuth.textContent="Ingresar";authSub.textContent="Inicia sesión para continuar";}
-    else{const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error;}
+    else{claveOk=false;if(pass==="123456789")localStorage.setItem("gllr_clave_tmp","?");else localStorage.removeItem("gllr_clave_tmp");
+      const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error){localStorage.removeItem("gllr_clave_tmp");throw error;}}
   }catch(e){amsg(trad(e.message),"err");}finally{btnAuth.disabled=false;}
 };
 function amsg(t,k){authMsg.innerHTML=`<div class="msg ${k}">${t}</div>`;}

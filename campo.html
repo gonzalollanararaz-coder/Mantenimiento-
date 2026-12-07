@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.071226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.071226-3" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -441,7 +441,7 @@ async function arrancar(){
   if(!S.perfil){ir('login',true);return;}
   if(S.perfil.estado!=='aprobado'||(S.perfil.rol!=='admin'&&!(Array.isArray(S.perfil.paginas)&&S.perfil.paginas.includes('campo')))){ir('espera',true);return;}
   // clave temporal (la puso el administrador): debe crear una propia antes de seguir
-  if(S.online&&await debeCambiarClave()){ir('clave',true);return;}
+  if(!S.claveOk&&await debeCambiarClave()){ir('clave',true);return;}
   await refrescarDatos();
   S.col=S.COL.find(c=>c.user_id===S.user.id)||(await DB.get('yo'))||null;
   if(!S.col&&S.online){ // registro pendiente desde la pantalla de alta
@@ -454,8 +454,11 @@ async function arrancar(){
   {const ob=obras(),pref=localStorage.getItem('campo_obra')||S.col.obra||'';S.obra=!ob.length||ob.includes(pref)?(pref||ob[0]||''):ob[0];}
   ir('home',true); sincronizar();
 }
-async function debeCambiarClave(){try{const {data,error}=await sb.from('profiles').select('debe_cambiar_clave,demo').eq('id',S.user.id).single();
-  return !error&&!!data&&!!data.debe_cambiar_clave&&!data.demo;}catch(_){return false;}}
+// pide clave nueva si ingresó con 123456789 (marca local) o si el admin le puso una clave temporal (profiles.debe_cambiar_clave)
+async function debeCambiarClave(){const t=localStorage.getItem('gllr_clave_tmp'),tmp=t===S.user.id||t==='?';
+  if(tmp)localStorage.setItem('gllr_clave_tmp',S.user.id);
+  try{const {data,error}=await sb.from('profiles').select('*').eq('id',S.user.id).single();
+    if(error||!data)return tmp;if(data.demo)return false;return tmp||!!data.debe_cambiar_clave;}catch(_){return tmp;}}
 async function cambiarClave(){const a=$('ncP1').value,b=$('ncP2').value;
   if(a.length<6)return toast('La clave debe tener al menos 6 caracteres');
   if(a!==b)return toast('Las dos claves no coinciden');
@@ -464,9 +467,8 @@ async function cambiarClave(){const a=$('ncP1').value,b=$('ncP2').value;
   const bt=$('ncOk');bt.disabled=true;bt.textContent='Guardando…';
   const {error}=await sb.auth.updateUser({password:a});
   if(error){bt.disabled=false;bt.textContent='Guardar mi clave';return toast(/different|same/i.test(error.message)?'La nueva clave debe ser distinta a la temporal':'No se pudo cambiar: '+error.message);}
-  const r=await sb.rpc('pdm_clave_cambiada');
-  if(r.error){bt.disabled=false;bt.textContent='Guardar mi clave';return toast('Tu clave cambió, pero falta registrarlo. Avisa a tu administrador. ('+r.error.message+')');}
-  S.clTemp=null;toast('✓ Clave guardada. Desde ahora ingresa con tu nueva clave.',4500);arrancar();}
+  try{const r=await sb.rpc('pdm_clave_cambiada');if(r.error)console.warn(r.error);}catch(e){console.warn(e);}
+  localStorage.removeItem('gllr_clave_tmp');S.claveOk=true;S.clTemp=null;toast('✓ Clave guardada. Desde ahora ingresa con tu nueva clave.',4500);arrancar();}
 async function crearColaborador(d,userId){
   const base=codigoBase(d.nombres,d.ap_paterno); if(!base)return null;
   let codigo=d.codigo||base, otros=S.COL.map(c=>c.codigo);
@@ -1036,7 +1038,8 @@ function prevCod(){const n=val('nombres'),a=val('ap_paterno'),b=codigoBase(n||''
 async function ingresar(){const t=$('lgE').value.trim(),p=$('lgP').value;if(!t||!p)return toast('Escribe tu código (o correo) y tu clave');const e=aCorreo(t);
   if(!S.online)return toast('Sin señal: el primer ingreso necesita internet');
   localStorage.setItem('campo_mail',t.includes('@')?t:t.toUpperCase());
-  const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(!error)S.clTemp=p;if(error){const m=error.message||'';return toast(/banned/i.test(m)?'Tu cuenta está bloqueada. Habla con tu supervisor.':/invalid login/i.test(m)?'Código/correo o clave incorrectos. Si la olvidaste, pide una clave nueva a tu administrador.':/not confirmed/i.test(m)?'Tu cuenta aún no está aprobada.':'No se pudo ingresar: '+m,6000);}arrancar();}
+  S.claveOk=false;if(p==='123456789')localStorage.setItem('gllr_clave_tmp','?');else localStorage.removeItem('gllr_clave_tmp');
+  const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(!error)S.clTemp=p;if(error){localStorage.removeItem('gllr_clave_tmp');const m=error.message||'';return toast(/banned/i.test(m)?'Tu cuenta está bloqueada. Habla con tu supervisor.':/invalid login/i.test(m)?'Código/correo o clave incorrectos. Si la olvidaste, pide una clave nueva a tu administrador.':/not confirmed/i.test(m)?'Tu cuenta aún no está aprobada.':'No se pudo ingresar: '+m,6000);}arrancar();}
 async function registrarme(){guardarCampos();const d={nombres:up(S.F.nombres),ap_paterno:up(S.F.ap_paterno),ap_materno:up(S.F.ap_materno),especialidad:S.F.especialidad,obra:up(S.F.obra),email:String(S.F.email||'').trim()};
   if(!d.nombres||!d.ap_paterno)return toast('Escribe nombres y apellido paterno');
   if(!d.especialidad||!d.obra)return toast('Elige tu puesto de trabajo y tu obra');
