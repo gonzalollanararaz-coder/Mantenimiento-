@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.071226-2" data-pagina="Usuarios">
+<meta name="gllr-version" content="V.071226-3" data-pagina="Usuarios">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Usuarios &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -132,6 +132,11 @@ let yo=null, USR=[], PRO={}, COL=[], OBRAS=[], REP={}, R=[], selKey=null, errSql
 /* UDE = la propia Unidad de Equipos (oficina): se elige como obra principal, no es un proyecto con equipos.
    Quien tiene UDE como obra principal ve todas las obras. */
 const UDE='UDE', UDE_NOM='UNIDAD DE EQUIPOS', SIN_OBRA='—';
+/* clave temporal: toda clave que pone el administrador (alta o "Nueva clave") obliga al usuario a crear
+   la suya al ingresar (columna profiles.debe_cambiar_clave; ver clave_temporal.sql) */
+let HAY_CLAVE_TMP=true;
+async function marcarClaveTemporal(uid){try{const {error}=await sb.from('profiles').update({debe_cambiar_clave:true}).eq('id',uid);if(!error)PRO[uid]={...(PRO[uid]||{}),debe_cambiar_clave:true};}catch(_){}}
+const avisoTmp='\n\nEs una clave TEMPORAL: al ingresar por primera vez deberá crear su propia clave.';
 const obrasPrin=()=>[UDE,...OBRAS];
 const etqObra=o=>o===UDE?UDE+' · '+UDE_NOM:o===SIN_OBRA?'Sin obra principal':(OBRA_NOM[o]?o+' · '+OBRA_NOM[o]:o);
 const optObra=(o,sel)=>`<option value="${esc(o)}" ${o===sel?'selected':''}>${esc(etqObra(o))}</option>`;
@@ -149,6 +154,7 @@ async function cargar(){
   COL=c.data||[];OBRAS=[...new Set((m.data||[]).map(x=>x.cod_proyec).filter(Boolean))].sort();
   REP={};(g.data||[]).forEach(r=>(r.tecnicos||[]).forEach(t=>REP[t]=(REP[t]||0)+1));
   try{const {data:ex,error:ee}=await sb.from('profiles').select('id,superadmin,demo,demo_hasta');if(!ee)(ex||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),...x};});}catch(_){}
+  try{const {data:cl,error:ec}=await sb.from('profiles').select('id,debe_cambiar_clave');HAY_CLAVE_TMP=!ec;if(!ec)(cl||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),...x};});}catch(_){HAY_CLAVE_TMP=false;}
   armar();pintar();if(selKey)abrir(selKey,true);}
 const SUPER=()=>!!(yo&&PRO[yo.id]&&PRO[yo.id].superadmin);
 function armar(){R=COL.map(c=>{const u=c.user_id?USR.find(x=>x.id===c.user_id)||null:null;return {key:'c'+c.id,c,u};});
@@ -260,7 +266,7 @@ function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerr
      <div class="fr" id="nuevoCod" style="margin-top:8px"><label>Nombres<input id="cN" value="${esc(pn)}"></label><label>Ap. paterno<input id="cP" value="${esc(pp)}"></label><label>Ap. materno<input id="cM" value="${esc(pm)}"></label>
       <label>Puesto de trabajo<select id="cE"><option value="">—</option>${ESPS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Obra principal<select id="cO"><option value="">—</option>${obrasPrin().map(x=>optObra(x)).join('')}</select></label>
       <label>Código<input id="cC" disabled></label></div><button class="btn u sm" id="cOk" style="margin-top:8px">Guardar código</button></div>`;
-  const ingSec=r.u?`<div class="sec"><h4>Ingreso</h4><div style="font-size:13px;margin-bottom:8px">Ingresa con: <b>${esc(ingTxt(r.u.email))}</b> · último ingreso ${r.u.ultimo_ingreso?fd(r.u.ultimo_ingreso):'nunca'}</div>
+  const ingSec=r.u?`<div class="sec"><h4>Ingreso</h4><div style="font-size:13px;margin-bottom:8px">Ingresa con: <b>${esc(ingTxt(r.u.email))}</b> · último ingreso ${r.u.ultimo_ingreso?fd(r.u.ultimo_ingreso):'nunca'}</div>${pxs.debe_cambiar_clave?'<div class="msg" style="margin:-4px 0 8px;color:#8A6A00">🔑 Tiene clave temporal: al ingresar deberá crear su propia clave.</div>':''}
      <div class="tg"><button class="btn sm" data-a="pwd">🔑 Nueva clave</button>${e==='bloq'?'<button class="btn sm" data-a="unb">Desbloquear</button>':e!=='pend'?'<button class="btn sm" data-a="blk">Bloquear</button>':''}<button class="btn sm r" data-a="del">Eliminar cuenta</button></div></div>`
     :`<div class="sec"><h4>Ingreso</h4><div class="msg" style="margin-bottom:8px">No tiene cuenta: no ingresa, pero un compañero lo puede elegir como técnico. Para que use la app, créale un acceso.</div>
      <div class="fr"><label>Correo (opcional)<input id="aC" class="lc" type="email" placeholder="vacío = ingresa con código"></label><label>Clave temporal<input id="aK" class="lc" value="${clGen()}"></label></div>
@@ -307,7 +313,7 @@ function conectar(r){const B=$('dB');
     $('aOk').disabled=true;$('aOk').textContent='Creando…';
     try{const uid=await crearCuenta(mail||r.c.codigo.toLowerCase()+DOM_INT,clave,[r.c.nombres,r.c.ap_paterno,r.c.ap_materno].filter(Boolean).join(' '),r.c,npf,r.c.obra,null,PERF[npf].appLibre&&$('aAp').checked);
       const x=await sb.rpc('pdm_admin_vincular',{uid,p_codigo:r.c.codigo});if(x.error)throw x.error;
-      alert(`Listo: ${r.c.codigo} ya tiene acceso.\n\nDíctale al colaborador:\n${mail?'Correo: '+mail:'Código: '+r.c.codigo}\nClave: ${clave}`);await cargar();
+      alert(`Listo: ${r.c.codigo} ya tiene acceso.\n\nDíctale al colaborador:\n${mail?'Correo: '+mail:'Código: '+r.c.codigo}\nClave: ${clave}`+(HAY_CLAVE_TMP?avisoTmp:''));await cargar();
     }catch(e){alert('No se pudo crear el acceso: '+(e.message||e));$('aOk').disabled=false;$('aOk').textContent='+ Crear acceso';}};
   // permisos
   B.querySelectorAll('[data-p]').forEach(d=>d.onclick=()=>{const p=PERF[d.dataset.p];const keep=obrasDe(r),conApp=p.app||(p.appLibre&&pags(r).includes('campo'));
@@ -325,7 +331,7 @@ async function accion(a,r){const u=r.u;let x;const qn=nomR(r);
   else if(a==='blk'){if(!confirm(`¿Bloquear a ${qn}? Se cerrará su sesión.`))return;x=await sb.rpc('pdm_admin_bloquear',{uid:u.id,bloquear:true});}
   else if(a==='unb'){x=await sb.rpc('pdm_admin_bloquear',{uid:u.id,bloquear:false});}
   else if(a==='pwd'){const c=prompt(`Nueva clave para ${qn} (mínimo 6 caracteres):`,clGen());if(!c)return;x=await sb.rpc('pdm_admin_clave',{uid:u.id,nueva:c.trim()});
-    if(!x.error)alert(`Clave cambiada.\n\nDíctale:\n${esInt(u.email)?'Código: '+codDeMail(u.email):'Correo: '+u.email}\nClave: ${c.trim()}`);}
+    if(!x.error){await marcarClaveTemporal(u.id);alert(`Clave cambiada.\n\nDíctale:\n${esInt(u.email)?'Código: '+codDeMail(u.email):'Correo: '+u.email}\nClave: ${c.trim()}`+(HAY_CLAVE_TMP?avisoTmp:''));}}
   else if(a==='del'){if(!confirm(`¿Eliminar la cuenta de ${qn}?\n\nYa no podrá ingresar. Su colaborador y sus registros se conservan.`))return;x=await sb.rpc('pdm_admin_eliminar',{uid:u.id});
     if(!x.error){selKey=null;cerrar();await cargar();return alert(USR.some(y=>y.id===u.id)?'La cuenta NO se eliminó. Usa Bloquear.':'✓ Cuenta eliminada.');}}
   if(x&&x.error)return alert('No se pudo: '+x.error.message);
@@ -340,6 +346,7 @@ async function crearCuenta(email,clave,nombre,d,perfil,obra,obrasVe,conApp){
   const {data,error}=await sb2.auth.signUp({email,password:clave,options:{data:{nombre,nombres:d.nombres,ap_paterno:d.ap_paterno,ap_materno:d.ap_materno,origen:'web-admin'}}});
   if(error)throw error;const uid=data.user&&data.user.id;if(!uid||(data.user.identities&&data.user.identities.length===0))throw new Error('Ese correo o código ya tiene una cuenta.');
   await new Promise(r=>setTimeout(r,800));const r=await sb.rpc('pdm_admin_aprobar',{uid,p_nombre:nombre});if(r.error)throw r.error;
+  await marcarClaveTemporal(uid);
   const p=PERF[perfil||'campo'];await sb.from('profiles').update({rol:p.rol,paginas:[...p.web,...(p.app||conApp?['campo']:[])],proyectos:obrasVe||obrasIni(obra)}).eq('id',uid);return uid;}
 /* nuevo usuario */
 function nuevo(){selKey=null;$('dTit').textContent='Nuevo usuario';$('dSub').textContent='colaborador + acceso (opcional)';
@@ -361,7 +368,7 @@ function nuevo(){selKey=null;$('dTit').textContent='Nuevo usuario';$('dSub').tex
     const cod=codigoNuevo(n,p,m);$('nOk').disabled=true;$('nOk').textContent='Creando…';
     try{let uid=null;if(acc)uid=await crearCuenta(mail||cod.toLowerCase()+DOM_INT,clave,[n,p,m].filter(Boolean).join(' '),{nombres:n,ap_paterno:p,ap_materno:m},npf,o,null,PERF[npf].appLibre&&$('nAp').checked);
       const {error}=await sb.from('pdm_colaboradores').insert({nombres:n,ap_paterno:p,ap_materno:m||null,codigo:cod,especialidad:e,obra:o,user_id:uid});if(error)throw error;
-      if(acc)alert(`Listo: ${cod} creado con acceso.\n\nDíctale al colaborador:\n${mail?'Correo: '+mail:'Código: '+cod}\nClave: ${clave}`);
+      if(acc)alert(`Listo: ${cod} creado con acceso.\n\nDíctale al colaborador:\n${mail?'Correo: '+mail:'Código: '+cod}\nClave: ${clave}`+(HAY_CLAVE_TMP?avisoTmp:''));
       await cargar();const nr=R.find(x=>x.c&&x.c.codigo===cod);if(nr)abrir(nr.key);else cerrar();
     }catch(err){alert('No se pudo crear: '+(err.message||err)+(/rate limit/i.test(err.message||'')?'\n\nDesactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).':''));$('nOk').disabled=false;$('nOk').textContent='Crear';}};
   $('dr').classList.add('on');$('veil').classList.add('on');setTimeout(()=>$('nN').focus(),60);}
@@ -394,6 +401,7 @@ function plantilla(){if(!window.XLSX)return alert('No se cargó la librería de 
     ['4. Si la persona ya existe (mismo nombre completo o mismo correo) la fila se omite: no se cambia nada.'],
     ['5. En la web: Usuarios → ⬆ Carga masiva → elige el archivo → revisa la vista previa → Crear.'],
     ['6. Al terminar descarga el Excel de resultado: trae el código o correo y la clave de cada uno. Guárdalo en privado.'],
+    ['   Las claves son TEMPORALES: al ingresar por primera vez cada usuario debe crear su propia clave.'],
     ['7. Si una fila tiene error, corrígela y vuelve a subir el mismo archivo: los ya creados se omiten solos.'],[],
     ['COLUMNA','OBLIGATORIA','QUÉ ES / CUÁNDO SE USA','VALORES']].concat(COLS_MAS.map(c=>[c.k,c.ob?'SI':'NO',c.d,c.v]));
   ins.push([],['EJEMPLO (no se carga; es solo referencia)'],COLS_MAS.map(c=>c.k),
@@ -471,7 +479,7 @@ function verMasiva(){let m=$('mMas');if(!m){document.body.insertAdjacentHTML('be
      <td class="nw">${x.acc?'SI':'NO'}</td><td>${x.acc&&(x.mail||x.cod)?esc(x.mail||('código '+x.cod)):'—'}</td><td>${x.acc&&x.perf?esc(PERF[x.perf].t+(x.app?' + App':'')):'—'}</td>
      <td>${x.acc&&x.ve?(OBRAS.length&&OBRAS.every(o=>x.ve.includes(o))?'todas':esc(x.ve.join(', '))):'—'}</td>
      <td>${[x.existe?`<span class="msg">${esc(x.existe)}</span>`:'',...x.obs.map(t=>`<div class="obs">${esc(t)}</div>`),...x.av.map(t=>`<div class="obs av">⚠ ${esc(t)}</div>`)].join('')}</td></tr>`).join('')}</tbody></table>`;
-  $('mmF').innerHTML=(hecho?'<button class="btn pri" id="mmRes">⬇ Descargar resultado (con claves)</button><span class="msg">Guárdalo en privado: trae las claves.</span>':
+  $('mmF').innerHTML=(hecho?'<button class="btn pri" id="mmRes">⬇ Descargar resultado (con claves)</button><span class="msg">Guárdalo en privado: trae las claves (temporales: al ingresar deberán crear la suya).</span>':
     `<button class="btn pri" id="mmGo" ${c('ok')?'':'disabled'}>Crear ${c('ok')} usuario${c('ok')===1?'':'s'}</button>`)+'<span class="sp"></span><button class="btn" id="mmX">Cerrar</button>';
   if($('mmGo'))$('mmGo').onclick=correrMasiva;if($('mmRes'))$('mmRes').onclick=resultadoMasiva;
   $('mmX').onclick=()=>{if(masCorriendo)return alert('Espera a que termine la carga.');if(MAS.some(x=>x.st==='hecho')&&!MAS._bajado&&!confirm('¿Cerrar sin descargar el resultado? Ahí están las claves de los usuarios creados.'))return;m.remove();MAS=[];};}
@@ -492,7 +500,7 @@ async function correrMasiva(){const L=MAS.filter(x=>x.st==='ok');if(!L.length)re
   masCorriendo=false;$('mmProg').textContent='Terminado.';verMasiva();$('mmProg').textContent='Terminado.';await cargar();}
 function resultadoMasiva(){const F=MAS.map(x=>({Fila:x.fila,Resultado:x.st==='hecho'?'CREADO':x.st==='existe'?'YA EXISTE (omitido)':x.st==='ok'?'NO PROCESADO':'ERROR',
     Persona:[x.d.nombres,x.d.ap_paterno,x.d.ap_materno].filter(Boolean).join(' '),Codigo:x.st==='hecho'?x.cod:'',Puesto:x.d.especialidad||'',Obra_principal:x.d.obra||'',
-    Acceso:x.acc?'SI':'NO',Ingresa_con:x.st==='hecho'&&x.acc?(x.mail||x.cod):'',Clave:x.st==='hecho'&&x.acc?x.clave:'',Perfil:x.acc&&x.perf?PERF_TXT[x.app?'ofiapp':x.perf]:'',
+    Acceso:x.acc?'SI':'NO',Ingresa_con:x.st==='hecho'&&x.acc?(x.mail||x.cod):'',Clave_temporal:x.st==='hecho'&&x.acc?x.clave:'',Perfil:x.acc&&x.perf?PERF_TXT[x.app?'ofiapp':x.perf]:'',
     Observacion:[x.existe,...x.obs,...x.av].filter(Boolean).join(' · ')}));
   const wb=XLSX.utils.book_new(),h=XLSX.utils.json_to_sheet(F);h['!cols']=[{wch:6},{wch:20},{wch:34},{wch:12},{wch:16},{wch:14},{wch:8},{wch:26},{wch:12},{wch:18},{wch:60}];
   XLSX.utils.book_append_sheet(wb,h,'Resultado');const d=new Date(),z=n=>String(n).padStart(2,'0');
