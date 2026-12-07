@@ -12,6 +12,8 @@ Web y app de la **Unidad de Equipos (UDE) de JJC Contratistas Generales**. Dueñ
 - `sw.js`: service worker network-first; precarga páginas. **Subir el número de `CACHE` al cambiar archivos precargados.** Nunca debe reemplazar una página por otra.
 - `demo.js`: **modo prueba** (se carga en todas las páginas justo después de `supabase.js`). Lee datos reales; simula toda escritura (insert/update/upsert/delete, rpc de escritura, storage, signUp); guarda en el navegador con sufijo `__demo` / prefijo `demo__`. Solo el **superadmin** entra/sale; las **cuentas DEMO** quedan siempre en prueba (y la base les bloquea escrituras con políticas restrictivas `zz_demo_*`). En la app el aviso va en una franja bajo el encabezado.
 - `desfase.js`: corrección de horómetros con desfase de panel.
+- **Ficha SOS** (`sos.html`, `fichaSOS()`): **1 sola hoja A4 vertical** (793 × 1122 px), igual en pantalla y al imprimir. Orden: encabezado + estado · datos del equipo / comentario lab / recomendaciones · 4 gráficos 2×2 · comparativa con historial (últimas 6 muestras) en 2 columnas. No lleva tabla "Resultados de análisis" (la comparativa ya muestra la muestra actual en verde). Las cajas que no entran achican su letra (`encajarTexto`).
+- **Retirado (07/12/2026):** "Partes Diarios de Trabajo" (`partes.html`, tablas `partes`/`parte_repuestos`, bucket `partes`) era la idea inicial del Parte diario; quedó reemplazada por `pdm.html` y se eliminó (ver `retirar_partes.sql`). No volver a usarlo.
 
 ## Convenciones
 - Cada página tiene `<meta name="gllr-version" content="V.DDMMAA-n">`: **subirla en cada cambio** de esa página.
@@ -32,3 +34,7 @@ Web y app de la **Unidad de Equipos (UDE) de JJC Contratistas Generales**. Dueñ
 ## Flujo de trabajo con GitHub
 - Trabajar en una rama `claude/...`, subir y **crear Pull Request**; Gonzalo revisa y hace Merge a `main` (que publica la web).
 - Los `.sql` se entregan aparte: Gonzalo los ejecuta en Supabase → SQL Editor. Deben poder re-ejecutarse sin error.
+
+## Mantener este archivo
+- Al terminar cada cambio importante (nueva pestaña, tabla, regla o decisión),
+  actualiza este CLAUDE.md en la misma rama y en el mismo Pull Request.
