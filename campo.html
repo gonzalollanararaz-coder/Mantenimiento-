@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.071226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.071226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -440,6 +440,8 @@ async function arrancar(){
   }
   if(!S.perfil){ir('login',true);return;}
   if(S.perfil.estado!=='aprobado'||(S.perfil.rol!=='admin'&&!(Array.isArray(S.perfil.paginas)&&S.perfil.paginas.includes('campo')))){ir('espera',true);return;}
+  // clave temporal (la puso el administrador): debe crear una propia antes de seguir
+  if(S.online&&await debeCambiarClave()){ir('clave',true);return;}
   await refrescarDatos();
   S.col=S.COL.find(c=>c.user_id===S.user.id)||(await DB.get('yo'))||null;
   if(!S.col&&S.online){ // registro pendiente desde la pantalla de alta
@@ -452,6 +454,19 @@ async function arrancar(){
   {const ob=obras(),pref=localStorage.getItem('campo_obra')||S.col.obra||'';S.obra=!ob.length||ob.includes(pref)?(pref||ob[0]||''):ob[0];}
   ir('home',true); sincronizar();
 }
+async function debeCambiarClave(){try{const {data,error}=await sb.from('profiles').select('debe_cambiar_clave,demo').eq('id',S.user.id).single();
+  return !error&&!!data&&!!data.debe_cambiar_clave&&!data.demo;}catch(_){return false;}}
+async function cambiarClave(){const a=$('ncP1').value,b=$('ncP2').value;
+  if(a.length<6)return toast('La clave debe tener al menos 6 caracteres');
+  if(a!==b)return toast('Las dos claves no coinciden');
+  if(a===S.clTemp||a==='123456789')return toast('Elige una clave distinta a la temporal');
+  if(!S.online)return toast('Necesitas señal para cambiar tu clave');
+  const bt=$('ncOk');bt.disabled=true;bt.textContent='Guardando…';
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error){bt.disabled=false;bt.textContent='Guardar mi clave';return toast(/different|same/i.test(error.message)?'La nueva clave debe ser distinta a la temporal':'No se pudo cambiar: '+error.message);}
+  const r=await sb.rpc('pdm_clave_cambiada');
+  if(r.error){bt.disabled=false;bt.textContent='Guardar mi clave';return toast('Tu clave cambió, pero falta registrarlo. Avisa a tu administrador. ('+r.error.message+')');}
+  S.clTemp=null;toast('✓ Clave guardada. Desde ahora ingresa con tu nueva clave.',4500);arrancar();}
 async function crearColaborador(d,userId){
   const base=codigoBase(d.nombres,d.ap_paterno); if(!base)return null;
   let codigo=d.codigo||base, otros=S.COL.map(c=>c.codigo);
@@ -557,7 +572,7 @@ function pedirSalir(){if(document.getElementById('dlgSalir'))return;const d=docu
 function cerrarSalir(){const d=document.getElementById('dlgSalir');if(d)d.remove();}
 function salirApp(){cerrarSalir();_saliendo=true;try{window.close();}catch(_){}history.go(-(_D+1));setTimeout(()=>{_saliendo=false;},1500);}
 function nuevoF(){const yo=S.col&&!/SUPERV/.test(String(S.col.especialidad||'').toUpperCase())?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
-const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
+const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',clave:'Crea tu clave',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
   MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',
   pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta'};
 TIT.home='REPORTE MECÁNICO';TIT.reporte='Nuevo reporte';
@@ -567,7 +582,7 @@ function pintar(){
   $('bk').style.display=S.pila.length?'':'none';
   const enTab=!!S.col&&TABS.some(t=>t[0]===S.pant), enForm=FORMS.includes(S.pant);
   $('tabs').classList.toggle('hide',!enTab); $('pie').classList.toggle('hide',!enForm);
-  $('nav2').classList.toggle('hide',!(S.col&&!enForm&&!['home','login','alta','espera','cargando'].includes(S.pant)));
+  $('nav2').classList.toggle('hide',!(S.col&&!enForm&&!['home','login','alta','espera','cargando','clave'].includes(S.pant)));
   if(enTab)$('tabs').innerHTML=TABS.map(t=>`<a class="${S.pant===t[0]?'on':''}" onclick="ir('${t[0]}',true)">${svg(t[1])}<span>${t[2]}</span></a>`).join('');
   $('hlogo').style.display=S.pila.length?'none':''; $('hRef').style.display='none'; $('btnGuardar').disabled=false;
   $('main').classList.toggle('full',['reporte','mas'].includes(S.pant));
@@ -883,6 +898,11 @@ const P={
    <label>Crea tu clave (mín. 6)</label><input class="fill" type="password" data-k="pass" placeholder=" ">`:''}
    <button class="btn b-y" onclick="${S.pant==='alta'?'registrarme()':'guardarPerfil()'}">${S.pant==='alta'?'Registrarme':'Guardar mis datos'}</button>
    ${S.pant==='alta'?'<div class="nota-am">El administrador aprobará tu cuenta</div>':'<div class="dim" style="margin-top:8px">Completa tus datos para que figures en los reportes.</div>'}</div>`,
+ clave:()=>`<div class="c"><div style="font-size:42px;text-align:center">🔑</div><h4 style="text-align:center">Crea tu clave personal</h4>
+   <div class="dim">Ingresaste con una <b>clave temporal</b>. Por seguridad, crea una clave propia antes de continuar. Solo tú la sabrás.</div>
+   <label>Nueva clave (mín. 6)</label><input type="password" id="ncP1" autocomplete="new-password">
+   <label>Repite la nueva clave</label><input type="password" id="ncP2" autocomplete="new-password" onkeydown="if(event.key==='Enter')cambiarClave()">
+   <button class="btn b-y" id="ncOk" onclick="cambiarClave()">Guardar mi clave</button><button class="btn b-g" onclick="salir()">Cerrar sesión</button></div>`,
  espera:()=>`<div class="c" style="text-align:center"><div style="font-size:42px">⏳</div><h4>${S.perfil&&S.perfil.estado==='aprobado'?'Falta habilitar la app':'Tu cuenta está en revisión'}</h4>
    <div class="dim">${S.perfil&&S.perfil.estado==='aprobado'?'Tu cuenta de la página web ya existe. Pide a tu administrador que te habilite la <b>app REPORTE</b> (Parte diario mecánico → Colaboradores).':'Un administrador debe aprobarla en Parte diario mecánico → Colaboradores.'}</div>
    <button class="btn b-n" onclick="arrancar()">Volver a intentar</button><button class="btn b-g" onclick="salir()">Cerrar sesión</button></div>`,
@@ -1016,7 +1036,7 @@ function prevCod(){const n=val('nombres'),a=val('ap_paterno'),b=codigoBase(n||''
 async function ingresar(){const t=$('lgE').value.trim(),p=$('lgP').value;if(!t||!p)return toast('Escribe tu código (o correo) y tu clave');const e=aCorreo(t);
   if(!S.online)return toast('Sin señal: el primer ingreso necesita internet');
   localStorage.setItem('campo_mail',t.includes('@')?t:t.toUpperCase());
-  const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(error){const m=error.message||'';return toast(/banned/i.test(m)?'Tu cuenta está bloqueada. Habla con tu supervisor.':/invalid login/i.test(m)?'Código/correo o clave incorrectos. Si la olvidaste, pide una clave nueva a tu administrador.':/not confirmed/i.test(m)?'Tu cuenta aún no está aprobada.':'No se pudo ingresar: '+m,6000);}arrancar();}
+  const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(!error)S.clTemp=p;if(error){const m=error.message||'';return toast(/banned/i.test(m)?'Tu cuenta está bloqueada. Habla con tu supervisor.':/invalid login/i.test(m)?'Código/correo o clave incorrectos. Si la olvidaste, pide una clave nueva a tu administrador.':/not confirmed/i.test(m)?'Tu cuenta aún no está aprobada.':'No se pudo ingresar: '+m,6000);}arrancar();}
 async function registrarme(){guardarCampos();const d={nombres:up(S.F.nombres),ap_paterno:up(S.F.ap_paterno),ap_materno:up(S.F.ap_materno),especialidad:S.F.especialidad,obra:up(S.F.obra),email:String(S.F.email||'').trim()};
   if(!d.nombres||!d.ap_paterno)return toast('Escribe nombres y apellido paterno');
   if(!d.especialidad||!d.obra)return toast('Elige tu puesto de trabajo y tu obra');

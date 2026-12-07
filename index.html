@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.071226-1" data-pagina="Equipos">
+<meta name="gllr-version" content="V.071226-2" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1057,8 +1057,36 @@ async function trasLogin(){
   const {data:{user}}=await sb.auth.getUser();
   const {data,error}=await sb.from("profiles").select("*").eq("id",user.id).single();
   if(error){console.error(error);return;}
-  perfil=data; if(perfil.estado==="aprobado")entrarApp();else mostrarGate();
+  perfil=data;
+  // clave temporal (la puso el administrador): debe crear una propia antes de entrar
+  if(perfil.estado==="aprobado"&&perfil.debe_cambiar_clave&&!perfil.demo){pedirClaveNueva();return;}
+  if(perfil.estado==="aprobado")entrarApp();else mostrarGate();
 }
+function pedirClaveNueva(){if(document.getElementById("ccWeb"))return;
+  document.body.insertAdjacentHTML("beforeend",`<div id="ccWeb" style="position:fixed;inset:0;z-index:99999;background:rgba(15,20,26,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
+   <div style="background:#fff;border-radius:16px;width:min(380px,100%);padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)">
+    <div style="font-size:38px;text-align:center">🔑</div><h3 style="margin:4px 0 6px;text-align:center;color:#1F3864">Crea tu clave personal</h3>
+    <p style="margin:0 0 12px;font-size:13px;color:#6b747d;line-height:1.45">Ingresaste con una <b>clave temporal</b>. Por seguridad, crea una clave propia antes de continuar.</p>
+    <label style="font-size:12px;font-weight:700;color:#4b5563">Nueva clave (mín. 6)</label>
+    <input type="password" id="ccP1" autocomplete="new-password" style="width:100%;box-sizing:border-box;height:38px;border:1px solid #cfd5dc;border-radius:9px;padding:0 10px;margin:4px 0 10px;font:inherit">
+    <label style="font-size:12px;font-weight:700;color:#4b5563">Repite la nueva clave</label>
+    <input type="password" id="ccP2" autocomplete="new-password" style="width:100%;box-sizing:border-box;height:38px;border:1px solid #cfd5dc;border-radius:9px;padding:0 10px;margin:4px 0 6px;font:inherit">
+    <div id="ccMsg" style="min-height:18px;font-size:12.5px;color:#B91C1C;margin:2px 0 8px"></div>
+    <button id="ccOk" style="width:100%;height:40px;border:none;border-radius:10px;background:linear-gradient(180deg,#FFE98A,#FFD84A);color:#5C4708;font-weight:800;font-size:14px;cursor:pointer">Guardar mi clave</button>
+    <button id="ccOut" style="width:100%;height:34px;border:none;background:none;color:#6b747d;margin-top:6px;cursor:pointer;font:inherit;font-size:13px">Cerrar sesión</button></div></div>`);
+  const m=t=>document.getElementById("ccMsg").textContent=t, ok=document.getElementById("ccOk");
+  document.getElementById("ccOut").onclick=()=>{document.getElementById("ccWeb").remove();sb.auth.signOut();};
+  document.getElementById("ccP2").onkeydown=e=>{if(e.key==="Enter")ok.click();};
+  ok.onclick=async()=>{const a=document.getElementById("ccP1").value,b=document.getElementById("ccP2").value;
+    if(a.length<6)return m("La clave debe tener al menos 6 caracteres.");if(a!==b)return m("Las dos claves no coinciden.");
+    if(a==="123456789"||a===inPass.value)return m("Elige una clave distinta a la temporal.");
+    ok.disabled=true;ok.textContent="Guardando…";
+    const {error}=await sb.auth.updateUser({password:a});
+    if(error){ok.disabled=false;ok.textContent="Guardar mi clave";return m(/different|same/i.test(error.message)?"La nueva clave debe ser distinta a la temporal.":"No se pudo cambiar: "+error.message);}
+    const r=await sb.rpc("pdm_clave_cambiada");
+    if(r.error){ok.disabled=false;ok.textContent="Guardar mi clave";return m("Tu clave cambió, pero falta registrarlo. Avisa al administrador. ("+r.error.message+")");}
+    document.getElementById("ccWeb").remove();inPass.value="";trasLogin();};
+  setTimeout(()=>document.getElementById("ccP1").focus(),50);}
 function mostrar(v){vAuth.classList.toggle("hide",v!=="auth");vGate.classList.toggle("hide",v!=="gate");vApp.classList.toggle("hide",v!=="app");}
 function mostrarGate(){
   if(perfil.estado==="bloqueado"){gateTitle.textContent="Acceso bloqueado";gateText.textContent="Tu acceso fue suspendido por un administrador.";document.querySelector("#vGate .ico").textContent="🚫";stopGate();}
