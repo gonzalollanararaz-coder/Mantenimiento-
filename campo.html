@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.071226-1" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -448,7 +448,8 @@ async function arrancar(){
   }
   if(!S.col){ir('perfil',true);return;}
   DB.set('yo',S.col);
-  S.obra=localStorage.getItem('campo_obra')||S.col.obra||obras()[0]||'';
+  // la obra elegida o la obra principal; si no tiene equipos (ej. UDE = oficina) se usa la primera obra con equipos
+  {const ob=obras(),pref=localStorage.getItem('campo_obra')||S.col.obra||'';S.obra=!ob.length||ob.includes(pref)?(pref||ob[0]||''):ob[0];}
   ir('home',true); sincronizar();
 }
 async function crearColaborador(d,userId){

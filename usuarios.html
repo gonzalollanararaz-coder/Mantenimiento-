@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-1" data-pagina="Usuarios">
+<meta name="gllr-version" content="V.071226-1" data-pagina="Usuarios">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Usuarios &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -63,6 +63,31 @@ tr.row{cursor:pointer}tr.row:hover td{background:#f7fbff}tr.row.sel td{backgroun
 .dup{border-color:#F2D27A;background:#FFFCF0}
 .vacio{padding:30px;text-align:center;color:#98a2ad}
 @media(max-width:600px){.fr{grid-template-columns:1fr}.prof{grid-template-columns:1fr}}
+.flt{position:relative;display:flex;align-items:center;gap:4px;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;min-height:32px;padding:2px 6px;flex:0 1 520px;min-width:300px;background:#fff}
+.flt:focus-within{border-color:#4254A5;box-shadow:0 0 0 2px rgba(66,84,165,.15)}
+.flt input{border:none;outline:none;font:inherit;flex:1;min-width:150px;height:26px;background:none}
+.fchip{display:inline-flex;align-items:center;gap:4px;background:#E6E9F7;color:#334281;border-radius:6px;padding:1px 2px 1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.fchip i{font-style:normal;font-weight:800;text-transform:uppercase;font-size:9px;color:#6b74a8}
+.fchip button{border:none;background:none;cursor:pointer;color:#6b74a8;font-size:13px;padding:0 3px;line-height:1}
+.fchip button:hover{color:#B91C1C}
+.fsug{position:absolute;top:100%;left:0;min-width:100%;width:440px;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);z-index:30;max-height:360px;overflow:auto;padding:4px}
+.fsug div{padding:5px 8px;border-radius:7px;cursor:pointer;font-size:12.5px;display:flex;gap:8px;align-items:baseline}
+.fsug div.on{background:#EEF2FF}
+.fsug small{color:#6b74a8;font-size:9.5px;text-transform:uppercase;font-weight:800;min-width:56px}
+.fsug .n{margin-left:auto;color:var(--mu);font-size:11px;padding-left:8px}
+.fsug .h{font-size:10px;color:var(--mu);padding:4px 8px 2px;cursor:default}
+tr.gp td{background:linear-gradient(180deg,#EEF1F8,#E3E8F4);color:#1F3864;font-weight:800;font-size:11px;letter-spacing:.3px;padding:5px 8px;height:auto;width:auto;border-top:2px solid #C7CDEB}
+tr.gp td small{font-weight:600;color:#6b747d;margin-left:6px}
+.mm{position:fixed;inset:0;background:rgba(15,20,26,.35);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
+.mm .mc{background:#fff;border-radius:14px;width:min(1180px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mm .mh{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mm .mh h3{margin:0;font-size:16px;color:var(--navy)}
+.mm .mb{flex:1;overflow:auto;padding:10px 16px}
+.mm .mf{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mm table td{white-space:normal;width:auto;font-size:11.5px;padding:3px 6px;vertical-align:top}
+.mm table td.nw{white-space:nowrap}
+.mm tr.er td{background:#FFF5F5}.mm tr.ex td{background:#FAFAF5;color:#6b747d}.mm tr.hecho td{background:#F3FBF5}
+.obs{color:#B91C1C}.obs.av{color:#8A6A00}
 .bx{border:1px solid #f3b0b0;background:#fff;color:#B91C1C;border-radius:6px;width:24px;height:20px;line-height:16px;font-size:12px;cursor:pointer;padding:0}.bx:hover{background:#FDE4E4}
 </style>
 </head>
@@ -70,8 +95,11 @@ tr.row{cursor:pointer}tr.row:hover td{background:#f7fbff}tr.row.sel td{backgroun
 <div class="wrap">
  <div id="dupBox"></div>
  <div class="card">
-  <div class="head"><span class="bnd">USUARIOS · <span id="nTot">…</span></span><span id="cnt"></span><span class="sp"></span>
-   <input class="q" id="q" placeholder="Buscar nombre, código o correo" aria-label="Buscar"><button class="btn" id="xls">⬇ Excel</button><button class="btn pri" id="nuevo">+ Nuevo usuario</button><button class="btn" id="ref" title="Actualizar">↻</button></div>
+  <div class="head"><span class="bnd">USUARIOS · <span id="nTot">…</span></span><span id="cnt"></span>
+   <div class="flt" id="flt"><span id="fch" style="display:contents"></span><input id="q" placeholder="Filtrar: obra, nombre, correo, código, puesto…" autocomplete="off" aria-label="Filtrar usuarios"><div class="fsug hide" id="fsug"></div></div>
+   <span class="sp"></span>
+   <button class="btn" id="plt" title="Descargar la plantilla Excel para crear muchos usuarios a la vez">⬇ Plantilla</button><button class="btn u" id="masiva" title="Crear muchos usuarios desde la plantilla llena">⬆ Carga masiva</button><input type="file" id="fMas" accept=".xlsx,.xls,.csv" class="hide">
+   <button class="btn" id="xls">⬇ Excel</button><button class="btn pri" id="nuevo">+ Nuevo usuario</button><button class="btn" id="ref" title="Actualizar">↻</button></div>
   <div id="aviso"></div>
   <div class="tw"><table><thead><tr><th>Estado</th><th>Código</th><th>Persona</th><th>Ingresa con</th><th>Accesos</th><th>Obras</th><th>Último ingreso</th><th style="text-align:center">Rep. 30 d</th><th style="text-align:center">Eliminar</th></tr></thead><tbody id="tb"><tr><td colspan="9" class="vacio">Cargando…</td></tr></tbody></table></div>
   <div class="legend"><span class="chips" style="display:inline-flex"><span class="app">APP</span></span> app REPORTE del celular · <span class="chips" style="display:inline-flex"><span class="web">WEB 5</span></span> pestañas de la web · toca una fila para abrir su ficha · tu cuenta no aparece en la lista.</div>
@@ -100,13 +128,21 @@ const espsCon=v=>v&&!ESPS.includes(v)?[...ESPS,v]:ESPS;
 const PEST=[['tab','Tablero'],['pms','PM-S'],['comb','Combustible'],['sos','SOS'],['neu','Neumáticos'],['pdm','Parte diario mecánico'],['pendientes','Pendientes']];
 const PERF={campo:{t:'Técnico de campo',s:'solo app REPORTE',app:true,web:[],rol:'usuario'},sup:{t:'Supervisor',s:'app + Parte diario + Pendientes',app:true,web:['pdm','pendientes'],rol:'usuario'},
   ofi:{t:'Oficina / planner',s:'todas las pestañas web',app:false,web:PEST.map(p=>p[0]),rol:'usuario'},adm:{t:'Administrador',s:'todo, y gestiona usuarios',app:true,web:PEST.map(p=>p[0]),rol:'admin'}};
-let yo=null, USR=[], PRO={}, COL=[], OBRAS=[], REP={}, R=[], selKey=null, errSql='';
+let yo=null, USR=[], PRO={}, COL=[], OBRAS=[], REP={}, R=[], selKey=null, errSql='', OBRA_NOM={};
+/* UDE = la propia Unidad de Equipos (oficina): se elige como obra principal, no es un proyecto con equipos.
+   Quien tiene UDE como obra principal ve todas las obras. */
+const UDE='UDE', UDE_NOM='UNIDAD DE EQUIPOS', SIN_OBRA='—';
+const obrasPrin=()=>[UDE,...OBRAS];
+const etqObra=o=>o===UDE?UDE+' · '+UDE_NOM:o===SIN_OBRA?'Sin obra principal':(OBRA_NOM[o]?o+' · '+OBRA_NOM[o]:o);
+const optObra=(o,sel)=>`<option value="${esc(o)}" ${o===sel?'selected':''}>${esc(etqObra(o))}</option>`;
+const obrasIni=o=>o===UDE?OBRAS.slice():(o?[o]:[]);   // "obras que ve" al crear el acceso
 
 /* ═════════ carga ═════════ */
 async function cargar(){
   const [u,p,c,m,es,g]=await Promise.all([sb.rpc('pdm_admin_usuarios'),sb.from('profiles').select('id,nombre,email,rol,estado,proyectos,paginas'),
     sb.from('pdm_colaboradores').select('*').order('ap_paterno'),sb.from('maestro').select('cod_proyec'),sb.from('pdm_maestros').select('valor,orden,activo').eq('tipo','ESPECIALIDAD'),
     sb.from('pdm_registros').select('tecnicos').gte('fecha',new Date(Date.now()-30*864e5).toISOString().slice(0,10)).eq('anulado',false).limit(20000)]);
+  try{const {data:no}=await sb.from('sos_altitud_obra').select('proyecto,nombre');OBRA_NOM={};(no||[]).forEach(x=>{if(x.proyecto&&x.nombre)OBRA_NOM[up(x.proyecto)]=up(x.nombre);});}catch(_){}
   errSql=u.error?u.error.message:'';USR=u.data||[];PRO={};(p.data||[]).forEach(x=>PRO[x.id]=x);
   if(u.error)USR=(p.data||[]).map(x=>({id:x.id,email:x.email,nombre:x.nombre,rol:x.rol,estado:x.estado}));
   if(!es.error&&es.data&&es.data.length)ESPS=es.data.filter(x=>x.activo!==false).sort((a,b)=>(a.orden??999)-(b.orden??999)).map(x=>x.valor);
@@ -125,25 +161,73 @@ const pags=r=>{const p=pro(r).paginas;return Array.isArray(p)?p:[];};
 const obrasDe=r=>{const p=pro(r).proyectos;return Array.isArray(p)?p:[];};
 const esAdm=r=>r.u&&pro(r).rol==='admin';
 const nomR=r=>r.c?[r.c.nombres,r.c.ap_paterno,r.c.ap_materno].filter(Boolean).join(' '):(r.u.nombre&&!r.u.nombre.includes('@')?r.u.nombre:ingTxt(r.u.email));
+/* obra con la que se agrupa: la obra principal del colaborador; si es solo una cuenta, la única obra
+   que ve, o UDE si es administrador o ve todas */
+function obraDe(r){if(r.c&&r.c.obra)return up(r.c.obra);if(!r.u)return SIN_OBRA;const ob=obrasDe(r);
+  if(esAdm(r)||(OBRAS.length&&OBRAS.every(o=>ob.includes(o))))return UDE;return ob.length===1?ob[0]:SIN_OBRA;}
+const ordObra=o=>o===UDE?'0':o===SIN_OBRA?'2':'1'+o;
 const GR={pend:'Por aprobar',act:'Con acceso',sin:'Sin cuenta (los compañeros los eligen como técnicos)',bloq:'Bloqueados',inac:'Inactivos'},ORD=['pend','act','sin','bloq','inac'];
 const estP=e=>e==='pend'?'<span class="pill w">Por aprobar</span>':e==='bloq'?'<span class="pill b">Bloqueado</span>':e==='sin'?'<span class="pill g">Sin cuenta</span>':e==='inac'?'<span class="pill g">Inactivo</span>':'<span class="pill ok">Activo</span>';
 
+/* ═════════ filtro inteligente ═════════
+   Cada filtro elegido es una ficha (obra, nombre, correo, código, puesto, estado o texto libre).
+   Fichas del mismo tipo se suman (O); de tipos distintos se combinan (Y). Lo que se está escribiendo
+   también filtra, como texto libre. */
+let FIL=[], sugSel=0, SUG=[];
+const TIPOS={obra:'Obra',est:'Estado',pue:'Puesto',nom:'Nombre',cod:'Código',mail:'Correo',txt:'Texto'};
+const valDe=(r,t)=>t==='obra'?obraDe(r):t==='est'?est(r):t==='pue'?(r.c&&r.c.especialidad)||'':t==='nom'?nomR(r):t==='cod'?(r.c&&r.c.codigo)||'':t==='mail'?(r.u&&r.u.email)||'':'';
+const todoTxt=r=>nrm([nomR(r),r.c&&r.c.codigo,r.u&&r.u.email,r.c&&r.c.especialidad,obraDe(r),etqObra(obraDe(r)),GR[est(r)]].filter(Boolean).join(' '));
+function pasa(r,fil){const por={};fil.forEach(f=>(por[f.t]=por[f.t]||[]).push(f));
+  return Object.entries(por).every(([t,L])=>L.some(f=>t==='txt'?todoTxt(r).includes(nrm(f.v)):nrm(valDe(r,t))===nrm(f.v)));}
+function pintarFil(){$('fch').innerHTML=FIL.map((f,i)=>`<span class="fchip" title="${esc(TIPOS[f.t]+': '+f.l)}"><i>${TIPOS[f.t]}</i>${esc(f.l)}<button data-fx="${i}" aria-label="Quitar filtro">×</button></span>`).join('');
+  $('fch').querySelectorAll('[data-fx]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();FIL.splice(+b.dataset.fx,1);pintarFil();pintar();$('q').focus();});
+  $('q').placeholder=FIL.length?'Agregar otro filtro…':'Filtrar: obra, nombre, correo, código, puesto…';}
+function agregarFil(f){if(!FIL.some(x=>x.t===f.t&&nrm(x.v)===nrm(f.v)))FIL.push(f);$('q').value='';pintarFil();pintar();sugerir();}
+function sugerir(){const q=nrm($('q').value),box=$('fsug'),base=R.filter(r=>pasa(r,FIL));SUG=[];
+  const cuenta=(t,v)=>base.filter(r=>pasa(r,[{t,v}])).length;
+  const add=(t,v,l,lim)=>{if(SUG.filter(x=>x.t===t).length>=(lim||99))return;if(FIL.some(x=>x.t===t&&nrm(x.v)===nrm(v)))return;const n=cuenta(t,v);if(n)SUG.push({t,v,l,n});};
+  const obs=[...new Set(R.map(obraDe))].sort((a,b)=>ordObra(a).localeCompare(ordObra(b)));
+  obs.forEach(o=>{if(!q||nrm(etqObra(o)).includes(q))add('obra',o,etqObra(o));});
+  Object.keys(GR).forEach(e=>{if(!q||nrm(GR[e]).includes(q))add('est',e,GR[e]);});
+  if(q){[...new Set(R.map(r=>r.c&&r.c.especialidad).filter(Boolean))].sort().forEach(p=>{if(nrm(p).includes(q))add('pue',p,p);});
+    R.forEach(r=>{if(nrm(nomR(r)).includes(q))add('nom',nomR(r),nomR(r),6);});
+    R.forEach(r=>{if(r.c&&nrm(r.c.codigo).includes(q))add('cod',r.c.codigo,r.c.codigo,6);});
+    R.forEach(r=>{if(r.u&&r.u.email&&!esInt(r.u.email)&&nrm(r.u.email).includes(q))add('mail',r.u.email,r.u.email,6);});
+    SUG.push({t:'txt',v:$('q').value.trim(),l:$('q').value.trim(),n:base.filter(r=>todoTxt(r).includes(q)).length});}
+  if(!SUG.length||document.activeElement!==$('q')){box.classList.add('hide');return;}
+  sugSel=Math.min(sugSel,SUG.length-1);let prev='';
+  box.innerHTML=(q?'':'<div class="h">Elige una obra o estado, o escribe nombre, código, correo o puesto</div>')+SUG.map((x,i)=>{const h=x.t!==prev;prev=x.t;
+    return `<div class="${i===sugSel?'on':''}" data-si="${i}"><small>${h?TIPOS[x.t]:''}</small><span>${x.t==='txt'?'Buscar «'+esc(x.l)+'» en todo':esc(x.l)}</span><span class="n">${x.n}</span></div>`;}).join('');
+  box.classList.remove('hide');
+  box.querySelectorAll('[data-si]').forEach(d=>d.onmousedown=ev=>{ev.preventDefault();const x=SUG[+d.dataset.si];agregarFil({t:x.t,v:x.v,l:x.l});});}
+function teclaFil(e){const box=$('fsug'),abierto=!box.classList.contains('hide');
+  if(e.key==='ArrowDown'&&abierto){e.preventDefault();sugSel=(sugSel+1)%SUG.length;sugerir();}
+  else if(e.key==='ArrowUp'&&abierto){e.preventDefault();sugSel=(sugSel-1+SUG.length)%SUG.length;sugerir();}
+  else if(e.key==='Enter'){e.preventDefault();if(abierto&&SUG[sugSel]){const x=SUG[sugSel];agregarFil({t:x.t,v:x.v,l:x.l});}
+    else if($('q').value.trim())agregarFil({t:'txt',v:$('q').value.trim(),l:$('q').value.trim()});}
+  else if(e.key==='Backspace'&&!$('q').value&&FIL.length){FIL.pop();pintarFil();pintar();sugerir();}
+  else if(e.key==='Escape'){box.classList.add('hide');$('q').blur();}}
+
 /* ═════════ tabla ═════════ */
-function pintar(){const q=nrm($('q').value);
-  const L=R.filter(r=>!q||nrm(nomR(r)+' '+(r.c?r.c.codigo:'')+' '+(r.u?r.u.email:'')).includes(q)).sort((a,b)=>ORD.indexOf(est(a))-ORD.indexOf(est(b))||nomR(a).localeCompare(nomR(b)));
+function pintar(){const q=$('q').value.trim();
+  const fil=q?FIL.concat([{t:'txt',v:q}]):FIL;
+  const grp=r=>est(r)==='pend'?'#pend':obraDe(r);
+  const L=R.filter(r=>pasa(r,fil)).sort((a,b)=>{const ga=grp(a),gb=grp(b);
+    return (ga==='#pend'?-1:0)-(gb==='#pend'?-1:0)||ordObra(ga).localeCompare(ordObra(gb))||ORD.indexOf(est(a))-ORD.indexOf(est(b))||nomR(a).localeCompare(nomR(b));});
   const n={};R.forEach(r=>{const e=est(r);n[e]=(n[e]||0)+1;});
-  $('nTot').textContent=R.length;
+  const ng={};L.forEach(r=>{const g=grp(r);ng[g]=(ng[g]||0)+1;});
+  $('nTot').textContent=fil.length?L.length+' de '+R.length:R.length;
   $('cnt').innerHTML=(n.pend?`<span class="pill w">${n.pend} por aprobar</span> `:'')+`<span class="pill ok">${n.act||0} activos</span> `+(n.sin?`<span class="pill g">${n.sin} sin cuenta</span> `:'')+(n.bloq?`<span class="pill b">${n.bloq} bloqueados</span>`:'');
   $('aviso').innerHTML=errSql?`<div class="msg" style="color:#B91C1C;margin-bottom:8px">Faltan funciones en Supabase: ejecuta <b>pdm_accesos.sql</b>. (${esc(errSql)})</div>`:'';
-  $('tb').innerHTML=L.map((r,k)=>{const e=est(r),pg=pags(r),ob=obrasDe(r),ad=esAdm(r);
-    return `${k===0||est(L[k-1])!==e?`<tr class="gr"><td colspan="9">${GR[e]} · ${n[e]}</td></tr>`:''}<tr class="row ${selKey===r.key?'sel':''}" data-k="${r.key}" tabindex="0">
+  $('tb').innerHTML=L.map((r,k)=>{const e=est(r),pg=pags(r),ob=obrasDe(r),ad=esAdm(r),g=grp(r);
+    return `${k===0||grp(L[k-1])!==g?`<tr class="gp"><td colspan="9">${g==='#pend'?'⏳ POR APROBAR':esc(etqObra(g))}<small>${ng[g]} usuario${ng[g]===1?'':'s'}</small></td></tr>`:''}<tr class="row ${selKey===r.key?'sel':''}" data-k="${r.key}" tabindex="0">
     <td>${estP(e)}</td><td class="cod">${r.c?esc(r.c.codigo):'<span class="pill a">Sin código</span>'}</td>
     <td class="nm"><b>${esc(nomR(r))}</b><small>${r.c?(esc(r.c.especialidad||'—')+' · '+esc(r.c.obra||'—')):'—'}</small></td>
     <td>${r.u?esc(ingTxt(r.u.email)):'<span style="color:#98a2ad">—</span>'}</td>
     <td><div class="chips">${ad?'<span class="adm">ADMIN</span>':''}${r.u&&(ad||pg.includes('campo'))?'<span class="app">APP</span>':''}${r.u&&!ad&&pg.filter(x=>x!=='campo').length?`<span class="web">WEB ${pg.filter(x=>x!=='campo').length}</span>`:''}${!r.u||(!ad&&!pg.length)?'<span>ninguno</span>':''}</div></td>
     <td>${!r.u?'—':ad||(OBRAS.length&&OBRAS.every(o=>ob.includes(o)))?'<span class="pill a">todas</span>':esc(ob.join(', '))||'<span style="color:#B45309">ninguna</span>'}</td>
     <td>${r.u?(r.u.ultimo_ingreso?fd(r.u.ultimo_ingreso):'nunca'):'—'}</td><td style="text-align:center;font-variant-numeric:tabular-nums">${r.c&&REP[r.c.codigo]?REP[r.c.codigo]:'—'}</td>
-    <td style="text-align:center"><button class="bx" data-del="${r.key}" title="${r.u?'Eliminar cuenta':'Eliminar colaborador'}" aria-label="Eliminar">✕</button></td></tr>`;}).join('')||'<tr><td colspan="9" class="vacio">Sin usuarios.</td></tr>';
+    <td style="text-align:center"><button class="bx" data-del="${r.key}" title="${r.u?'Eliminar cuenta':'Eliminar colaborador'}" aria-label="Eliminar">✕</button></td></tr>`;}).join('')||`<tr><td colspan="9" class="vacio">${fil.length?'Ningún usuario coincide con el filtro.':'Sin usuarios.'}</td></tr>`;
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const r=R.find(x=>x.key===b.dataset.del);if(!r)return;if(r.u)accion('del',r);else borrarColab(r.c);});
   document.querySelectorAll('tr.row').forEach(tr=>{tr.onclick=()=>abrir(tr.dataset.k);tr.onkeydown=e=>{if(e.key==='Enter')abrir(tr.dataset.k);};});
   pintarDup();}
@@ -158,7 +242,7 @@ function pintarDup(){const g={};COL.forEach(c=>{const k=nrm(c.nombres)+'|'+nrm(c
 /* ═════════ ficha ═════════ */
 function perfilDe(r){if(esAdm(r))return 'adm';const pg=pags(r),app=pg.includes('campo'),web=pg.filter(x=>x!=='campo');
   for(const [k,p] of Object.entries(PERF)){if(k==='adm')continue;if(p.app===app&&p.web.length===web.length&&p.web.every(x=>web.includes(x)))return k;}return null;}
-function codigoNuevo(n,p,m){const base=codigoBase(n,p),u=COL.map(c=>c.codigo).concat(USR.filter(x=>esInt(x.email)).map(x=>codDeMail(x.email)));
+function codigoNuevo(n,p,m,extra){const base=codigoBase(n,p),u=COL.map(c=>c.codigo).concat(USR.filter(x=>esInt(x.email)).map(x=>codDeMail(x.email)),extra||[]);
   if(!u.includes(base))return base;const mi=nrm(m)[0];if(mi&&!u.includes(base+mi))return base+mi;let i=2;while(u.includes(base+i))i++;return base+i;}
 function partirNombre(t){const w=up(t).split(' ').filter(Boolean);if(w.length>=3){const m=w.pop(),p=w.pop();return [w.join(' '),p,m];}if(w.length===2)return [w[0],w[1],''];return [w[0]||'','',''];}
 function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerrar();return;}const e=est(r),pf=perfilDe(r),pg=pags(r),ob=obrasDe(r),ad=esAdm(r);
@@ -168,13 +252,13 @@ function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerr
   const colSec=r.c?`<div class="sec"><h4>Datos del colaborador</h4><div class="fr">
      <label>Nombres<input data-c="nombres" value="${esc(pn)}"></label><label>Ap. paterno<input data-c="ap_paterno" value="${esc(pp)}"></label>
      <label>Ap. materno<input data-c="ap_materno" value="${esc(pm)}"></label><label>Puesto de trabajo<select data-c="especialidad"><option value="">—</option>${espsCon(r.c.especialidad).map(x=>`<option ${x===r.c.especialidad?'selected':''}>${x}</option>`).join('')}</select></label>
-     <label>Obra principal<select data-c="obra"><option value="">—</option>${[...new Set([...OBRAS,r.c.obra].filter(Boolean))].map(x=>`<option ${x===r.c.obra?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+     <label>Obra principal<select data-c="obra"><option value="">—</option>${[...new Set([...obrasPrin(),r.c.obra].filter(Boolean))].map(x=>optObra(x,r.c.obra)).join('')}</select></label>
      <label>Estado<select data-c="activo"><option value="1" ${r.c.activo!==false?'selected':''}>Activo</option><option value="0" ${r.c.activo===false?'selected':''}>Inactivo (no sale en la app)</option></select></label></div>
      <div class="msg" style="margin-top:6px">Código <b class="cod">${esc(r.c.codigo)}</b>: no cambia, para no perder el historial. Se guarda al salir de cada casilla.</div></div>`
     :`<div class="sec"><h4>Código para los reportes</h4><div class="msg" style="margin-bottom:8px">Esta cuenta no tiene código. Sin código no puede firmar reportes en la app.</div>
      ${COL.some(c=>!c.user_id)?`<div class="fr" style="grid-template-columns:1fr"><label>Vincular con un colaborador que ya existe<select id="vinc" class="lc" style="text-transform:none"><option value="">— crear código nuevo con estos datos —</option>${COL.filter(c=>!c.user_id).map(c=>`<option value="${esc(c.codigo)}">${esc(c.codigo)} · ${esc([c.nombres,c.ap_paterno,c.ap_materno].filter(Boolean).join(' '))}</option>`).join('')}</select></label></div>`:''}
      <div class="fr" id="nuevoCod" style="margin-top:8px"><label>Nombres<input id="cN" value="${esc(pn)}"></label><label>Ap. paterno<input id="cP" value="${esc(pp)}"></label><label>Ap. materno<input id="cM" value="${esc(pm)}"></label>
-      <label>Puesto de trabajo<select id="cE"><option value="">—</option>${ESPS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Obra principal<select id="cO"><option value="">—</option>${OBRAS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+      <label>Puesto de trabajo<select id="cE"><option value="">—</option>${ESPS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Obra principal<select id="cO"><option value="">—</option>${obrasPrin().map(x=>optObra(x)).join('')}</select></label>
       <label>Código<input id="cC" disabled></label></div><button class="btn u sm" id="cOk" style="margin-top:8px">Guardar código</button></div>`;
   const ingSec=r.u?`<div class="sec"><h4>Ingreso</h4><div style="font-size:13px;margin-bottom:8px">Ingresa con: <b>${esc(ingTxt(r.u.email))}</b> · último ingreso ${r.u.ultimo_ingreso?fd(r.u.ultimo_ingreso):'nunca'}</div>
      <div class="tg"><button class="btn sm" data-a="pwd">🔑 Nueva clave</button>${e==='bloq'?'<button class="btn sm" data-a="unb">Desbloquear</button>':e!=='pend'?'<button class="btn sm" data-a="blk">Bloquear</button>':''}<button class="btn sm r" data-a="del">Eliminar cuenta</button></div></div>`
@@ -214,7 +298,7 @@ function conectar(r){const B=$('dB');
       else{const n=up($('cN').value),p=up($('cP').value);if(!n||!p)return alert('Escribe nombres y apellido paterno.');if(!$('cE').value||!$('cO').value)return alert('Elige puesto de trabajo y obra.');
         const fila={nombres:n,ap_paterno:p,ap_materno:up($('cM').value)||null,codigo:codigoNuevo(n,p,$('cM').value),especialidad:$('cE').value,obra:$('cO').value,user_id:r.u.id};
         const {error}=await sb.from('pdm_colaboradores').insert(fila);if(error)return alert(error.message);
-        if(!obrasDe(r).length)await sb.from('profiles').update({proyectos:[fila.obra]}).eq('id',r.u.id);}
+        if(!obrasDe(r).length)await sb.from('profiles').update({proyectos:obrasIni(fila.obra)}).eq('id',r.u.id);}
       selKey=null;await cargar();const nr=R.find(x=>x.u&&x.u.id===r.u.id);if(nr)abrir(nr.key);};}
   // crear acceso para colaborador sin cuenta
   let npf='campo';B.querySelectorAll('[data-np]').forEach(d=>d.onclick=()=>{npf=d.dataset.np;B.querySelectorAll('[data-np]').forEach(x=>x.classList.toggle('on',x===d));});
@@ -227,17 +311,17 @@ function conectar(r){const B=$('dB');
     }catch(e){alert('No se pudo crear el acceso: '+(e.message||e));$('aOk').disabled=false;$('aOk').textContent='+ Crear acceso';}};
   // permisos
   B.querySelectorAll('[data-p]').forEach(d=>d.onclick=()=>{const p=PERF[d.dataset.p];const keep=obrasDe(r);
-    guardarPerfil(r,{rol:p.rol,paginas:[...p.web,...(p.app?['campo']:[])],proyectos:keep.length?keep:(r.c&&r.c.obra?[r.c.obra]:[])});});
+    guardarPerfil(r,{rol:p.rol,paginas:[...p.web,...(p.app?['campo']:[])],proyectos:keep.length?keep:obrasIni(r.c&&r.c.obra)});});
   B.querySelectorAll('[data-pg]').forEach(s=>s.onclick=()=>{const k=s.dataset.pg,pg=pags(r);guardarPerfil(r,{paginas:pg.includes(k)?pg.filter(x=>x!==k):[...pg,k]});});
   B.querySelectorAll('[data-o]').forEach(s=>s.onclick=()=>{const o=s.dataset.o,ob=obrasDe(r);guardarPerfil(r,{proyectos:ob.includes(o)?ob.filter(x=>x!==o):[...ob,o]});});
-  const al=B.querySelector('[data-all]');if(al)al.onclick=()=>{const ob=obrasDe(r),todas=OBRAS.length&&OBRAS.every(o=>ob.includes(o));guardarPerfil(r,{proyectos:todas?(r.c&&r.c.obra?[r.c.obra]:[]):OBRAS.slice()});};
+  const al=B.querySelector('[data-all]');if(al)al.onclick=()=>{const ob=obrasDe(r),todas=OBRAS.length&&OBRAS.every(o=>ob.includes(o));guardarPerfil(r,{proyectos:todas?(r.c&&r.c.obra&&r.c.obra!==UDE?[r.c.obra]:[]):OBRAS.slice()});};
   // acciones de cuenta
   document.querySelectorAll('#dB [data-a],#dF [data-a]').forEach(b=>b.onclick=()=>accion(b.dataset.a,r));
   if($('delC'))$('delC').onclick=()=>borrarColab(r.c);
   $('cerrar2').onclick=cerrar;}
 async function accion(a,r){const u=r.u;let x;const qn=nomR(r);
   if(a==='ok'){x=await sb.rpc('pdm_admin_aprobar',{uid:u.id,p_nombre:r.c?nomR(r):(u.nombre||null)});
-    if(!x.error){const cam={};if(!pags(r).length)cam.paginas=['campo'];if(!obrasDe(r).length&&r.c&&r.c.obra)cam.proyectos=[r.c.obra];if(Object.keys(cam).length)await sb.from('profiles').update(cam).eq('id',u.id);}}
+    if(!x.error){const cam={};if(!pags(r).length)cam.paginas=['campo'];if(!obrasDe(r).length&&r.c&&r.c.obra)cam.proyectos=obrasIni(r.c.obra);if(Object.keys(cam).length)await sb.from('profiles').update(cam).eq('id',u.id);}}
   else if(a==='blk'){if(!confirm(`¿Bloquear a ${qn}? Se cerrará su sesión.`))return;x=await sb.rpc('pdm_admin_bloquear',{uid:u.id,bloquear:true});}
   else if(a==='unb'){x=await sb.rpc('pdm_admin_bloquear',{uid:u.id,bloquear:false});}
   else if(a==='pwd'){const c=prompt(`Nueva clave para ${qn} (mínimo 6 caracteres):`,clGen());if(!c)return;x=await sb.rpc('pdm_admin_clave',{uid:u.id,nueva:c.trim()});
@@ -251,16 +335,16 @@ async function borrarColab(c){if(!confirm(`¿Eliminar al colaborador ${c.codigo}
   if(x.error&&/TIENE_REGISTROS:(\d+)/.test(x.error.message)){const n=x.error.message.match(/TIENE_REGISTROS:(\d+)/)[1];if(!confirm(`${c.codigo} figura en ${n} registro(s). Si es duplicado, mejor usa Fusionar.\n\n¿Eliminar de todas formas?`))return;x=await sb.rpc('pdm_admin_borrar_colab',{p_codigo:c.codigo,forzar:true});}
   if(x.error)return alert('No se pudo eliminar: '+x.error.message);selKey=null;cerrar();await cargar();}
 /* crea la cuenta sin cerrar la sesión del administrador */
-async function crearCuenta(email,clave,nombre,d,perfil,obra){
+async function crearCuenta(email,clave,nombre,d,perfil,obra,obrasVe){
   const sb2=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'usr_alta_tmp'}});
   const {data,error}=await sb2.auth.signUp({email,password:clave,options:{data:{nombre,nombres:d.nombres,ap_paterno:d.ap_paterno,ap_materno:d.ap_materno,origen:'web-admin'}}});
   if(error)throw error;const uid=data.user&&data.user.id;if(!uid||(data.user.identities&&data.user.identities.length===0))throw new Error('Ese correo o código ya tiene una cuenta.');
   await new Promise(r=>setTimeout(r,800));const r=await sb.rpc('pdm_admin_aprobar',{uid,p_nombre:nombre});if(r.error)throw r.error;
-  const p=PERF[perfil||'campo'];await sb.from('profiles').update({rol:p.rol,paginas:[...p.web,...(p.app?['campo']:[])],proyectos:obra?[obra]:[]}).eq('id',uid);return uid;}
+  const p=PERF[perfil||'campo'];await sb.from('profiles').update({rol:p.rol,paginas:[...p.web,...(p.app?['campo']:[])],proyectos:obrasVe||obrasIni(obra)}).eq('id',uid);return uid;}
 /* nuevo usuario */
 function nuevo(){selKey=null;$('dTit').textContent='Nuevo usuario';$('dSub').textContent='colaborador + acceso (opcional)';
   $('dB').innerHTML=`<div class="sec"><h4>Datos del colaborador</h4><div class="fr"><label>Nombres<input id="nN"></label><label>Ap. paterno<input id="nP"></label><label>Ap. materno<input id="nM"></label>
-    <label>Puesto de trabajo<select id="nE"><option value="">— elegir —</option>${ESPS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Obra principal<select id="nO"><option value="">— elegir —</option>${OBRAS.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label>Código<input id="nC" disabled></label></div></div>
+    <label>Puesto de trabajo<select id="nE"><option value="">— elegir —</option>${ESPS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Obra principal<select id="nO"><option value="">— elegir —</option>${obrasPrin().map(x=>optObra(x)).join('')}</select></label><label>Código<input id="nC" disabled></label></div></div>
    <div class="sec"><h4>Acceso</h4><label style="display:flex;gap:8px;align-items:center;font-weight:700;color:#334281;cursor:pointer"><input type="checkbox" id="nAcc" checked> Darle acceso (app y/o web)</label>
     <div id="nAccB"><div class="fr" style="margin-top:8px"><label>Correo (opcional)<input id="nCo" class="lc" type="email" placeholder="vacío = ingresa con código"></label><label>Clave temporal<input id="nK" class="lc" value="${clGen()}"></label></div>
     <div class="msg" style="margin:8px 0 4px">Perfil:</div><div class="prof">${Object.entries(PERF).map(([k,p])=>`<div class="${k==='campo'?'on':''}" data-np="${k}"><b>${p.t}</b><small>${p.s}</small></div>`).join('')}</div></div>
@@ -281,13 +365,148 @@ function nuevo(){selKey=null;$('dTit').textContent='Nuevo usuario';$('dSub').tex
       await cargar();const nr=R.find(x=>x.c&&x.c.codigo===cod);if(nr)abrir(nr.key);else cerrar();
     }catch(err){alert('No se pudo crear: '+(err.message||err)+(/rate limit/i.test(err.message||'')?'\n\nDesactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).':''));$('nOk').disabled=false;$('nOk').textContent='Crear';}};
   $('dr').classList.add('on');$('veil').classList.add('on');setTimeout(()=>$('nN').focus(),60);}
+/* ═════════ carga masiva desde Excel ═════════
+   Plantilla: hoja "Usuarios" (una fila por persona) + "Instrucciones" + "Listas" (valores válidos).
+   Solo crea: si la persona ya existe (mismo nombre completo o mismo correo) la fila se omite.
+   Columnas condicionales: CORREO, CLAVE, PERFIL y OBRAS_QUE_VE solo se usan si CREAR_ACCESO = SI. */
+const COLS_MAS=[
+  {k:'NOMBRES',ob:1,d:'Nombres de la persona.',v:'Texto. Ej.: NOMBRE EJEMPLO'},
+  {k:'AP_PATERNO',ob:1,d:'Apellido paterno.',v:'Texto. Ej.: APELLIDO UNO'},
+  {k:'AP_MATERNO',ob:0,d:'Apellido materno.',v:'Texto (puede ir vacío). Ej.: APELLIDO DOS'},
+  {k:'PUESTO',ob:1,d:'Puesto de trabajo.',v:'Uno de la hoja Listas (Configuración → Puestos de trabajo).'},
+  {k:'OBRA_PRINCIPAL',ob:1,d:'Obra donde trabaja. UDE = Unidad de Equipos (oficina).',v:'Código de la hoja Listas. Ej.: UDE, P-0171'},
+  {k:'CREAR_ACCESO',ob:0,d:'¿Ingresa a la app y/o la web? Vacío = SI. Con NO solo se crea el colaborador (otro lo elige como técnico).',v:'SI / NO'},
+  {k:'CORREO',ob:0,d:'Solo si CREAR_ACCESO = SI. Vacío = ingresa con su código.',v:'Correo válido, no repetido.'},
+  {k:'CLAVE',ob:0,d:'Solo si CREAR_ACCESO = SI. Vacío = se genera sola (JJC + 4 números).',v:'Mínimo 6 caracteres.'},
+  {k:'PERFIL',ob:0,d:'Solo si CREAR_ACCESO = SI. Vacío = TECNICO DE CAMPO.',v:'TECNICO DE CAMPO / SUPERVISOR / OFICINA / ADMINISTRADOR'},
+  {k:'OBRAS_QUE_VE',ob:0,d:'Solo si CREAR_ACCESO = SI. Vacío = su obra principal (UDE = todas).',v:'TODAS, o códigos separados por coma. Ej.: P-0171, P-0174'}];
+const PERF_TXT={campo:'TECNICO DE CAMPO',sup:'SUPERVISOR',ofi:'OFICINA',adm:'ADMINISTRADOR'};
+const perfDeTxt=t=>{const x=nrm(t);if(!x)return 'campo';if(/ADMIN/.test(x))return 'adm';if(/SUPERV/.test(x))return 'sup';if(/OFICINA|PLANNER/.test(x))return 'ofi';if(/CAMPO|TECNICO/.test(x))return 'campo';return null;};
+const codObra=t=>up(String(t||'').split(/\s*[·|]\s*|\s+-\s+/)[0]);
+function plantilla(){if(!window.XLSX)return alert('No se cargó la librería de Excel.');
+  const wb=XLSX.utils.book_new();
+  const h=XLSX.utils.aoa_to_sheet([COLS_MAS.map(c=>c.k+(c.ob?' *':''))]);h['!cols']=COLS_MAS.map(c=>({wch:Math.max(16,c.k.length+4)}));h['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,h,'Usuarios');
+  const ins=[['CARGA MASIVA DE USUARIOS — '+UDE_NOM],[],
+    ['1. Llena la hoja "Usuarios": una fila por persona, desde la fila 2. No cambies los títulos de la fila 1.'],
+    ['2. Columnas con * son obligatorias. Usa los valores de la hoja "Listas".'],
+    ['3. El código (inicial del nombre + apellido paterno, ej. GLLANA) se crea solo; no se escribe.'],
+    ['4. Si la persona ya existe (mismo nombre completo o mismo correo) la fila se omite: no se cambia nada.'],
+    ['5. En la web: Usuarios → ⬆ Carga masiva → elige el archivo → revisa la vista previa → Crear.'],
+    ['6. Al terminar descarga el Excel de resultado: trae el código o correo y la clave de cada uno. Guárdalo en privado.'],
+    ['7. Si una fila tiene error, corrígela y vuelve a subir el mismo archivo: los ya creados se omiten solos.'],[],
+    ['COLUMNA','OBLIGATORIA','QUÉ ES / CUÁNDO SE USA','VALORES']].concat(COLS_MAS.map(c=>[c.k,c.ob?'SI':'NO',c.d,c.v]));
+  ins.push([],['EJEMPLO (no se carga; es solo referencia)'],COLS_MAS.map(c=>c.k),
+    ['NOMBRE EJEMPLO','APELLIDO UNO','APELLIDO DOS',ESPS[0]||'MECANICO',OBRAS[0]||UDE,'SI','','','TECNICO DE CAMPO',''],
+    ['OTRO EJEMPLO','APELLIDO TRES','',ESPS.find(x=>/SUPERV/.test(x))||ESPS[0]||'SUPERVISOR',UDE,'SI','correo@jjc.com.pe','','SUPERVISOR','TODAS'],
+    ['TERCER EJEMPLO','APELLIDO CUATRO','',ESPS[0]||'MECANICO',OBRAS[0]||UDE,'NO','','','','']);
+  const hi=XLSX.utils.aoa_to_sheet(ins);hi['!cols']=[{wch:18},{wch:13},{wch:70},{wch:55},{wch:14},{wch:14},{wch:18},{wch:10},{wch:18},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,hi,'Instrucciones');
+  const ob=obrasPrin(),pf=Object.keys(PERF_TXT),n=Math.max(ESPS.length,ob.length,pf.length,2);
+  const li=[['PUESTO','OBRA_PRINCIPAL','NOMBRE DE LA OBRA','PERFIL','QUÉ INCLUYE EL PERFIL','CREAR_ACCESO']];
+  for(let i=0;i<n;i++)li.push([ESPS[i]||'',ob[i]||'',ob[i]?(ob[i]===UDE?UDE_NOM:OBRA_NOM[ob[i]]||''):'',pf[i]?PERF_TXT[pf[i]]:'',pf[i]?PERF[pf[i]].s:'',['SI','NO'][i]||'']);
+  const hl=XLSX.utils.aoa_to_sheet(li);hl['!cols']=[{wch:22},{wch:16},{wch:34},{wch:20},{wch:34},{wch:13}];
+  XLSX.utils.book_append_sheet(wb,hl,'Listas');
+  XLSX.writeFile(wb,'plantilla_usuarios_UDE.xlsx');}
+
+let MAS=[];   // filas leídas: {fila,d:{...},cod,acc,mail,clave,gen,perf,ve,st:'ok'|'existe'|'error'|'hecho'|'fallo',obs:[],av:[]}
+function leerMasiva(file){if(!window.XLSX)return alert('No se cargó la librería de Excel.');
+  const fr=new FileReader();fr.onload=()=>{try{const wb=XLSX.read(fr.result,{type:'array'});
+      const hoja=wb.Sheets['Usuarios']||wb.Sheets[wb.SheetNames[0]];const A=XLSX.utils.sheet_to_json(hoja,{header:1,defval:'',raw:false});
+      validarMasiva(A);}catch(e){alert('No se pudo leer el archivo: '+(e.message||e));}};
+  fr.readAsArrayBuffer(file);}
+function validarMasiva(A){
+  const hk=t=>nrm(t).replace(/\*/g,'').trim().replace(/[\s.]+/g,'_');
+  const SIN={NOMBRE:'NOMBRES',APELLIDO_PATERNO:'AP_PATERNO',APELLIDO_MATERNO:'AP_MATERNO',PUESTO_DE_TRABAJO:'PUESTO',ESPECIALIDAD:'PUESTO',OBRA:'OBRA_PRINCIPAL',
+    ACCESO:'CREAR_ACCESO',EMAIL:'CORREO',CONTRASENA:'CLAVE',PASSWORD:'CLAVE',OBRAS:'OBRAS_QUE_VE'};
+  const hi=A.findIndex(f=>f.some(c=>['NOMBRES','NOMBRE'].includes(hk(c))));
+  if(hi<0)return alert('No encontré la fila de títulos (NOMBRES, AP_PATERNO…). Usa la plantilla: botón ⬇ Plantilla.');
+  const ix={};A[hi].forEach((c,i)=>{const k=SIN[hk(c)]||hk(c);if(COLS_MAS.some(x=>x.k===k)&&ix[k]==null)ix[k]=i;});
+  const falt=COLS_MAS.filter(c=>c.ob&&ix[c.k]==null).map(c=>c.k);if(falt.length)return alert('Faltan columnas obligatorias: '+falt.join(', '));
+  const nomK=(n,p,m)=>nrm(n)+'|'+nrm(p)+'|'+nrm(m);
+  const exNom={};COL.forEach(c=>exNom[nomK(c.nombres,c.ap_paterno,c.ap_materno||'')]=c.codigo);
+  const exMail=new Set(USR.map(u=>String(u.email||'').toLowerCase()));
+  const vistoN={},vistoM={},res=[];MAS=[];
+  for(let i=hi+1;i<A.length;i++){const f=A[i];const g=k=>ix[k]==null?'':String(f[ix[k]]??'').trim();
+    if(!COLS_MAS.some(c=>g(c.k)))continue;   // fila vacía
+    const x={fila:i+1,obs:[],av:[]};const err=t=>x.obs.push(t),av=t=>x.av.push(t);
+    const n=up(g('NOMBRES')),p=up(g('AP_PATERNO')),m=up(g('AP_MATERNO'));x.d={nombres:n,ap_paterno:p,ap_materno:m};
+    if(!n)err('Falta NOMBRES');if(!p)err('Falta AP_PATERNO');
+    const pu=g('PUESTO'),puOk=ESPS.find(e=>nrm(e)===nrm(pu));x.d.especialidad=puOk||up(pu);
+    if(!pu)err('Falta PUESTO');else if(!puOk)err('PUESTO «'+pu+'» no existe (ver hoja Listas)');
+    const ob=codObra(g('OBRA_PRINCIPAL'));x.d.obra=ob;
+    if(!ob)err('Falta OBRA_PRINCIPAL');else if(!obrasPrin().includes(ob))err('OBRA_PRINCIPAL «'+ob+'» no existe (ver hoja Listas)');
+    const ac=nrm(g('CREAR_ACCESO'));x.acc=!ac||/^(SI|S|X|1|TRUE|VERDADERO)$/.test(ac);
+    if(ac&&!x.acc&&!/^(NO|N|0|FALSE|FALSO)$/.test(ac))err('CREAR_ACCESO debe ser SI o NO');
+    const mail=g('CORREO').toLowerCase(),cl=g('CLAVE'),pf=g('PERFIL'),ve=g('OBRAS_QUE_VE');
+    if(x.acc){
+      if(mail&&!/^\S+@\S+\.\S+$/.test(mail))err('CORREO no válido');x.mail=mail;
+      if(cl&&cl.length<6)err('CLAVE muy corta (mínimo 6)');x.clave=cl||clGen();x.gen=!cl;
+      x.perf=perfDeTxt(pf);if(!x.perf)err('PERFIL «'+pf+'» no existe (ver hoja Listas)');
+      if(!ve)x.ve=obrasIni(ob);
+      else if(nrm(ve)==='TODAS')x.ve=OBRAS.slice();
+      else{x.ve=[...new Set(ve.split(/[,;\/\n]+/).map(codObra).filter(Boolean))];const malas=x.ve.filter(o=>!OBRAS.includes(o));if(malas.length)err('OBRAS_QUE_VE no existe: '+malas.join(', '));}
+      if(x.perf==='adm')av('Será ADMINISTRADOR: ve y cambia todo');
+    }else if(mail||cl||pf||ve)av('Sin acceso: se ignoran CORREO, CLAVE, PERFIL y OBRAS_QUE_VE');
+    const k=nomK(n,p,m);
+    if(n&&p&&exNom[k])x.existe='Ya existe como '+exNom[k];
+    else if(x.acc&&mail&&exMail.has(mail))x.existe='Ya hay una cuenta con ese correo';
+    else if(n&&p&&vistoN[k])err('Repetido: misma persona en la fila '+vistoN[k]);
+    else if(x.acc&&mail&&vistoM[mail])err('Repetido: mismo correo en la fila '+vistoM[mail]);
+    x.st=x.existe?'existe':x.obs.length?'error':'ok';
+    if(x.st==='ok'){vistoN[k]=x.fila;if(x.acc&&mail)vistoM[mail]=x.fila;}
+    MAS.push(x);}
+  if(!MAS.length)return alert('La hoja no tiene filas con datos.');
+  const res2=[];MAS.filter(x=>x.st==='ok').forEach(x=>{x.cod=codigoNuevo(x.d.nombres,x.d.ap_paterno,x.d.ap_materno,res2);res2.push(x.cod);});
+  verMasiva();}
+let masCorriendo=false;
+function verMasiva(){let m=$('mMas');if(!m){document.body.insertAdjacentHTML('beforeend','<div class="mm" id="mMas"><div class="mc"><div class="mh" id="mmH"></div><div class="mb" id="mmB"></div><div class="mf" id="mmF"></div></div></div>');m=$('mMas');}
+  const c=t=>MAS.filter(x=>x.st===t).length, hecho=MAS.some(x=>x.st==='hecho'||x.st==='fallo');
+  $('mmH').innerHTML=`<h3>Carga masiva de usuarios</h3><span class="pill ok">${c('ok')} por crear</span>${c('hecho')?`<span class="pill ok">✓ ${c('hecho')} creados</span>`:''}${c('existe')?`<span class="pill g">${c('existe')} ya existen (se omiten)</span>`:''}${c('error')?`<span class="pill b">${c('error')} con error</span>`:''}${c('fallo')?`<span class="pill b">${c('fallo')} fallaron</span>`:''}<span class="sp"></span><span class="msg" id="mmProg"></span>`;
+  const stP=x=>x.st==='ok'?'<span class="pill a">Por crear</span>':x.st==='hecho'?'<span class="pill ok">✓ Creado</span>':x.st==='existe'?'<span class="pill g">Ya existe</span>':x.st==='corre'?'<span class="pill w">Creando…</span>':'<span class="pill b">'+(x.st==='fallo'?'Falló':'Error')+'</span>';
+  $('mmB').innerHTML=`<div class="msg" style="margin-bottom:8px">Revisa antes de crear. Las filas con <b>error</b> no se crean: corrígelas en el Excel y vuelve a subir el mismo archivo (los ya creados se omiten solos).</div>
+   <table><thead><tr><th>Fila</th><th>Estado</th><th>Persona</th><th>Código</th><th>Puesto</th><th>Obra principal</th><th>Acceso</th><th>Ingresa con</th><th>Perfil</th><th>Obras que ve</th><th>Observación</th></tr></thead><tbody>
+   ${MAS.map(x=>`<tr class="${x.st==='error'||x.st==='fallo'?'er':x.st==='existe'?'ex':x.st==='hecho'?'hecho':''}"><td class="nw">${x.fila}</td><td class="nw">${stP(x)}</td>
+     <td><b>${esc([x.d.nombres,x.d.ap_paterno,x.d.ap_materno].filter(Boolean).join(' '))||'—'}</b></td><td class="nw cod">${esc(x.cod||'')}</td><td>${esc(x.d.especialidad||'')}</td><td>${esc(x.d.obra?etqObra(x.d.obra):'')}</td>
+     <td class="nw">${x.acc?'SI':'NO'}</td><td>${x.acc&&(x.mail||x.cod)?esc(x.mail||('código '+x.cod)):'—'}</td><td>${x.acc&&x.perf?esc(PERF[x.perf].t):'—'}</td>
+     <td>${x.acc&&x.ve?(OBRAS.length&&OBRAS.every(o=>x.ve.includes(o))?'todas':esc(x.ve.join(', '))):'—'}</td>
+     <td>${[x.existe?`<span class="msg">${esc(x.existe)}</span>`:'',...x.obs.map(t=>`<div class="obs">${esc(t)}</div>`),...x.av.map(t=>`<div class="obs av">⚠ ${esc(t)}</div>`)].join('')}</td></tr>`).join('')}</tbody></table>`;
+  $('mmF').innerHTML=(hecho?'<button class="btn pri" id="mmRes">⬇ Descargar resultado (con claves)</button><span class="msg">Guárdalo en privado: trae las claves.</span>':
+    `<button class="btn pri" id="mmGo" ${c('ok')?'':'disabled'}>Crear ${c('ok')} usuario${c('ok')===1?'':'s'}</button>`)+'<span class="sp"></span><button class="btn" id="mmX">Cerrar</button>';
+  if($('mmGo'))$('mmGo').onclick=correrMasiva;if($('mmRes'))$('mmRes').onclick=resultadoMasiva;
+  $('mmX').onclick=()=>{if(masCorriendo)return alert('Espera a que termine la carga.');if(MAS.some(x=>x.st==='hecho')&&!MAS._bajado&&!confirm('¿Cerrar sin descargar el resultado? Ahí están las claves de los usuarios creados.'))return;m.remove();MAS=[];};}
+const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+async function correrMasiva(){const L=MAS.filter(x=>x.st==='ok');if(!L.length)return;
+  const nAcc=L.filter(x=>x.acc).length;
+  if(!confirm(`Se crearán ${L.length} usuario(s)${nAcc?`, ${nAcc} con acceso`:''}.\n\nNo cierres esta ventana hasta que termine. ¿Continuar?`))return;
+  masCorriendo=true;$('mmGo').disabled=true;
+  for(let i=0;i<L.length;i++){const x=L[i];x.st='corre';verMasiva();$('mmGo')&&($('mmGo').disabled=true);$('mmProg').textContent=`Creando ${i+1} de ${L.length}…`;
+    try{let uid=null;const nom=[x.d.nombres,x.d.ap_paterno,x.d.ap_materno].filter(Boolean).join(' ');
+      if(x.acc){for(let t=0;;t++){try{uid=await crearCuenta(x.mail||x.cod.toLowerCase()+DOM_INT,x.clave,nom,x.d,x.perf,x.d.obra,x.ve);break;}
+          catch(e){if(t<3&&/rate limit|too many|429/i.test(e.message||'')){for(let s=60;s>0;s--){$('mmProg').textContent=`Supabase pide esperar: reintento en ${s} s (fila ${x.fila})…`;await dormir(1000);}continue;}throw e;}}}
+      const {error}=await sb.from('pdm_colaboradores').insert({nombres:x.d.nombres,ap_paterno:x.d.ap_paterno,ap_materno:x.d.ap_materno||null,codigo:x.cod,especialidad:x.d.especialidad,obra:x.d.obra,user_id:uid});
+      if(error)throw new Error((uid?'La cuenta se creó, pero no el colaborador: ':'')+error.message);
+      x.st='hecho';
+    }catch(e){x.st='fallo';x.obs.push(String(e.message||e)+(/rate limit/i.test(e.message||'')?' — desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).':''));}
+    if(x.acc&&i<L.length-1)await dormir(1200);}
+  masCorriendo=false;$('mmProg').textContent='Terminado.';verMasiva();$('mmProg').textContent='Terminado.';await cargar();}
+function resultadoMasiva(){const F=MAS.map(x=>({Fila:x.fila,Resultado:x.st==='hecho'?'CREADO':x.st==='existe'?'YA EXISTE (omitido)':x.st==='ok'?'NO PROCESADO':'ERROR',
+    Persona:[x.d.nombres,x.d.ap_paterno,x.d.ap_materno].filter(Boolean).join(' '),Codigo:x.st==='hecho'?x.cod:'',Puesto:x.d.especialidad||'',Obra_principal:x.d.obra||'',
+    Acceso:x.acc?'SI':'NO',Ingresa_con:x.st==='hecho'&&x.acc?(x.mail||x.cod):'',Clave:x.st==='hecho'&&x.acc?x.clave:'',Perfil:x.acc&&x.perf?PERF_TXT[x.perf]:'',
+    Observacion:[x.existe,...x.obs,...x.av].filter(Boolean).join(' · ')}));
+  const wb=XLSX.utils.book_new(),h=XLSX.utils.json_to_sheet(F);h['!cols']=[{wch:6},{wch:20},{wch:34},{wch:12},{wch:16},{wch:14},{wch:8},{wch:26},{wch:12},{wch:18},{wch:60}];
+  XLSX.utils.book_append_sheet(wb,h,'Resultado');const d=new Date(),z=n=>String(n).padStart(2,'0');
+  XLSX.writeFile(wb,`usuarios_creados_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.xlsx`);MAS._bajado=true;}
 function cerrar(){selKey=null;$('dr').classList.remove('on');$('veil').classList.remove('on');pintar();}
 function excel(){if(!window.XLSX)return alert('No se cargó la librería de Excel.');
-  const F=R.map(r=>({Estado:GR[est(r)]||est(r),Codigo:r.c?r.c.codigo:'',Persona:nomR(r),Especialidad:r.c?r.c.especialidad||'':'',Obra:r.c?r.c.obra||'':'',Ingresa_con:r.u?ingTxt(r.u.email):'',
+  const F=R.map(r=>({Grupo:etqObra(obraDe(r)),Estado:GR[est(r)]||est(r),Codigo:r.c?r.c.codigo:'',Persona:nomR(r),Especialidad:r.c?r.c.especialidad||'':'',Obra:r.c?r.c.obra||'':'',Ingresa_con:r.u?ingTxt(r.u.email):'',
     Rol:r.u?(pro(r).rol||''):'',App:r.u&&(esAdm(r)||pags(r).includes('campo'))?'SI':'NO',Pestanas_web:r.u?pags(r).filter(x=>x!=='campo').map(k=>(PEST.find(p=>p[0]===k)||[0,k])[1]).join(', '):'',Obras:r.u?obrasDe(r).join(', '):'',
     Ultimo_ingreso:r.u&&r.u.ultimo_ingreso?fd(r.u.ultimo_ingreso):'',Reportes_30d:r.c?REP[r.c.codigo]||0:0}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(F),'Usuarios');XLSX.writeFile(wb,'usuarios_UDE.xlsx');}
-$('dX').onclick=cerrar;$('veil').onclick=cerrar;$('q').oninput=pintar;$('nuevo').onclick=nuevo;$('ref').onclick=cargar;$('xls').onclick=excel;
+$('dX').onclick=cerrar;$('veil').onclick=cerrar;
+$('q').oninput=()=>{sugSel=0;pintar();sugerir();};$('q').onfocus=sugerir;$('q').onkeydown=teclaFil;$('q').onblur=()=>setTimeout(()=>$('fsug').classList.add('hide'),120);
+$('flt').onclick=()=>$('q').focus();
+$('plt').onclick=plantilla;$('masiva').onclick=()=>{$('fMas').value='';$('fMas').click();};$('fMas').onchange=e=>{const f=e.target.files[0];if(f)leerMasiva(f);};$('nuevo').onclick=nuevo;$('ref').onclick=cargar;$('xls').onclick=excel;
 (async()=>{const {data:{session}}=await sb.auth.getSession();
   if(!session){document.body.innerHTML='<div class="vacio"><h2>Sesión no iniciada</h2><p>Ingresa en la página principal.</p></div>';return;}
   const {data:p}=await sb.from('profiles').select('id,rol,estado').eq('id',session.user.id).single();yo=p||{id:session.user.id};
