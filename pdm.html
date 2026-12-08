@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-1" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.091226-1" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -311,6 +311,8 @@ const COLS=[
  {k:'pers',g:'int',l:'Personal',w:132,key:1,mono:1,v:f=>(f.r.tecnicos||[]).join(', ')},
  {k:'tipo',g:'int',l:'Tipo de intervención',w:136,v:f=>tipoDe(f.r)},
  {k:'orig',g:'int',l:'Origen de la falla',w:136,v:f=>f.r.origen_falla||''},
+ {k:'modo',g:'int',l:'Modo de falla',w:136,v:f=>(f.r.detalle||{}).modo_falla||''},
+ {k:'causa',g:'int',l:'Causa raíz',w:170,v:f=>(f.r.detalle||{}).causa_raiz||''},
  {k:'est',g:'int',l:'Estado',w:92,c:1,h:f=>pillEst(f.r)},
  {k:'tur',g:'par',l:'Turno parada',w:104,v:f=>f.p?(f.p.turnos||''):''},
  {k:'fi',g:'par',l:'F. inicio',w:66,v:f=>f.p?dtF(f.p.inicio):''},
@@ -455,6 +457,7 @@ const aIsoE=v=>{if(!v)return null;const d=new Date(v);return isNaN(d)?null:d.toI
 const lclE=iso=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;};
 const upE=s=>{s=String(s??'').trim().toUpperCase();return s||null;};
 const mismoE=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+const lstM=t=>MAE.filter(m=>m.tipo===t&&m.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0)).map(m=>m.valor);
 const TURNOS_PAR=['1 TURNO DÍA','1 TURNO NOCHE','2 TURNOS'];
 /* horas inoperativas: solo se cuenta el tiempo dentro del turno del equipo y se aplica 8/12 (igual que en la app) */
 function horasParadaE(ini,fin,tur){const a=new Date(ini),b=new Date(fin);if(isNaN(a)||isNaN(b)||b<=a)return 0;
@@ -484,6 +487,7 @@ function editarReg(r){if(!r||!esAdmin())return;cerrarMS();
      <div style="grid-column:1/-1"><label>Técnicos</label><div class="edt">${tecs.map(c=>`<label class="edc"><input type="checkbox" data-te value="${esc(c.codigo)}" ${pres.has(c.codigo)?'checked':''}> <b>${esc(c.codigo)}</b> <span class="dim">${esc([String(c.nombres||'').split(' ')[0],c.ap_paterno].filter(Boolean).join(' '))}</span></label>`).join('')}</div></div></div>
     <div class="edh">Falla y trabajo</div><div class="ed2">
      ${F('Estado',S2('estado_equipo',r.estado_equipo,['OPERATIVO','INOPERATIVO']))}${F('Origen de la falla',S2('origen_falla',r.origen_falla,ORIG3))}${F('Sistema',I('sistema',r.sistema,'text','class="up"'))}
+     ${F('Modo de falla',I('modo_falla',d.modo_falla,'text','list="edMF" class="up"')+`<datalist id="edMF">${lstM('MODO_FALLA').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`)}${F('Causa raíz',I('causa_raiz',d.causa_raiz,'text','list="edCR" class="up"')+`<datalist id="edCR">${lstM('CAUSA_RAIZ').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`,'span 2')}
      ${F('Componente',I('componente',r.componente,'text','class="up"'))}${F('Acciones correctivas (trabajo)',I('trabajo',r.trabajo,'text','class="up"'),'span 2')}
      ${F('Descripción de parada / falla',`<textarea data-e="descripcion" rows="2" class="up">${esc(r.descripcion||'')}</textarea>`,'1/-1')}
      ${F('Observaciones',`<textarea data-e="observacion" rows="2" class="up">${esc(r.observacion||'')}</textarea>`,'1/-1')}
@@ -514,6 +518,7 @@ function editarReg(r){if(!r||!esAdmin())return;cerrarMS();
       else if(n.backlog_estado!=='CERRADO'&&r.backlog_cerrado_en){upd.backlog_cerrado_en=null;prev.backlog_cerrado_en=r.backlog_cerrado_en;}}
     let dnuevo={...(d||{})};const otroN=upE(gv('otro'));
     if(n.cod_sap==='OTRO'){if(!mismoE((d.otro&&d.otro.desc)||null,otroN)){dnuevo.otro={desc:otroN};cambios.push('equipo OTRO');}}
+    [['modo_falla','modo de falla'],['causa_raiz','causa raíz']].forEach(([k,t])=>{const nv=upE(gv(k));if(!mismoE(d[k]||null,nv)){if(nv)dnuevo[k]=nv;else delete dnuevo[k];cambios.push(t);}});
     let pupd=null,pprev=null;
     if(p){const ni=aIsoE(gv('pini')),nf=aIsoE(gv('pfin')),nt=gv('ptur'),nm=upE(gv('pmot'));
       if(!ni)return alert('El inicio de la parada es obligatorio.');if(nf&&new Date(nf)<=new Date(ni))return alert('El fin de la parada debe ser posterior al inicio.');
@@ -536,7 +541,7 @@ async function exportarXls(){if(!window.XLSX)return alert('No se cargó la libre
   for(;;){const {data,error}=await consultaBase().range(d,d+999);if(error){alert(error.message);return;}out=out.concat(data||[]);if(!data||data.length<1000||out.length>=20000)break;d+=1000;}
   const PM=await mapaParadas(out.map(r=>r.id));
   const rows=out.map(r=>{const f=fila(r,PM),p=f.p;return {'FECHA':r.fecha,'OBRA':r.obra,'EQUIPO':f.e.equipo||'','CÓDIGO':r.cod_sap,'MARCA':f.e.marca||'','MODELO':f.e.modelo||'','PLACA/SERIE':f.e.serie_placa||'',
-    'HOROMETRO / KILOMETRAJE':r.hrkm,'HR/KM PANEL':r.hrkm_panel,'PERSONAL':(r.tecnicos||[]).join(', '),'TURNO PARADA':p?p.turnos||'':'','TIPO DE INTERVENCION':tipoDe(r),'ORIGEN DE LA FALLA':r.origen_falla||'',
+    'HOROMETRO / KILOMETRAJE':r.hrkm,'HR/KM PANEL':r.hrkm_panel,'PERSONAL':(r.tecnicos||[]).join(', '),'TURNO PARADA':p?p.turnos||'':'','TIPO DE INTERVENCION':tipoDe(r),'ORIGEN DE LA FALLA':r.origen_falla||'','MODO DE FALLA':(r.detalle||{}).modo_falla||'','CAUSA RAIZ':(r.detalle||{}).causa_raiz||'',
     'FECHA INICIO PARADA':p?dtF(p.inicio,1):'','HORA INICIO':p?dtH(p.inicio):'','FECHA FIN PARADA':p?dtF(p.fin,1):'','HORA FIN':p?dtH(p.fin):'','HRS REPARACION (HH:MM)':f.hrs,
     'ESTADO':r.estado_equipo||'','DESCRIPCION DE PARADA':r.descripcion||(p&&p.detalle)||'','ACCIONES CORRECTIVAS':r.trabajo||'','OBSERVACIONES':r.observacion||'',
     'SISTEMA':r.sistema||'','COMPONENTE':r.componente||'','INSUMOS':insTxt(r),'PENDIENTE':r.backlog||'','ESTADO PENDIENTE':r.backlog_estado||'','REGISTRADO POR':r.registrado_por||'','FOTOS':(r.fotos||[]).length,'DETALLE':JSON.stringify(r.detalle||{})};});
@@ -584,7 +589,7 @@ async function detalle(r){const e=eqDeR(r);
    ${r.especialidad?`<b>Especialidad</b><span>${esc(r.especialidad)}</span>`:''}${r.estado_equipo?`<b>Estado</b><span>${esc(r.estado_equipo)}</span>`:''}${parDet(r)}
    ${r.sistema?`<b>Sistema</b><span>${esc(r.sistema)}</span>`:''}${r.componente?`<b>Componente</b><span>${esc(r.componente)}</span>`:''}
    ${r.descripcion?`<b>Falla</b><span>${esc(r.descripcion)}</span>`:''}${r.trabajo?`<b>Trabajo</b><span>${esc(r.trabajo)}</span>`:''}
-   ${r.tipo_parada?`<b>Tipo de parada</b><span>${esc(r.tipo_parada)}</span>`:''}${r.origen_falla?`<b>Origen</b><span>${esc(r.origen_falla)}</span>`:''}${r.frente?`<b>Frente</b><span>${esc(r.frente)}</span>`:''}
+   ${r.tipo_parada?`<b>Tipo de parada</b><span>${esc(r.tipo_parada)}</span>`:''}${r.origen_falla?`<b>Origen</b><span>${esc(r.origen_falla)}</span>`:''}${(r.detalle||{}).modo_falla?`<b>Modo de falla</b><span>${esc(r.detalle.modo_falla)}</span>`:''}${(r.detalle||{}).causa_raiz?`<b>Causa raíz</b><span>${esc(r.detalle.causa_raiz)}</span>`:''}${r.frente?`<b>Frente</b><span>${esc(r.frente)}</span>`:''}
    ${detTxt(r)?`<b>Detalle</b><span>${detTxt(r)}</span>`:''}${(r.insumos||[]).length?`<b>Insumos</b><span>${esc(insTxt(r))}</span>`:''}
    ${r.observacion?`<b>Observación</b><span>${esc(r.observacion)}</span>`:''}${r.backlog?`<b>Pendiente</b><span>${esc(r.backlog)} <span class="pill ${r.backlog_estado==='CERRADO'?'p-g':'p-w'}">${esc(r.backlog_estado||'')}</span></span>`:''}
    <b>Firma</b><span>${firmaSVG(r.firma)}</span><b>Fotos</b><span><div class="fotos" id="mdF">${(r.fotos||[]).length?'Cargando…':'<span class="dim">Sin fotos</span>'}</div></span>
@@ -778,7 +783,7 @@ async function crearCuenta(email,clave,nombre,d){
 /* ═══════════ DATOS MAESTROS ═══════════ */
 const TIPOS=[['ESPECIALIDAD','Especialidades'],['SISTEMA','Sistemas (por especialidad)'],['TRABAJO','Trabajos (por especialidad)'],['REPUESTO','Repuestos (por especialidad)'],['INSUMO','Insumos (lubricación / PM)'],
   ['UNIDAD','Unidades de medida'],['TRABAJO_LUB','Trabajos de lubricación'],['PUNTO_LUB','Puntos de lubricación'],['GET','Componentes GET (por tipo de equipo)'],['PM','Tipos de PM'],
-  ['TAREA_PM','Tareas de PM'],['ORIGEN','Origen de falla'],['PARADA','Tipo de parada'],['FRENTE','Frentes de trabajo'],['MARCA_LLANTA','Marcas de llanta'],['IMPLEMENTO','Implementos (ya no se usa en GETs)']];
+  ['TAREA_PM','Tareas de PM'],['ORIGEN','Origen de falla'],['MODO_FALLA','Modos de falla'],['CAUSA_RAIZ','Causas raíz'],['PARADA','Tipo de parada'],['FRENTE','Frentes de trabajo'],['MARCA_LLANTA','Marcas de llanta'],['IMPLEMENTO','Implementos (ya no se usa en GETs)']];
 const FAMS=[['EX','Excavadora de oruga'],['CF','Cargador frontal'],['TO','Tractor de oruga'],['MN','Motoniveladora'],['PR','Retroexcavadora'],['MC','Minicargador']];
 const UNDS=['','UND','GAL','L','LB','KG','KIT','M','JGO'];
 /* columnas de cada lista: k=campo, l=título, t=tipo de control */
