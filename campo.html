@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.081226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.081226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -74,6 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9DB0E8;border-color:#
 .add{font-size:16px;color:var(--azul);font-weight:800;cursor:pointer;margin-top:6px;display:inline-block}
 .fotos{display:flex;gap:8px;flex-wrap:wrap}
 .fotos div{width:72px;height:72px;border-radius:10px;background:#dfe3e8 center/cover;display:flex;align-items:center;justify-content:center;font-size:29.5px;color:#8b949e;cursor:pointer;position:relative}
+.fotos div.fbt{background-color:#2b323a;background-size:50px;background-repeat:no-repeat;border:1px solid #39414a}
 .fotos div i{position:absolute;right:-6px;top:-6px;background:#DC2626;color:#fff;border-radius:50%;width:20px;height:20px;font-size:14.5px;font-style:normal;display:flex;align-items:center;justify-content:center}
 .dlgfull{position:fixed;inset:0;z-index:95;background:#14181d;display:flex;flex-direction:column;gap:10px;padding:14px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom));touch-action:none;overscroll-behavior:none}
 .dlgfull .pfh{display:flex;justify-content:space-between;align-items:baseline;color:#fff}
@@ -503,7 +504,8 @@ const IC={
  mas:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
  chev:'<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>',env:'<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>'};
 // íconos 3D (carpeta iconos/, 192 px, fondo transparente). PENDIENTE = registrar uno; PENDS = lista de pendientes (Consultar)
-const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp'};
+const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp'};
+const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
 const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente']];
 const gridReg=(fn)=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="${fn(k)}">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${l}</div>`).join('')}</div>`;
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]||''}</svg>`;
@@ -784,7 +786,7 @@ async function confirmarCierre(){guardarCampos();const p=inoperativos().find(x=>
   const item={id:r.id,reg:r,fotos:[],enviado:false,error:null};await DB.poner(item);S.COLA.push(item);
   guardarParada({...p,fin,turnos:tur,horas:h,cerrada_por:S.col.codigo,reg_fin:r.id,hrkm_fin:hr,sistema:sis,componente:comp,detalle:falla});
   S.inoSel=null;S.ult={reg:r,enviado:false};
-  S.inoMsg=`✓ <b>${esc(p.cod_sap)}</b> quedó OPERATIVO · ${f1(h)} h inoperativas. Se guardó en su historial. <span class="add" onclick="whatsapp(S.ult.reg)">📲 Enviar por WhatsApp</span>`;
+  S.inoMsg=`✓ <b>${esc(p.cod_sap)}</b> quedó OPERATIVO · ${f1(h)} h inoperativas. Se guardó en su historial. <span class="add" onclick="whatsapp(S.ult.reg)">${icm('WA',18)} Enviar por WhatsApp</span>`;
   pintar();if(S.online)sincronizar();}
 function guardarParada(p){if(!p)return;const L=parPend().filter(x=>x.id!==p.id);L.push(p);localStorage.setItem('par_pend',JSON.stringify(L));subirParadas();}
 async function subirParadas(){if(!S.online)return;const L=parPend();if(!L.length)return;const resto=[];
@@ -838,7 +840,7 @@ function insumos(tipo,esp,tit){ const L=M(tipo,esp); const def=L[0];
    <div class="dim">La unidad se pone sola según el insumo; se puede cambiar.</div></div>`;}
 function cambiaIns(i,v,tipo,esp){const m=M(tipo,esp||null).find(x=>x.valor===v);S.F.ins[i].o=v==='OTRO';S.F.ins[i].n=v==='OTRO'?'':v;if(m&&m.unidad)S.F.ins[i].u=m.unidad;else if(v==='NINGUNO')S.F.ins[i].u='';guardarCampos();pintar();}
 function cierre(){return `<div class="c"><div class="sec">Foto (opcional, máx. 3)</div>
-   <div class="fotos">${S.F.fotos.map((f,i)=>`<div style="background-image:url(${f.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i></div>`).join('')}${S.F.fotos.length<3?`<div onclick="guardarCampos();$('inFoto').click()" title="Tomar foto">📷</div><div onclick="guardarCampos();$('inFotoG').click()" title="Elegir de la galería del celular">🖼️</div>`:''}</div><div class="dim" style="font-size:11.5px;margin-top:4px">📷 Tomar foto · 🖼️ Elegir de la galería</div>
+   <div class="fotos">${S.F.fotos.map((f,i)=>`<div style="background-image:url(${f.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i></div>`).join('')}${S.F.fotos.length<3?`<div class="fbt" style="background-image:url(${ICO.CAM})" onclick="guardarCampos();$('inFoto').click()" title="Tomar foto"></div><div class="fbt" style="background-image:url(${ICO.GAL})" onclick="guardarCampos();$('inFotoG').click()" title="Elegir de la galería del celular"></div>`:''}</div><div class="dim" style="font-size:11.5px;margin-top:4px">${icm('CAM',16)} Tomar foto · ${icm('GAL',16)} Elegir de la galería</div>
    <div class="dim" style="margin-top:12px">✍ La firma se pide al pulsar Guardar.</div>
 </div>`;}
 /* fotos: se comprimen en el celular (máx. 1280 px, JPEG ~70%) */
@@ -1012,12 +1014,12 @@ const P={
    <h4>${S.ult&&S.ult.enviado?'Registro enviado':'Guardado en el celular'}</h4>
    <div class="dim">${S.ult&&S.ult.enviado?'Ya está en la web (PARTE DIARIO MECÁNICO).':'Se enviará solo cuando haya señal.'}</div></div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
-   <div class="hecho2"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${svg('env')}Enviar por WhatsApp</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">✏ Editar</button></div></div>
+   <div class="hecho2"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',26)} Enviar por WhatsApp</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',24)} Editar</button></div></div>
    <button class="btn b-y" onclick="S.pila=['home'];S.pant='reporte';S.F=nuevoF();pintar()">+ Nuevo reporte</button><button class="btn b-g" onclick="ir('home',true)">Inicio</button>`,
  envios:()=>{const L=S.COLA.slice().sort((a,b)=>String(b.reg.created_local).localeCompare(String(a.reg.created_local)));
   return `<div class="c"><h4>⇅ Envíos</h4><div class="dim" style="margin-bottom:6px">${S.online?'Con señal: se envía al momento.':'Sin señal: los registros quedan en el celular y se envían solos al volver la señal.'}</div>
    ${L.length?L.map(x=>`<div class="row"><div><b>${esc(MODN[x.reg.modulo]||x.reg.modulo)}</b> · ${esc(x.reg.cod_sap)}<br><span class="dim">${fd(x.reg.fecha)} ${esc(x.reg.hora_ini||'')} · ${esc((x.reg.tecnicos||[]).join(', '))}${x.error?'<br><span style="color:#B91C1C">'+esc(x.error)+'</span>':''}</span></div>
-     <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span><br><span class="add" onclick="whatsappId('${x.id}')">📲</span> <span class="add" onclick="editarReg('${x.id}')">✏</span></div></div>`).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
+     <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span><br><span class="add" onclick="whatsappId('${x.id}')">${icm('WA',22)}</span> <span class="add" onclick="editarReg('${x.id}')">${icm('EDIT',22)}</span></div></div>`).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
    <button class="btn b-n" onclick="sincronizar(true)" ${S.online?'':'disabled'}>Enviar ahora</button>
    <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp.</div>`;},
  consulta:()=>`<div class="c" style="position:relative;z-index:5"><label>Equipo</label>${eqCombo('cq')}</div><div id="cqRes"></div>`,
