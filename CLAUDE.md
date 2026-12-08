@@ -22,6 +22,7 @@ Web y app de la **Unidad de Equipos (UDE) de JJC Contratistas Generales**. Dueñ
 - Cada página tiene `<meta name="gllr-version" content="V.DDMMAA-n">`: **subirla en cada cambio** de esa página.
 - Entregar/cambiar **solo los archivos necesarios**.
 - Interfaz de la app: tema oscuro "estilo C", amarillo `#FFC20E`, chips neón; códigos de equipo = Cód. SAP (ej. ECV148).
+- **Íconos de la app** (estilo 3D moderno): carpeta `iconos/` (WebP 192 px, fondo transparente, precargados en `sw.js`), mapa `ICO` en `campo.html`. `pendiente.webp` (un tablero) = registrar un Pendiente (grupo REGISTRAR); `pendientes.webp` (varios tableros) = lista de Pendientes (grupo CONSULTAR). Otros: mecanico, lubricacion, llantas, gets, pm, ficha, inoperativos, seguimiento, envios.
 - Equipos visibles en la app: solo status **Movilizado** o **Por movil.** (en tránsito).
 - Formularios: no usar nombres reales de mecánicos de ejemplo.
 - No generar costos (sin servicios de pago).
