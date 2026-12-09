@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-2" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.091226-4" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -184,7 +184,7 @@ const fd=v=>{if(!v)return'';const p=String(v).slice(0,10).split('-');return p.le
 const isoDe=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
 const codigoBase=(n,a)=>{const x=nrm(n).split(' ')[0]||'',y=nrm(a).replace(/[^A-Z]/g,'');return (x[0]||'')+y;};
-let perfil=null, EQ=[], COL=[], MAE=[], FAL=[], REG=[], vista='reg', tipoSel='SISTEMA', pagina=0;
+let perfil=null, EQ=[], COL=[], MAE=[], FAL=[], REG=[], vista='reg', tipoSel='ESPECIALIDAD', pagina=0;
 const PASO=200;
 const esAdmin=()=>perfil&&perfil.rol==='admin';
 const eqDe=c=>EQ.find(e=>e.cod_sap===c)||null;
@@ -461,6 +461,15 @@ const mismoE=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
 const lstM=t=>MAE.filter(m=>m.tipo===t&&m.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0)).map(m=>m.valor);
 /* sugerencias del árbol de fallas por nivel (en MAYÚSCULAS, como se guardan); si aún no existe la tabla, las listas antiguas */
 const lstF=(niv,old)=>{const L=[...new Set(FAL.filter(n=>n.nivel===niv&&n.activo!==false).map(n=>String(n.nombre).toUpperCase()))].sort();return L.length?L:(old?lstM(old):[]);};
+/* sugerencias en cascada al editar: cada nivel ofrece los hijos del valor escrito arriba (si no coincide, ofrece todo el nivel) */
+function falCasc(){const U=x=>String(x||'').toUpperCase().trim(),v=k=>{const e=document.querySelector(`#ed [data-e="${k}"]`);return e?U(e.value):'';};
+  const lv=[['sistema','SISTEMA',null],['subsistema','SUBSISTEMA','edSS'],['modo_falla','MODO','edMF'],['causa_raiz','CAUSA','edCR']];let padres=null;
+  lv.forEach(([k,niv,id],i)=>{const H=FAL.filter(n=>n.nivel===niv&&n.activo!==false&&(!padres||padres.includes(n.padre)));
+    if(i){const el=document.getElementById(id);if(el)el.innerHTML=(H.length?[...new Set(H.map(n=>U(n.nombre)))].sort():lstF(niv)).map(x=>`<option value="${esc(x)}">`).join('');}
+    const val=v(k),M=H.filter(n=>U(n.nombre)===val).map(n=>n.id);if(val&&M.length)padres=M;else if(padres)padres=H.map(n=>n.id);});}
+/* acciones de 1 toque de la app (lista ACCION; vacía = las de fábrica) */
+const ACC_DEF=['CAMBIO','REPARACIÓN','AJUSTE / REGULACIÓN','SOLDADURA','LIMPIEZA','INSPECCIÓN','DIAGNÓSTICO','RELLENO DE FLUIDO','CALIBRACIÓN','INSTALACIÓN'];
+const lstAcc=()=>{const L=lstM('ACCION');return L.length?L:ACC_DEF;};
 const dl=(id,L)=>`<datalist id="${id}">${L.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
 /* causa elegida → código y categoría (busca la causa dentro del modo, si coincide) */
 function falCausa(modo,causa){if(!causa)return null;const U=x=>String(x||'').toUpperCase();
@@ -494,10 +503,10 @@ function editarReg(r){if(!r||!esAdmin())return;cerrarMS();
      ${F('Descripción del equipo (solo OTRO)',I('otro',(d.otro&&d.otro.desc)||'','text','class="up"'))}
      <div style="grid-column:1/-1"><label>Técnicos</label><div class="edt">${tecs.map(c=>`<label class="edc"><input type="checkbox" data-te value="${esc(c.codigo)}" ${pres.has(c.codigo)?'checked':''}> <b>${esc(c.codigo)}</b> <span class="dim">${esc([String(c.nombres||'').split(' ')[0],c.ap_paterno].filter(Boolean).join(' '))}</span></label>`).join('')}</div></div></div>
     <div class="edh">Falla y trabajo</div><div class="ed2">
-     ${F('Estado',S2('estado_equipo',r.estado_equipo,['OPERATIVO','INOPERATIVO']))}${F('Origen de la falla',S2('origen_falla',r.origen_falla,ORIG3))}${F('Sistema',I('sistema',r.sistema,'text','list="edSI" class="up"')+dl('edSI',lstF('SISTEMA','SISTEMA')))}
-     ${F('Subsistema',I('subsistema',d.subsistema,'text','list="edSS" class="up"')+dl('edSS',lstF('SUBSISTEMA')))}${F('Modo de falla',I('modo_falla',d.modo_falla,'text','list="edMF" class="up"')+dl('edMF',lstF('MODO','MODO_FALLA')),'span 2')}
+     ${F('Estado',S2('estado_equipo',r.estado_equipo,['OPERATIVO','INOPERATIVO']))}${F('Origen de la falla',S2('origen_falla',r.origen_falla,ORIG3))}${F('Sistema',I('sistema',r.sistema,'text','list="edSI" class="up" oninput="falCasc()"')+dl('edSI',lstF('SISTEMA','SISTEMA')))}
+     ${F('Subsistema',I('subsistema',d.subsistema,'text','list="edSS" class="up" oninput="falCasc()"')+dl('edSS',lstF('SUBSISTEMA')))}${F('Modo de falla',I('modo_falla',d.modo_falla,'text','list="edMF" class="up" oninput="falCasc()"')+dl('edMF',lstF('MODO','MODO_FALLA')),'span 2')}
      ${F('Causa raíz',I('causa_raiz',d.causa_raiz,'text','list="edCR" class="up"')+dl('edCR',lstF('CAUSA','CAUSA_RAIZ')),'1/-1')}
-     ${F('Componente',I('componente',r.componente,'text','class="up"'))}${F('Acciones correctivas (trabajo)',I('trabajo',r.trabajo,'text','class="up"'),'span 2')}
+     ${F('Componente',I('componente',r.componente,'text','class="up"'))}${F('Trabajo realizado (acción)',I('trabajo',r.trabajo,'text','list="edAC" class="up"')+dl('edAC',lstAcc()),'span 2')}
      ${F('Descripción de parada / falla',`<textarea data-e="descripcion" rows="2" class="up">${esc(r.descripcion||'')}</textarea>`,'1/-1')}
      ${F('Observaciones',`<textarea data-e="observacion" rows="2" class="up">${esc(r.observacion||'')}</textarea>`,'1/-1')}
      ${F('Pendiente',I('backlog',r.backlog,'text','class="up"'),'span 2')}${F('Estado del pendiente',S2('backlog_estado',r.backlog_estado,['ABIERTO','CERRADO']))}</div>
@@ -510,7 +519,7 @@ function editarReg(r){if(!r||!esAdmin())return;cerrarMS();
   const calc=()=>{const b=document.getElementById('edHrs');if(!b)return;const i=aIsoE(q('pini').value),f=aIsoE(q('pfin').value);
     b.innerHTML=!i?'—':!f?'<span style="color:#B91C1C">parada abierta</span>':new Date(f)<=new Date(i)?'<span style="color:#B91C1C">el fin debe ser posterior al inicio</span>':`<b>${f1(horasParadaE(i,f,q('ptur').value))} h</b> inoperativas<br><span class="dim">${hhmm((new Date(f)-new Date(i))/36e5)} corridas</span>`;};
   if(p){['pini','pfin','ptur'].forEach(k=>q(k).onchange=calc);calc();}
-  edX.onclick=cerrar;
+  falCasc();edX.onclick=cerrar;
   edOk.onclick=async()=>{
     const gv=k=>{const e=q(k);return e?e.value:'';},hh=v=>v?String(v).slice(0,5)+':00':null;
     const T=[...document.querySelectorAll('#ed [data-te]:checked')].map(c=>c.value);
@@ -792,15 +801,14 @@ async function crearCuenta(email,clave,nombre,d){
   const r=await sb.rpc('pdm_admin_aprobar',{uid,p_nombre:nombre});if(r.error)throw r.error;await habilitarApp(uid);return uid;}
 
 /* ═══════════ DATOS MAESTROS ═══════════ */
-const TIPOS=[['ESPECIALIDAD','Especialidades'],['SISTEMA','Sistemas (por especialidad)'],['TRABAJO','Trabajos (por especialidad)'],['REPUESTO','Repuestos (por especialidad)'],['INSUMO','Insumos (lubricación / PM)'],
+const TIPOS=[['ESPECIALIDAD','Especialidades'],['ACCION','Acciones (trabajo realizado)'],['REPUESTO','Repuestos'],['INSUMO','Insumos (lubricación / PM)'],
   ['UNIDAD','Unidades de medida'],['TRABAJO_LUB','Trabajos de lubricación'],['PUNTO_LUB','Puntos de lubricación'],['GET','Componentes GET (por tipo de equipo)'],['PM','Tipos de PM'],
   ['TAREA_PM','Tareas de PM'],['ORIGEN','Origen de falla'],['PARADA','Tipo de parada'],['FRENTE','Frentes de trabajo'],['MARCA_LLANTA','Marcas de llanta'],['IMPLEMENTO','Implementos (ya no se usa en GETs)']];
 const FAMS=[['EX','Excavadora de oruga'],['CF','Cargador frontal'],['TO','Tractor de oruga'],['MN','Motoniveladora'],['PR','Retroexcavadora'],['MC','Minicargador']];
 const UNDS=['','UND','GAL','L','LB','KG','KIT','M','JGO'];
 /* columnas de cada lista: k=campo, l=título, t=tipo de control */
 function colsDe(t){const C=[];
-  if(['SISTEMA','TRABAJO','REPUESTO'].includes(t))C.push({k:'especialidad',l:'Especialidad',t:'esp'});
-  if(t==='GET')C.push({k:'familia',l:'Familia',t:'fam'},{k:'grupo',l:'Grupo GET',t:'txt'},{k:'aplicacion',l:'Aplicación',t:'txt'});
+    if(t==='GET')C.push({k:'familia',l:'Familia',t:'fam'},{k:'grupo',l:'Grupo GET',t:'txt'},{k:'aplicacion',l:'Aplicación',t:'txt'});
   C.push({k:'valor',l:t==='GET'?'Componente':'Valor',t:'txt'});
   if(['REPUESTO','INSUMO','GET'].includes(t))C.push({k:'unidad',l:'Unidad',t:'und'});
   C.push({k:'orden',l:'Orden',t:'num'});return C;}

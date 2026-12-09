@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-2" data-pagina="Configuración">
+<meta name="gllr-version" content="V.091226-4" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -53,6 +53,7 @@ tr.nueva td input,tr.nueva td select{background:#FFFBEA}
 .map tr.grp td{background:#F4F6F8;font-size:10px;font-weight:800;text-transform:uppercase;color:#4b5563;text-align:left}
 .vacio{padding:30px;text-align:center;color:#98a2ad}
 /* modos de falla (árbol) */
+.ftabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:0 0 10px}.ftabs button{border:0;background:none;padding:7px 14px;font:inherit;font-weight:600;color:#5b6477;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}.ftabs button.on{color:#334281;border-bottom-color:#FFC20E}
 .fc{display:grid;grid-template-columns:1fr 1fr 1.25fr 1.6fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:min(62vh,560px)}
 .fc>div{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.fc>div:last-child{border-right:0}
 .fc h4{margin:0;padding:7px 9px;background:#f4f6f8;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:#334281;display:flex;align-items:center;gap:6px}
@@ -105,13 +106,12 @@ const G=[
  {g:'Mantenimiento',it:[
   pdm('PM','Tipos de PM',['pms','pdm','app']),
   pdm('TAREA_PM','Tareas de PM',['pdm','app']),
-  pdm('SISTEMA','Sistemas',['pdm','app'],[C_ESP,C_VAL,C_ORD,C_ACT]),
-  pdm('TRABAJO','Trabajos',['pdm','app'],[C_ESP,C_VAL,C_ORD,C_ACT]),
-  pdm('REPUESTO','Repuestos',['pdm','app'],[C_ESP,C_VAL,C_UND,C_ORD,C_ACT]),
+  pdm('ACCION','Acciones (trabajo realizado)',['pdm','app'],null,'Botones de un toque de "Trabajo realizado" en el reporte mecánico (Mecánico · Eléctrico · Soldadura), iguales para todos. Junto con el subsistema describen el trabajo (ej. CAMBIO + BOMBA HIDRÁULICA). Si la lista está vacía, la app usa las de fábrica.'),
+  pdm('REPUESTO','Repuestos',['pdm','app'],[C_VAL,C_UND,C_ORD,C_ACT],'Lista única de repuestos de la app (con buscador). La app muestra primero los ya usados en el mismo subsistema según el historial de reportes, así que no hace falta clasificarlos.'),
   pdm('ORIGEN','Origen de falla',['pdm','app']),
-  {id:'falla',l:'Modos de falla (Sistema → Causa)',u:['pdm','app'],tb:'pdm_falla',custom:'arbol',cols:[{k:'nombre',l:'Nombre'},{k:'codigo',l:'Código'},{k:'categoria',l:'Categoría'}],
-   d:'Árbol de 4 niveles de la app REPORTE (Mecánico): Sistema → Subsistema → Modo de falla → Causa raíz probable. Desactivar oculta el valor en la app y lo conserva en los reportes antiguos. El código se asigna solo.'},
-  {id:'fallat',l:'Modos de falla · tipos de equipo',u:['app'],tb:'pdm_falla_tipo',custom:'tipos',cols:[{k:'tipo_equipo',l:'Tipo de equipo'}],
+  {id:'falla',l:'Sistemas y modos de falla',u:['pdm','app'],tb:'pdm_falla',custom:'arbol',cols:[{k:'nombre',l:'Nombre'},{k:'codigo',l:'Código'},{k:'categoria',l:'Categoría'}],
+   d:'Lista única de sistemas de la app REPORTE (Mecánico · Eléctrico · Soldadura) y la web, en 4 niveles: Sistema → Subsistema → Modo de falla → Causa raíz probable. Desactivar oculta el valor en la app y lo conserva en los reportes antiguos. El código se asigna solo.'},
+  {id:'fallat',oculto:1,l:'Sistemas y modos de falla · tipos de equipo',u:['app'],tb:'pdm_falla_tipo',custom:'tipos',cols:[{k:'tipo_equipo',l:'Tipo de equipo'}],
    d:'Qué subsistemas ve cada tipo de equipo en la app (el tipo sale del nombre del equipo en el maestro). Un tipo sin ninguna marca ve todo el árbol.'},
   pdm('PARADA','Tipo de parada',['pdm','app'])]},
  {g:'Lubricación y SOS',it:[
@@ -148,7 +148,7 @@ async function cargarDatos(){const tbs=[...new Set(L_ALL.map(x=>x.tb))];
 function q(){return nrm($('q').value);}
 const coincide=(x,t)=>!t||nrm(x.l+' '+x.d).includes(t)||filasDe(x).some(r=>nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t));
 function pintarSide(){const t=q();
-  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
+  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>!x.oculto&&coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel||(x.id==='falla'&&sel==='fallat')?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
   $('side').querySelectorAll('.it').forEach(e=>{e.onclick=()=>abrirLista(e.dataset.id);e.onkeydown=ev=>{if(ev.key==='Enter')e.click();};});}
 /* ═════ editor ═════ */
 function ctl(c,v,attr){
@@ -214,9 +214,11 @@ function fCodigo(niv,padre,nombre){const her=fHijos(padre?padre.id:null).map(n=>
     for(let k=0;k<30;k++){const ab=k===0?w.slice(0,3):k<w.length-1?w.slice(0,2)+w[k+2]:w.slice(0,2)+k;const c=(padre?padre.codigo+'-':'')+ab.padEnd(3,'X');if(!usados.has(c))return c;}return null;}
   let m=0;her.forEach(c=>{const x=+String(c).split('-').pop();if(x>m)m=x;});let c;do{m++;c=`${padre.codigo}-${String(m).padStart(2,'0')}`;}while(usados.has(c));return c;}
 function falPintar(x){
-  const head=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div><span class="sp"></span><button class="btn" id="xOne">⬇ Excel</button>${x.custom==='arbol'?'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls" class="hide"></label>':''}</div>
+  const tabs=`<div class="ftabs">${[['falla','Árbol (Sistema → Causa)'],['fallat','Tipos de equipo']].map(([i,l])=>`<button class="${x.id===i?'on':''}" data-ft="${i}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="eh"><div><h2>Sistemas y modos de falla</h2><p>${esc(x.d)}</p></div><span class="sp"></span><button class="btn" id="xOne">⬇ Excel</button>${x.custom==='arbol'?'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls" class="hide"></label>':''}</div>
    ${E[x.tb]?`<div class="err">No se pudo leer la tabla <b>${x.tb}</b>: ${esc(E[x.tb])}<br>Ejecuta <b>modos_falla.sql</b> en Supabase → SQL Editor.</div>`:''}`;
-  $('ed').innerHTML=head+(x.custom==='arbol'?falArbolHtml():falTiposHtml());
+  $('ed').innerHTML=head+tabs+(x.custom==='arbol'?falArbolHtml():falTiposHtml());
+  $('ed').querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{if(b.dataset.ft!==sel)abrirLista(b.dataset.ft);});
   $('xOne').onclick=()=>exportar([x]);if($('imp'))$('imp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)falImportar(f);};
   if(x.custom==='arbol')falArbolConectar();else falTiposConectar();}
 function falArbolHtml(){const t=q(),memo=new Map();
