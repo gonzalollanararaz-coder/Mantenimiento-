@@ -1,7 +1,7 @@
 /* Service Worker — Maestro de Equipos UDE
    Guarda la app en el navegador para que abra sin internet.
    Los datos NO se guardan aquí: eso lo maneja IndexedDB en cada página. */
-const CACHE = 'gllr-app-v50';
+const CACHE = 'gllr-app-v52';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -34,11 +34,13 @@ const ARCHIVOS = [
   './iconos/galeria.webp',
   './iconos/whatsapp.webp',
   './iconos/editar.webp',
+  './iconos/pdf.svg',
   './pdm.html',
   './tablero.html',
   './config.html',
   './usuarios.html',
-  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
 ];
 
 self.addEventListener('install', ev => {

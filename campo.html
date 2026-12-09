@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.081226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.091226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -198,6 +198,7 @@ input.fill:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #2a2614 inset;-webkit-
 .eqr{padding:11px 14px;border-top:1px solid #262c33;font-size:18px;color:#e9ecef;cursor:pointer}.eqr:first-child{border-top:0}
 .eqr b{color:var(--am)}.eqr.on,.eqr:active{background:#3a300d;color:var(--am)}
 input.otro{margin-top:6px}
+.fpill{display:inline-block;font-size:12.5px;border:1px solid rgba(255,194,14,.45);color:var(--am);border-radius:12px;padding:1px 9px;margin-top:6px}
 input.fill::placeholder{color:#c9b98a;-webkit-text-fill-color:#c9b98a;opacity:1;text-transform:none}
 .tp5{display:grid;grid-template-columns:24px minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:4px;align-items:center;margin-bottom:5px}
 .tp5.h{font-weight:800;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.02em}.tp5.h span{text-align:center}
@@ -207,9 +208,10 @@ input.fill::placeholder{color:#c9b98a;-webkit-text-fill-color:#c9b98a;opacity:1;
 .tp5 input[type=number]{font-size:16px}
 .llnueva{background:var(--card)!important;border:2px solid #22c55e!important;box-shadow:0 0 10px rgba(34,197,94,.25)!important;margin-top:10px}
 .llnueva .sec{color:#4ade80;border-bottom-color:#14532d}
-.hecho2{display:flex;gap:8px;margin-top:10px}.hecho2 .btn{margin-top:0;width:auto;font-size:15px;padding:11px 12px;white-space:nowrap}
+.hecho2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.hecho2 .btn{margin-top:0;width:auto;font-size:15px;padding:11px 12px;white-space:nowrap}
 .btn.wa{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}.btn.wa svg{width:18px;height:18px;fill:#fff}
 .btn.ed{flex:0 0 auto}
+.hecho2 .btn.wa{flex:1 1 100%}.hecho2 .btn.pdf,.hecho2 .btn.ed{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px}
 .parbx{margin-top:8px;border-radius:12px;padding:10px 12px;font-size:14.5px}.parbx b{color:#fff}.parbx small{display:block;color:var(--mu);margin-top:6px;font-size:12.5px}
 .parbx.rojo{background:#2a1414;border:1px solid #7f1d1d}.parbx.rojo>b:first-child{color:#fca5a5}
 .parbx.verde{background:#11261a;border:1px solid #166534}.parbx.verde>b:first-child{color:#4ade80}
@@ -375,7 +377,7 @@ const DB=(()=>{let db=null;
     cola:()=>tx('cola','readonly',s=>s.getAll()),poner:o=>tx('cola','readwrite',s=>s.put(o)),quitar:id=>tx('cola','readwrite',s=>s.delete(id))};})();
 
 /* ═══════════════════════ ESTADO ═══════════════════════ */
-const S={user:null,perfil:null,col:null,obra:'',EQ:[],COL:[],MAE:[],REC:[],COLA:[],NEU:{},pant:'cargando',pila:[],F:{},online:navigator.onLine};
+const S={user:null,perfil:null,col:null,obra:'',EQ:[],COL:[],MAE:[],FAL:[],FALT:[],REC:[],COLA:[],NEU:{},pant:'cargando',pila:[],F:{},online:navigator.onLine};
 const M=(tipo,esp)=>S.MAE.filter(m=>m.tipo===tipo&&m.activo!==false&&(!esp||!m.especialidad||m.especialidad===esp)).sort((a,b)=>(a.orden||0)-(b.orden||0));
 const MV=(tipo,esp)=>M(tipo,esp).map(m=>m.valor);
 /* OTRO = equipo que no está en el Maestro: solo queda como registro (sin parada, sin horómetro del Maestro, sin PM) */
@@ -392,7 +394,7 @@ addEventListener('offline',()=>{S.online=false;pintarNet();});
 async function cargarCache(){
   const [eq,co,ma,df,pe,rc]=await Promise.all(['eq','col','mae','dsf','perfil','rec'].map(k=>DB.get(k).catch(()=>null)));
   S.EQ=eqActivos(eq||[]);S.COL=co||[];S.MAE=ma||[];S.REC=rc||[];if(df&&window.GLLR_DSF)GLLR_DSF.lista=df;if(pe)S.perfil=pe;
-  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.PARS=(await DB.get('par').catch(()=>null))||[];
+  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.PARS=(await DB.get('par').catch(()=>null))||[];
   S.COLA=await DB.cola().catch(()=>[]);
 }
 /* solo equipos MOVILIZADOS o EN TRÁNSITO (por movilizar); los desmovilizados y por desmovilizar no aparecen en ninguna lista */
@@ -413,6 +415,8 @@ async function refrescarDatos(){
     try{const {data:pa,error:pe}=await sb.from('pdm_paradas').select('*').is('fin',null);if(!pe){S.PARS=pa||[];DB.set('par',S.PARS);}subirParadas();}catch(_){}
     try{const [a,b,c]=await Promise.all([sb.from('neu_param_medida').select('medida'),sb.from('neu_param_marca').select('marca,medida'),sb.from('neu_param_modelo').select('marca,modelo,medida')]);
       S.NEU={med:a.error?(S.NEU.med||[]):a.data,mar:b.error?(S.NEU.mar||[]):b.data,mod:c.error?(S.NEU.mod||[]):c.data};DB.set('neu',S.NEU);}catch(_){}
+    try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
+      if(!fa.error){S.FAL=fa.data;DB.set('fal',S.FAL);}if(!ft.error){S.FALT=ft.data;DB.set('falt',S.FALT);}}catch(_){}
     if(window.GLLR_DSF){await GLLR_DSF.cargar(sb);DB.set('dsf',GLLR_DSF.lista);}
     if(co.error&&/relation|does not exist|schema cache/i.test(co.error.message))toast('Falta crear las tablas: ejecuta pdm_tablas.sql en Supabase',6000);
   }catch(e){console.warn(e);}
@@ -504,7 +508,7 @@ const IC={
  mas:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
  chev:'<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>',env:'<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>'};
 // íconos 3D (carpeta iconos/, 192 px, fondo transparente). PENDIENTE = registrar uno; PENDS = lista de pendientes (Consultar)
-const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp'};
+const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp',PDF:'iconos/pdf.svg'};
 const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
 const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente']];
 const gridReg=(fn)=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="${fn(k)}">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${l}</div>`).join('')}</div>`;
@@ -813,6 +817,41 @@ function selOtro(k,arr,ph){const v=vF(k),cust=v&&v!=='OTRO'&&!arr.includes(v);co
    +(sv==='OTRO'?`<input class="up fill otro" data-k="${k}_o" value="${esc(cust?v:vF(k+'_o'))}" placeholder="${ph}">`:'');}
 const valOtro=k=>{const v=val(k);return v==='OTRO'?(up(val(k+'_o'))||''):(v||'');};
 const ORIG3=['FALLA DE OPERACIÓN','TIEMPO DE SERVICIO','SIN PARADA'];
+/* análisis de falla (Mecánico): listas de Configuración → MODO_FALLA y CAUSA_RAIZ; si aún no existen, estas */
+const MODOS_F=['DESGASTE','FUGA','ROTURA / FRACTURA','FISURA / DEFORMACIÓN','RECALENTAMIENTO','FALLA ELÉCTRICA','DESAJUSTE / AFLOJAMIENTO','OBSTRUCCIÓN / CONTAMINACIÓN','CORROSIÓN','RUIDO / VIBRACIÓN','NO ENCIENDE / NO FUNCIONA'];
+const CAUSAS_R=['DESGASTE NORMAL (FIN DE VIDA ÚTIL)','FALTA O DEFICIENCIA DE MANTENIMIENTO','LUBRICACIÓN DEFICIENTE','CONTAMINACIÓN (POLVO / AGUA)','OPERACIÓN INCORRECTA','CONDICIONES DE TRABAJO SEVERAS','DEFECTO DE FÁBRICA / MONTAJE','REPUESTO DE MALA CALIDAD','ACCIDENTE / GOLPE'];
+const listaM=(t,def)=>{const L=MV(t);return L.length?L:def;};
+/* ── modos de falla en cadena (Configuración → Modos de falla · tablas pdm_falla / pdm_falla_tipo):
+   Sistema (obligatorio) → Subsistema → Modo de falla → Causa raíz probable. El equipo define su tipo (tipoEq) y con él
+   los sistemas/subsistemas que se ven. OTRO en un nivel = se escribe y lo que sigue queda de escritura libre. ── */
+async function todasFilas(tb,sel){let L=[];for(let i=0;;i+=1000){const {data,error}=await sb.from(tb).select(sel).range(i,i+999);if(error)return {error};L=L.concat(data||[]);if(!data||data.length<1000)return {data:L};}}
+const FK=['fSis','fSub','fMod','fCau'];
+const falHijos=p=>(S.FAL||[]).filter(n=>(n.padre||null)===p&&n.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0)||String(a.nombre).localeCompare(b.nombre));
+function falSis(e){const t=tipoEq(e),rel=new Set((S.FALT||[]).filter(r=>r.tipo_equipo===t).map(r=>r.subsistema));
+  return falHijos(null).filter(n=>n.nivel==='SISTEMA').map(s=>({n:s,subs:falHijos(s.id).filter(x=>!rel.size||rel.has(x.id))})).filter(s=>!rel.size||s.subs.length);}
+/* estado de la cadena: por nivel, la lista que corresponde, si está habilitada, si es de escritura libre y el elegido */
+function falEstado(e){const SIS=falSis(e);let libre=false,par=null;
+  return FK.map((k,i)=>{const v=vF(k);if(libre)return {k,i,libre:true};
+    const L=i===0?SIS.map(x=>x.n):!par?[]:i===1?(SIS.find(x=>x.n.id===par.id)||{subs:[]}).subs:falHijos(par.id);
+    const hab=i===0||!!par;
+    if(hab&&v==='OTRO'){libre=true;par=null;return {k,i,L,hab,otro:true};}
+    const n=hab?L.find(x=>x.id===v)||null:null;par=n;return {k,i,L,hab,n};});}
+const FAL_L=['Sistema','Subsistema','Modo de falla <span class="dim">(cómo falló)</span>','Causa raíz probable <span class="dim">(por qué falló)</span>'];
+const FAL_PH=['— elegir sistema —','— elegir subsistema —','— elegir modo de falla —','— elegir causa —'];
+const FAL_TX=['Escribe el sistema','Escribe el subsistema (opcional)','Escribe el modo de falla (opcional)','Escribe la causa raíz (opcional)'];
+function falNivel(st){const {k,i}=st;let h=`<label>${FAL_L[i]}</label>`;
+  if(st.libre)return h+`<input class="up" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
+  const sv=st.otro?'OTRO':st.n?st.n.id:'';
+  h+=`<select data-k="${k}" ${st.hab?'':'disabled'} onchange="falCambio(${i})"><option value="">${FAL_PH[i]}</option>${st.L.map(n=>`<option value="${esc(n.id)}" ${n.id===sv?'selected':''}>${esc(n.nombre)}</option>`).join('')}${st.hab?`<option value="OTRO" ${sv==='OTRO'?'selected':''}>OTRO (escribir)</option>`:''}</select>`;
+  if(st.otro)h+=`<input class="up fill otro" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
+  if(st.n&&i===2&&st.n.mecanismo)h+=`<span class="fpill">Mecanismo: ${esc(st.n.mecanismo)}</span>`;
+  if(st.n&&i===3&&st.n.categoria)h+=`<span class="fpill">${esc(st.n.categoria)} · ${esc(st.n.codigo||'')}</span>`;
+  return h;}
+function falCambio(i){guardarCampos();FK.slice(i+1).forEach(k=>{S.F[k]='';S.F[k+'_o']='';});if(S.F[FK[i]]!=='OTRO')S.F[FK[i]+'_o']='';pintar();}
+/* valores que se guardan (en MAYÚSCULAS, como el resto del reporte) */
+function falValores(e){const E=falEstado(e),o={};let cod=null;
+  E.forEach((st,i)=>{const t=st.libre||st.otro?up(val(st.k+'_o')||S.F[st.k+'_o']||''):st.n?up(st.n.nombre):'';o[i]=t||null;if(st.n&&st.n.codigo)cod=st.n.codigo;if(i===3&&st.n)o.cat=st.n.categoria||null;});
+  o.cod=cod;o.sisOtro=E[0].otro;return o;}
 const origenes=()=>{const L=MV('ORIGEN');return L.includes('SIN PARADA')?L:ORIG3;};
 /* agrega a la lista (Configuración) un valor escrito con OTRO, p. ej. un frente nuevo */
 async function agregarMaestro(tipo,valor){valor=up(valor);if(!valor||MV(tipo).map(nrmK).includes(nrmK(valor)))return;
@@ -885,6 +924,7 @@ function pedirFirma(){return new Promise(fin=>{
 const firmaTxt=()=>S.F.firma.filter(t=>t.length>1).map(t=>t.map(p=>p.join(',')).join(' ')).join('|');
 
 /* ═══════════════════════ PANTALLAS ═══════════════════════ */
+let FE=null; /* estado de la cadena de falla del formulario Mecánico */
 const P={
  cargando:()=>`<div class="logo"><img src="campo-192.png" alt=""><div class="tx">REPORTE<small>JJC · UDE</small></div></div><p class="dim" style="text-align:center;margin-top:20px">Cargando…</p>`,
  login:()=>`<div class="logo"><img src="campo-192.png" alt=""><div class="tx">REPORTE<small>PARTE DIARIO MECÁNICO</small></div></div>
@@ -943,9 +983,11 @@ const P={
    <label>Tipo de intervención</label>${chips('esp',esps)}
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
-   <label>Sistema</label>${selOtro('sistema',MV('SISTEMA',e),'Escribe el sistema')}
+   ${S.FAL.length?(FE=falEstado(eqDe(S.F.eq)),falNivel(FE[0])+falNivel(FE[1])):`<label>Sistema</label>${selOtro('sistema',MV('SISTEMA',e),'Escribe el sistema')}`}
    <label>Componente</label><input class="up" data-k="componente" value="${esc(vF('componente'))}" placeholder="PIEZA O PARTE INTERVENIDA">
    <label>Describir la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
+   ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
+   <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
    <label>Trabajo realizado</label>${selOtro('trabajo',MV('TRABAJO',e),'Escribe el trabajo')}
    <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL → QUEDA EN PENDIENTES">
@@ -1014,14 +1056,14 @@ const P={
    <h4>${S.ult&&S.ult.enviado?'Registro enviado':'Guardado en el celular'}</h4>
    <div class="dim">${S.ult&&S.ult.enviado?'Ya está en la web (PARTE DIARIO MECÁNICO).':'Se enviará solo cuando haya señal.'}</div></div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
-   <div class="hecho2"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',26)} Enviar por WhatsApp</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',24)} Editar</button></div></div>
+   <div class="hecho2"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',26)} Enviar por WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',24)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',24)} Editar</button></div></div>
    <button class="btn b-y" onclick="S.pila=['home'];S.pant='reporte';S.F=nuevoF();pintar()">+ Nuevo reporte</button><button class="btn b-g" onclick="ir('home',true)">Inicio</button>`,
  envios:()=>{const L=S.COLA.slice().sort((a,b)=>String(b.reg.created_local).localeCompare(String(a.reg.created_local)));
   return `<div class="c"><h4>⇅ Envíos</h4><div class="dim" style="margin-bottom:6px">${S.online?'Con señal: se envía al momento.':'Sin señal: los registros quedan en el celular y se envían solos al volver la señal.'}</div>
    ${L.length?L.map(x=>`<div class="row"><div><b>${esc(MODN[x.reg.modulo]||x.reg.modulo)}</b> · ${esc(x.reg.cod_sap)}<br><span class="dim">${fd(x.reg.fecha)} ${esc(x.reg.hora_ini||'')} · ${esc((x.reg.tecnicos||[]).join(', '))}${x.error?'<br><span style="color:#B91C1C">'+esc(x.error)+'</span>':''}</span></div>
-     <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span><br><span class="add" onclick="whatsappId('${x.id}')">${icm('WA',22)}</span> <span class="add" onclick="editarReg('${x.id}')">${icm('EDIT',22)}</span></div></div>`).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
+     <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span><br><span class="add" onclick="whatsappId('${x.id}')">${icm('WA',22)}</span> <span class="add" onclick="pdfId('${x.id}')" title="Informe PDF">${icm('PDF',22)}</span> <span class="add" onclick="editarReg('${x.id}')">${icm('EDIT',22)}</span></div></div>`).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
    <button class="btn b-n" onclick="sincronizar(true)" ${S.online?'':'disabled'}>Enviar ahora</button>
-   <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp.</div>`;},
+   <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp o como informe PDF.</div>`;},
  consulta:()=>`<div class="c" style="position:relative;z-index:5"><label>Equipo</label>${eqCombo('cq')}</div><div id="cqRes"></div>`,
  ino:()=>pantallaIno(),
  pdet:()=>`<div id="pdBox"><div class="c dim">${S.online?'Cargando…':'Sin señal'}</div></div>`,
@@ -1033,7 +1075,7 @@ const P={
  perfil:()=>{if(S.col&&S.F.nombres==null){Object.assign(S.F,{nombres:S.col.nombres,ap_paterno:S.col.ap_paterno,ap_materno:S.col.ap_materno||'',obra:S.col.obra||'',especialidad:S.col.especialidad||'MECANICO'});}
   return P.alta();}
 };
-const AFTER={home:()=>cargarPend(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
+const AFTER={hecho:()=>{if(S.ult&&S.ult.reg)setTimeout(()=>prepararPDF(S.ult.reg),400);},home:()=>cargarPend(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
   MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup()};
 function fx(){chkHr();avisoDup();}
 const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
@@ -1087,10 +1129,13 @@ async function guardar(){
     backlog:up(val('backlog'))||null};
   r.backlog_estado=r.backlog?'ABIERTO':null;
   const insL=S.F.ins.filter(x=>x.n&&x.n!=='NINGUNO'&&x.n!=='OTRO').map(x=>({n:up(x.n),q:x.q===''?null:Number(x.q),u:x.u||null}));
-  if(mod==='MECANICO'){Object.assign(r,{especialidad:S.F.ch.esp,estado_equipo:S.F.ch.estado,sistema:valOtro('sistema')||null,componente:up(val('componente'))||null,
+  if(mod==='MECANICO'){const fv=S.FAL.length?falValores(e):null;
+    Object.assign(r,{especialidad:S.F.ch.esp,estado_equipo:S.F.ch.estado,sistema:(fv?fv[0]:valOtro('sistema'))||null,componente:up(val('componente'))||null,
       descripcion:up(val('desc'))||null,trabajo:valOtro('trabajo')||null,tipo_parada:null,origen_falla:S.F.ch.origen||null,frente:valOtro('frente')||null,insumos:insL});
-    if(!r.sistema||!r.trabajo)return toast(val('sistema')==='OTRO'&&!r.sistema?'Escribe el sistema':val('trabajo')==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':'Elige sistema y trabajo realizado');
-    if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);}
+    if(!r.sistema||!r.trabajo)return toast((fv?fv.sisOtro:val('sistema')==='OTRO')&&!r.sistema?'Escribe el sistema':val('trabajo')==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':'Elige sistema y trabajo realizado');
+    if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);
+    if(fv){if(fv[1])r.detalle.subsistema=fv[1];if(fv[2])r.detalle.modo_falla=fv[2];if(fv[3])r.detalle.causa_raiz=fv[3];if(fv.cat)r.detalle.categoria_causa=fv.cat;if(fv.cod)r.detalle.falla_cod=fv.cod;}
+    else{const mf=valOtro('modo'),cr=valOtro('causa');if(mf)r.detalle.modo_falla=mf;if(cr)r.detalle.causa_raiz=cr;}}
   else if(mod==='LUBRICACION'){Object.assign(r,{especialidad:'LUBRICADOR',trabajo:S.F.ch.trabLub,sistema:val('punto')||null,insumos:insL});r.detalle={punto:val('punto')||null};
     if(!insL.length)return toast('Agrega al menos un insumo con su cantidad');}
   else if(mod==='LLANTAS'){const pos=S.F.tp.map((t,i)=>({pos:i+1,medida:up(t.m)||null,marca:up(t.b)||null,modelo:up(t.o)||null,cocada:t.c===''||t.c==null?null:+t.c})).filter(x=>x.medida||x.marca||x.modelo||x.cocada!=null);
@@ -1178,36 +1223,45 @@ const capWA=s=>{s=String(s||'').trim();if(!s)return '';let primero=true;
     if(TILDE_WA[nucleo.toUpperCase()])o=o.replace(nucleo.toLowerCase(),TILDE_WA[nucleo.toUpperCase()]);
     if(primero){primero=false;o=o.charAt(0).toUpperCase()+o.slice(1);}return o;}).join('');};
 const TIT_WA={MECANICO:'REPORTE MECÁNICO',LUBRICACION:'LUBRICACIÓN',LLANTAS:'LLANTAS (NEUMÁTICOS)',GETS:'HERRAMIENTAS DE CORTE (GETS)',MNTTO_PREV:'MANTENIMIENTO PREVENTIVO (PM)',PENDIENTE:'PENDIENTE REGISTRADO'};
-function textoWA(r,foto){
-  const e=eqDe(r.cod_sap)||{}, d=r.detalle||{}, km=e.contador==='Km', hh=v=>String(v||'').slice(0,5), B=[];
-  const add=(k,v)=>{if(v)B.push(`*${k}:* ${v}`);};
+/* datos del reporte en bloques {k:título, v:texto} o {k, lista:[…]}: los usa el mensaje de WhatsApp y el informe PDF */
+function itemsInf(r){
+  const e=eqDe(r.cod_sap)||{}, d=r.detalle||{}, B=[];
+  const add=(k,v)=>{if(v)B.push({k,v});};
   const falla=r.descripcion||(d.parada&&d.parada.falla)||'';
-  if(r.modulo==='MECANICO'||r.modulo==='LUBRICACION')add('Sistema',[capWA(r.sistema),capWA(r.componente)].filter(Boolean).join(' · '));
+  if(r.modulo==='MECANICO'||r.modulo==='LUBRICACION')add('Sistema',[capWA(r.sistema),capWA(d.subsistema),capWA(r.componente)].filter(Boolean).join(' · '));
   if(r.modulo==='LUBRICACION')add('Punto',capWA(d.punto));
   if(r.modulo==='GETS')add('Aplicación',capWA(d.implemento));
   add('Falla',capWA(falla));
+  add('Modo de falla',capWA(d.modo_falla));
+  add('Causa raíz',capWA(d.causa_raiz));
   if(r.modulo==='MNTTO_PREV')add('Mantenimiento',capWA(r.trabajo));
   else if(r.modulo!=='PENDIENTE')add('Trabajo realizado',capWA(r.trabajo));
-  if(r.modulo==='LLANTAS'){(d.posiciones||[]).forEach(q=>B.push(`*P${q.pos}:* ${[q.medida,q.marca,q.modelo].filter(Boolean).join(' · ')}${q.cocada!=null?' · cocada '+q.cocada+' mm':''}${q.presion!=null?' · '+q.presion+' psi':''}`));
-    const c=d.cambio;if(c&&(c.marca||c.medida||c.diseno||c.serie||c.pos))B.push(`*Llanta nueva P${c.pos||'?'}:* ${[c.marca,c.medida,c.diseno,c.estado].filter(Boolean).join(' · ')}${c.serie?' · S/N '+c.serie:''}`);}
-  if(r.modulo==='GETS'&&(d.componentes||[]).length){B.push('*Componentes:*');d.componentes.forEach(c=>B.push(`- ${capWA(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`));}
-  if(r.modulo==='MNTTO_PREV'&&(d.tareas||[]).length){B.push('*Tareas ejecutadas:*');d.tareas.forEach(x=>B.push('- '+capWA(x)));}
+  if(r.modulo==='LLANTAS'){(d.posiciones||[]).forEach(q=>B.push({k:'P'+q.pos,v:`${[q.medida,q.marca,q.modelo].filter(Boolean).join(' · ')}${q.cocada!=null?' · cocada '+q.cocada+' mm':''}${q.presion!=null?' · '+q.presion+' psi':''}`}));
+    const c=d.cambio;if(c&&(c.marca||c.medida||c.diseno||c.serie||c.pos))B.push({k:`Llanta nueva P${c.pos||'?'}`,v:`${[c.marca,c.medida,c.diseno,c.estado].filter(Boolean).join(' · ')}${c.serie?' · S/N '+c.serie:''}`});}
+  if(r.modulo==='GETS'&&(d.componentes||[]).length)B.push({k:'Componentes',lista:d.componentes.map(c=>`${capWA(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`)});
+  if(r.modulo==='MNTTO_PREV'&&(d.tareas||[]).length)B.push({k:'Tareas ejecutadas',lista:d.tareas.map(x=>capWA(x))});
   if(r.insumos&&r.insumos.length)add('Insumos',r.insumos.map(x=>{const u=String(x.u||'');return `${capWA(x.n)}${x.q!=null&&x.q!==''?' × '+x.q+(u?' '+(/^[A-Z]{2,}$/.test(u)?u.toLowerCase():u):''):''}`;}).join(', '));
   add('Observación',capWA(r.observacion));
+  const C=[];   // cierre
+  C.push({k:'Estado final',v:r.estado_equipo||'—'});
+  C.push({k:'Técnicos',v:(r.tecnicos||[]).map(c=>esOtroTec(c)?nombreOtro(c)+' (externo)':c).join(', ')});
+  const p=d.parada;
+  if(p){if(p.fin){const m=Math.max(0,Math.round((new Date(p.fin)-new Date(p.inicio))/60000));C.push({k:'Parada',v:`${fhTxt(p.inicio)} → ${fhTxt(p.fin)} (${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} h)`});}
+    else C.push({k:'Parado desde',v:fhTxt(p.inicio)});}
+  if(r.backlog)C.push({k:'Pendiente',v:capWA(r.backlog)});
+  return {e,d,B,C};}
+function textoWA(r,foto){
+  const {e,d,B,C}=itemsInf(r), km=e.contador==='Km', hh=v=>String(v||'').slice(0,5);
+  const wa=x=>x.lista?[`*${x.k}:*`,...x.lista.map(t=>'- '+t)]:[`*${x.k}:* ${x.v}`];
   const L=[`*${TIT_WA[r.modulo]||'REPORTE'}*`,
     r.cod_sap==='OTRO'?`*OTRO*${d.otro&&d.otro.desc?' · '+capWA(d.otro.desc):''}`:`*${r.cod_sap}*${[capWA(e.equipo),e.marca,e.modelo].filter(Boolean).length?' · '+[capWA(e.equipo),e.marca,e.modelo].filter(Boolean).join(' '):''}`,
     `· Fecha: ${fd(r.fecha)}`,
     `· ${km?'Kilometraje':'Horómetro'}: ${r.hrkm!=null?f0(r.hrkm)+(km?' km':' h'):'—'}`,
     `· Hora ${r.hora_fin?'inicio-fin':'inicio'}: ${hh(r.hora_ini)}${r.hora_fin?'–'+hh(r.hora_fin):''}`];
   if(r.cod_sap==='OTRO'&&r.hrkm==null)L.splice(3,1);
-  if(B.length){L.push('');B.forEach(x=>L.push(x));}
+  if(B.length){L.push('');B.forEach(x=>L.push(...wa(x)));}
   L.push('');
-  L.push(`*Estado final:* ${r.estado_equipo||'—'}${r.estado_equipo==='OPERATIVO'?' 🟢':r.estado_equipo==='INOPERATIVO'?' 🔴':''}`);
-  L.push(`*Técnicos:* ${(r.tecnicos||[]).map(c=>esOtroTec(c)?nombreOtro(c)+' (externo)':c).join(', ')}`);
-  const p=d.parada;
-  if(p){if(p.fin){const m=Math.max(0,Math.round((new Date(p.fin)-new Date(p.inicio))/60000));L.push(`*Parada:* ${fhTxt(p.inicio)} → ${fhTxt(p.fin)} (${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} h)`);}
-    else L.push(`*Parado desde:* ${fhTxt(p.inicio)}`);}
-  if(r.backlog)L.push(`*Pendiente:* ${capWA(r.backlog)}`);
+  C.forEach(x=>L.push(x.k==='Estado final'?`*Estado final:* ${x.v}${x.v==='OPERATIVO'?' 🟢':x.v==='INOPERATIVO'?' 🔴':''}`:`*${x.k}:* ${x.v}`));
   if(/^https?:/.test(foto||''))L.push(`*Foto:* ${foto}`);
   return L.join('\n');
 }
@@ -1262,6 +1316,94 @@ function tglGet(i,v){guardarCampos();const x=S.F.g[i];x.on=v;if(v&&!x.q)x.q='1';
 function regEn(mod,cod){ir(mod);const e=eqDe(cod);if(e){S.F.eq=e.cod_sap;S.F.eqTxt=e.cod_sap+' · '+(e.equipo||'');pintar();}}
 function verReg(id){const it=S.COLA.find(x=>x.id===id);if(!it)return;prepararCollage(it.reg);S.ult={reg:it.reg,enviado:!!it.enviado};ir('hecho');}
 function whatsappId(id){const it=S.COLA.find(x=>x.id===id);if(it)whatsapp(it.reg);}
+
+/* ═══════════════════════ INFORME PDF ═══════════════════════
+   Tercera forma de enviar el reporte (además de WhatsApp y la web): una hoja A4 con los datos, la firma y las fotos.
+   La librería jsPDF se baja la primera vez y queda guardada (sw.js) para generar el PDF sin señal. */
+const JSPDF_URL='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+let _jsp=null;
+function cargarJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);if(_jsp)return _jsp;
+  _jsp=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=JSPDF_URL;
+    sc.onload=()=>window.jspdf?ok(window.jspdf):ko(new Error('generador de PDF no disponible'));
+    sc.onerror=()=>{_jsp=null;sc.remove();ko(new Error('la primera vez se necesita señal para preparar el generador de PDF'));};document.head.appendChild(sc);});
+  return _jsp;}
+/* imagen (Blob o ruta) → JPEG/PNG reducido para el PDF */
+async function imgPDF(src,max,png){
+  const im=src instanceof Blob?await cargaImg(src):await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;});
+  if(!im)return null;const {w,h}=dimImg(im),k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}
+  x.drawImage(im,0,0,c.width,c.height);if(im.close)im.close();
+  return {url:c.toDataURL(png?'image/png':'image/jpeg',0.82),w:c.width,h:c.height};}
+/* firma guardada como texto ("x,y x,y|…" en un recuadro de 300×200 o 300×100) → imagen */
+function firmaImg(t){if(!t)return null;const pts=t.split(/[ |]/).map(p=>+String(p).split(',')[1]||0),H=Math.max(...pts)>100?200:100;
+  const c=document.createElement('canvas'),k=3;c.width=300*k;c.height=H*k;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#1F3864';x.lineWidth=2.2*k;x.lineCap='round';x.lineJoin='round';
+  t.split('|').forEach(tr=>{const P=tr.trim().split(' ').map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&isFinite(q[0])&&isFinite(q[1]));
+    if(P.length<2)return;x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0]*k,q[1]*k):x.moveTo(q[0]*k,q[1]*k));x.stroke();});
+  return {url:c.toDataURL('image/png'),w:300,h:H};}
+const pdfTxt=v=>String(v==null?'':v).replace(/→/g,'–').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF–—‘’“”•…]/g,'').trim();
+const nomPDF=r=>`Informe_${String(r.cod_sap||'').replace(/[^\w-]/g,'')}_${fd(r.fecha).replace(/\//g,'-')}_${String(r.hora_ini||'').slice(0,5).replace(':','')}.pdf`;
+async function armarPDF(r){
+  const {jsPDF}=await cargarJsPDF(),doc=new jsPDF({unit:'mm',format:'a4'});
+  const {e,d,B,C}=itemsInf(r),km=e.contador==='Km',W=210,M=12,CW=W-2*M,AM=[255,194,14],OS=[28,33,39];let y=0;
+  const fuente=(t,sz,c)=>{doc.setFont('helvetica',t);doc.setFontSize(sz);doc.setTextColor(...(c||[33,37,41]));};
+  const salto=h=>{if(y+h>282){doc.addPage();y=14;return true;}return false;};
+  const seccion=t=>{salto(14);y+=3;doc.setFillColor(...OS);doc.rect(M,y,CW,7,'F');doc.setFillColor(...AM);doc.rect(M,y,1.6,7,'F');fuente('bold',9.5,[255,255,255]);doc.text(pdfTxt(t).toUpperCase(),M+4,y+4.9);y+=9;};
+  /* encabezado */
+  doc.setFillColor(...OS);doc.rect(0,0,W,26,'F');doc.setFillColor(...AM);doc.rect(0,26,W,1.4,'F');
+  try{const lg=await imgPDF('logo.png',256,true);if(lg)doc.addImage(lg.url,'PNG',M,4,18,18);}catch(_){}
+  fuente('bold',14,[255,255,255]);doc.text(pdfTxt('INFORME · '+(TIT_WA[r.modulo]||'REPORTE')),M+22,11.5);
+  fuente('normal',8.5,[200,206,212]);doc.text(pdfTxt('JJC Contratistas Generales · Unidad de Equipos (UDE) · App REPORTE'),M+22,17);
+  fuente('bold',9,AM);doc.text(pdfTxt(`${r.cod_sap||''} · ${fd(r.fecha)}`),W-M,11.5,{align:'right'});
+  fuente('normal',7.5,[200,206,212]);doc.text(pdfTxt('Reg. '+String(r.id||'').slice(0,8).toUpperCase()),W-M,17,{align:'right'});
+  y=32;
+  /* datos del equipo: 2 columnas */
+  seccion('Datos del equipo');
+  const hh=v=>String(v||'').slice(0,5);
+  const D=[['Código',r.cod_sap==='OTRO'?'OTRO'+(d.otro&&d.otro.desc?' · '+d.otro.desc:''):r.cod_sap],['Equipo',[e.equipo].filter(Boolean).join(' ')],
+    ['Marca / modelo',[e.marca,e.modelo].filter(Boolean).join(' ')],['Obra',r.obra],['Fecha',fd(r.fecha)],
+    ['Hora',`${hh(r.hora_ini)}${r.hora_fin?' – '+hh(r.hora_fin):''}`],[km?'Kilometraje':'Horómetro',r.hrkm!=null?f0(r.hrkm)+(km?' km':' h'):'—'],
+    ['Especialidad',r.especialidad],['Registrado por',r.registrado_por]].filter(x=>x[1]);
+  const cw=CW/2;for(let i=0;i<D.length;i+=2){salto(7);[D[i],D[i+1]].forEach((x,j)=>{if(!x)return;const X=M+j*cw;
+      fuente('bold',8,[107,114,128]);doc.text(pdfTxt(x[0]),X+1,y+4);fuente('normal',9.5);doc.text(doc.splitTextToSize(pdfTxt(x[1]),cw-34)[0]||'',X+31,y+4);});
+    doc.setDrawColor(222,226,230);doc.setLineDashPattern([0.4,0.6],0);doc.line(M,y+6,M+CW,y+6);doc.setLineDashPattern([],0);y+=7;}
+  /* filas etiqueta / texto (el texto largo se reparte en varias líneas) */
+  const filas=L=>L.forEach(x=>{const txt=x.lista?x.lista.map(t=>'• '+pdfTxt(t)):doc.splitTextToSize(pdfTxt(x.v),CW-46);
+      const lines=x.lista?txt.flatMap(t=>doc.splitTextToSize(t,CW-46)):txt,h=Math.max(1,lines.length)*4.4+2.6;
+      if(salto(h)){}fuente('bold',8.5,[75,85,99]);doc.text(pdfTxt(x.k),M+1,y+4.2);
+      let col=[33,37,41];if(x.k==='Estado final')col=x.v==='INOPERATIVO'?[185,28,28]:x.v==='OPERATIVO'?[21,128,61]:col;
+      fuente(x.k==='Estado final'?'bold':'normal',9.5,col);doc.text(lines,M+44,y+4.2);
+      doc.setDrawColor(222,226,230);doc.setLineDashPattern([0.4,0.6],0);doc.line(M,y+h-0.6,M+CW,y+h-0.6);doc.setLineDashPattern([],0);y+=h;});
+  if(B.length){seccion('Detalle del trabajo');filas(B);}
+  seccion('Cierre');filas(C);
+  /* firma */
+  const fi=firmaImg(r.firma);
+  if(fi){const fw=62,fh=fw*fi.h/fi.w;salto(fh+14);seccion('Firma');doc.addImage(fi.url,'PNG',M+1,y,fw,fh);doc.setDrawColor(190,196,204);doc.rect(M+1,y,fw,fh);
+    fuente('normal',8,[107,114,128]);doc.text(pdfTxt('Firma de quien registra: '+(r.registrado_por||'')),M+1,y+fh+4);y+=fh+7;}
+  /* fotos (hasta 3, guardadas en este celular) */
+  const it=S.COLA.find(x=>x.id===r.id),fot=(it&&it.fotos||[]).filter(Boolean);
+  if(fot.length){const G=4,n=Math.min(3,fot.length),c=(CW-G*(n-1))/n;let ch=n===1?110:n===2?80:62;const disp=282-y-12;if(disp>=50)ch=Math.min(ch,disp);salto(ch+12);seccion('Fotos');
+    for(let k=0;k<n;k++){const f=await imgPDF(fot[k],1400);if(!f)continue;const X=M+k*(c+G),sc=Math.min(c/f.w,ch/f.h),w=f.w*sc,h=f.h*sc;
+      doc.setFillColor(243,244,246);doc.rect(X,y,c,ch,'F');doc.addImage(f.url,'JPEG',X+(c-w)/2,y+(ch-h)/2,w,h);}
+    y+=ch+3;}
+  /* pie de página */
+  const n=doc.getNumberOfPages(),gen=new Date().toLocaleString('es-PE',{dateStyle:'short',timeStyle:'short'});
+  for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...AM);doc.setLineWidth(0.5);doc.line(M,288,W-M,288);doc.setLineWidth(0.2);
+    fuente('normal',7.5,[120,126,134]);doc.text(pdfTxt(`App REPORTE · UDE · generado ${gen}`),M,292);doc.text(`Página ${i} de ${n}`,W-M,292,{align:'right'});}
+  return new File([doc.output('blob')],nomPDF(r),{type:'application/pdf'});}
+/* el PDF se prepara por adelantado (al abrir el registro) para que el menú Compartir se abra al instante */
+const _pdf=new Map(),_pdfOk=new Map();
+const llavePDF=r=>{const it=S.COLA.find(x=>x.id===r.id),t=JSON.stringify(r)+'|'+((it&&it.fotos||[]).length);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.id+':'+h;};
+function prepararPDF(r){const k=llavePDF(r);if(_pdf.has(k))return _pdf.get(k);
+  const p=armarPDF(r).then(f=>{_pdfOk.set(k,f);return f;}).catch(e=>{_pdf.delete(k);S.pdfErr=String(e&&e.message||e);return null;});_pdf.set(k,p);return p;}
+async function informePDF(r){const k=llavePDF(r);let f=_pdfOk.get(k)||null;
+  if(!f){toast('Armando el informe PDF…');f=await prepararPDF(r);if(!f)return toast('No se pudo generar el PDF: '+(S.pdfErr||'error'),6000);}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:f.name.replace(/\.pdf$/,'').replace(/_/g,' ')});return;}
+    catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')return toast('El PDF ya está listo: toca otra vez «Informe PDF» para enviarlo',5000);}}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);toast('✓ Informe PDF descargado');}
+function pdfId(id){const it=S.COLA.find(x=>x.id===id);if(it)informePDF(it.reg);}
 
 /* ═══════════════════════ CONSULTA Y PENDIENTES ═══════════════════════ */
 /* tipo de equipo (mismas reglas que la página web) */
@@ -1397,7 +1539,7 @@ async function verPendiente(){const box=$('pdBox');if(!box||!S.pid)return;let r=
      ${kv('Obra',esc(r.obra||''))}
      ${kv(u==='km'?'Kilometraje':'Horómetro',r.hrkm!=null?f0(r.hrkm)+' '+u+(r.hrkm_panel!=null&&+r.hrkm_panel!==+r.hrkm?` <span class="dim" style="font-weight:400">(tablero ${f0(r.hrkm_panel)})</span>`:''):'')}
      ${kv('Tipo',esc(MODN[r.modulo]||r.modulo||''))}
-     ${kv('Sistema',esc(r.sistema||''))}${kv('Componente',esc(r.componente||''))}
+     ${kv('Sistema',esc(r.sistema||''))}${kv('Subsistema',esc((r.detalle||{}).subsistema||''))}${kv('Componente',esc(r.componente||''))}${kv('Modo de falla',esc((r.detalle||{}).modo_falla||''))}${kv('Causa raíz',esc((r.detalle||{}).causa_raiz||''))}
      ${kv('Trabajo',esc(r.trabajo||''))}${kv('Tipo de parada',esc(r.tipo_parada||''))}${kv('Origen',esc(r.origen_falla||''))}${kv('Frente',esc(r.frente||''))}
      ${kv('Descripción',esc(r.descripcion||''))}${kv('Observación',esc(r.observacion||''))}${kv('Insumos',ins)}
      ${!ab?kv('Cerrado el',r.backlog_cerrado_en?fd(String(r.backlog_cerrado_en).slice(0,10)):''):''}</div></div>
