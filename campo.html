@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.091226-3" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -511,7 +511,16 @@ const IC={
 const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp',PDF:'iconos/pdf.svg'};
 const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
 const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente']];
-const gridReg=(fn)=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="${fn(k)}">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${l}</div>`).join('')}</div>`;
+/* el reporte mecánico se abre por especialidad (3 botones, mismo ícono): Mecánico · Eléctrico · Soldadura; los de su puesto, primero */
+const ESPS3=[['MECANICO','Mecánico','REPORTE MECÁNICO'],['ELECTRICISTA','Eléctrico','REPORTE ELÉCTRICO'],['SOLDADOR','Soldadura','REPORTE DE SOLDADURA']];
+const espOrden=()=>{const p=S.col&&S.col.especialidad;return ESPS3.slice().sort((a,b)=>(b[0]===p)-(a[0]===p));};
+const bkDe=(mod,esp)=>mod==='MECANICO'&&esp&&esp!=='MECANICO'?'MECANICO_'+esp:mod;
+const bkey=()=>bkDe(S.pant,S.F&&S.F.ch&&S.F.ch.esp);
+const BKEYS=()=>[...MODS.map(m=>m[0]),'MECANICO_ELECTRICISTA','MECANICO_SOLDADOR'];
+function irMec(esp){S.espSel=esp;ir('MECANICO');}
+const titEsp=r=>r&&r.modulo==='MECANICO'?((ESPS3.find(x=>x[0]===r.especialidad)||ESPS3[0])[2]):null;
+const gridReg=()=>{const T=[...espOrden().map(([e,l])=>[bkDe('MECANICO',e),l,'MECANICO',`irMec('${e}')`]),...MODS.slice(1).map(([k,l])=>[k,l,k,`ir('${k}')`])];
+  return `<div class="acts">${T.map(([b,l,ic,on])=>`<div class="act ${S.BOR&&S.BOR[b]?'curso':''}" onclick="${on}">${S.BOR&&S.BOR[b]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[ic]}" alt=""></div>${l}</div>`).join('')}</div>`;};
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]||''}</svg>`;
 const AVC={MECANICO:'a1',LUBRICACION:'a2',LLANTAS:'a3',GETS:'a4',MNTTO_PREV:'a5',PENDIENTE:'a6'};
 const TABS=[];
@@ -528,15 +537,15 @@ function huella(F){const o={};Object.keys(F||{}).sort().forEach(k=>{if(['_rec','
   o._nf=(F.fotos||[]).length;o._nfi=(F.firma||[]).filter(t=>t&&t.length>1).length;return JSON.stringify(o);}
 function tieneDatos(F){return !!F&&F._base!=null&&huella(F)!==F._base;}
 function salvarBorrador(){if(!FORMS.includes(S.pant)||!S.F||S.F._guardado||S.F._edit)return;try{guardarCampos();}catch(_){}
-  const k='bor_'+S.pant;if(!tieneDatos(S.F)){DB.set(k,null).catch(()=>{});delete S.BOR[S.pant];return;}
-  const b=borradorDe();S.BOR[S.pant]=b.t;DB.set(k,b).catch(()=>{});}
-async function recuperarBorrador(mod){const b=await DB.get('bor_'+mod).catch(()=>null);if(!b||S.pant!==mod||S.F._edit)return;
-  if(!tieneDatos(b)){borrarBorrador(mod);return;}             // vacío o de una versión anterior
+  const bk=bkey(),k='bor_'+bk;if(!tieneDatos(S.F)){DB.set(k,null).catch(()=>{});delete S.BOR[bk];return;}
+  const b=borradorDe();S.BOR[bk]=b.t;DB.set(k,b).catch(()=>{});}
+async function recuperarBorrador(mod){const bk=bkDe(mod,S.F&&S.F.ch&&S.F.ch.esp);const b=await DB.get('bor_'+bk).catch(()=>null);if(!b||S.pant!==mod||S.F._edit||bkey()!==bk)return;
+  if(!tieneDatos(b)){borrarBorrador(bk);return;}             // vacío o de una versión anterior
   if(S.F.eq&&b.eq&&S.F.eq!==b.eq)return;            // vino desde la ficha con otro equipo
   const F={...b};F.fotos=(b.fotos||[]).filter(f=>f&&f.blob).map(f=>({blob:f.blob,url:URL.createObjectURL(f.blob)}));delete F.t;
   S.F=F;S.F._rec=b.t;pintar();toast('📝 Se recuperó tu registro en curso');}
 async function borrarBorrador(mod){delete S.BOR[mod];await DB.set('bor_'+mod,null).catch(()=>{});}
-async function cargarBorradores(){for(const [k] of MODS){const b=await DB.get('bor_'+k).catch(()=>null);if(b&&tieneDatos(b))S.BOR[k]=b.t;else{delete S.BOR[k];if(b)DB.set('bor_'+k,null).catch(()=>{});}}}
+async function cargarBorradores(){for(const k of BKEYS()){const b=await DB.get('bor_'+k).catch(()=>null);if(b&&tieneDatos(b))S.BOR[k]=b.t;else{delete S.BOR[k];if(b)DB.set('bor_'+k,null).catch(()=>{});}}}
 let _tBor=null;document.addEventListener('input',()=>{if(!FORMS.includes(S.pant))return;clearTimeout(_tBor);_tBor=setTimeout(salvarBorrador,800);});
 document.addEventListener('click',()=>{if(!FORMS.includes(S.pant))return;clearTimeout(_tBor);_tBor=setTimeout(salvarBorrador,800);});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarBorrador();});
@@ -553,7 +562,7 @@ function pedirDescartar(){if(document.getElementById('dlgSalir'))return;const d=
    :`<div class="dlgc"><b>¿Descartar este registro?</b><p>Se borra lo que llenaste. Úsalo si otro compañero ya registró este trabajo o si te equivocaste.</p>
    <div class="dlgb"><button class="btn b-g" onclick="cerrarSalir()">Seguir llenando</button><button class="btn b-r" onclick="descartar()">Descartar</button></div></div>`;
   document.body.appendChild(d);}
-async function descartar(){cerrarSalir();const m=S.pant,ed=S.F._edit;S.F._guardado=true;if(!ed)await borrarBorrador(m);toast(ed?'Edición cancelada: el registro queda como estaba':'Registro descartado');ir('home',true);}
+async function descartar(){cerrarSalir();const m=bkey(),ed=S.F._edit;S.F._guardado=true;if(!ed)await borrarBorrador(m);toast(ed?'Edición cancelada: el registro queda como estaba':'Registro descartado');ir('home',true);}
 /* aviso temprano de trabajo ya registrado: mismo equipo, fecha y tipo de registro */
 const _dupC={};
 async function avisoDup(){const box=$('dupAv');if(!box||!S.F.eq||S.F.eq==='OTRO')return;const mod=S.pant,fe=val('fecha')||hoyIso(),key=mod+'|'+S.F.eq+'|'+fe;
@@ -582,13 +591,13 @@ function pedirSalir(){if(document.getElementById('dlgSalir'))return;const d=docu
   document.body.appendChild(d);}
 function cerrarSalir(){const d=document.getElementById('dlgSalir');if(d)d.remove();}
 function salirApp(){cerrarSalir();_saliendo=true;try{window.close();}catch(_){}history.go(-(_D+1));setTimeout(()=>{_saliendo=false;},1500);}
-function nuevoF(){const yo=S.col&&!/SUPERV/.test(String(S.col.especialidad||'').toUpperCase())?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
+function nuevoF(){const yo=S.col&&!/SUPERV/.test(String(S.col.especialidad||'').toUpperCase())?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:S.pant==='MECANICO'&&S.espSel?{esp:S.espSel}:{}};}
 const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',clave:'Crea tu clave',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
   MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',
   pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta'};
 TIT.home='REPORTE MECÁNICO';TIT.reporte='Nuevo reporte';
 function pintar(){
-  $('tit').textContent=TIT[S.pant]||'REPORTE';
+  $('tit').textContent=(S.pant==='MECANICO'?'1 · '+modN({modulo:'MECANICO',especialidad:S.F&&S.F.ch&&S.F.ch.esp}):TIT[S.pant])||'REPORTE';
   $('sub').innerHTML=S.col?`<b class="yo">${esc(S.col.codigo)}</b> · ${esc(S.obra||'sin obra')}`:'';
   $('bk').style.display=S.pila.length?'':'none';
   const enTab=!!S.col&&TABS.some(t=>t[0]===S.pant), enForm=FORMS.includes(S.pant);
@@ -957,7 +966,7 @@ const P={
   return `<div class="topo"><div style="flex:1;min-width:0"><div class="dim" style="font-size:13px">Obra</div>
      <select class="obra" onchange="S.obra=this.value;localStorage.setItem('campo_obra',this.value);pintar()">${opts(obras(),S.obra,'— todas —')}</select></div></div>
    <div class="lblc">Registrar</div>
-   ${gridReg(k=>`ir('${k}')`)}
+   ${gridReg()}
    <div class="lblc">Consultar</div>
    <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
    ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b><small>${n?'por repuesto, servicio o reparación':'todos operativos'}</small></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
@@ -967,9 +976,10 @@ const P={
    <div class="hbt" style="margin-top:14px"><button class="btn b-g" onclick="ir('perfil')">Mis datos</button><button class="btn b-g" onclick="actualizar()">Actualizar</button><button class="btn b-g" onclick="salir()">Salir</button></div>
    <div class="ver">${VERSION} · ${S.EQ.length} equipos · ${S.COL.length} colaboradores</div>`;},
  reporte:()=>`<div class="gh">Elige el tipo de reporte</div>
-   ${[['MECANICO','REP. MECÁNICO','mecánico · soldador · eléctrico'],['LUBRICACION','LUBRICACIÓN','engrase · rellenos'],['LLANTAS','LLANTAS','presión · cocada · cambios'],
+   ${[...espOrden().map(([e,l])=>['MECANICO','REP. '+l.toUpperCase(),{MECANICO:'motor · tren de fuerza · hidráulico…',ELECTRICISTA:'eléctrico · electrónico · sensores',SOLDADOR:'estructura · soldadura · implementos'}[e],`irMec('${e}')`]),
+     ['LUBRICACION','LUBRICACIÓN','engrase · rellenos'],['LLANTAS','LLANTAS','presión · cocada · cambios'],
      ['GETS','GETs','puntas · cuchillas'],['MNTTO_PREV','MNTTO PREVENTIVO','PM1 · PM2 · PM3 · PM4'],['PENDIENTE','PENDIENTE','solo dejar un backlog']]
-     .map((m,i)=>li(AVC[m[0]],m[0],(i<5?(i+1)+' · ':'')+m[1],m[2],'',`ir('${m[0]}')`)).join('')}`,
+     .map((m,i)=>li(AVC[m[0]],m[0],(i<7?(i+1)+' · ':'')+m[1],m[2],'',m[3]||`ir('${m[0]}')`)).join('')}`,
  mas:()=>{const nq=S.COLA.filter(x=>!x.enviado).length;
   return `<div class="li" style="cursor:default"><div class="av a1" style="width:56px;height:56px">${svg('yo')}</div><div class="tx"><b>${esc(S.col.codigo)}</b><small>${esc(S.col.nombres)} ${esc(S.col.ap_paterno)} ${esc(S.col.ap_materno||'')}</small><small>${esc(S.obra||'sin obra')} · ${esc(S.col.especialidad||'')}</small></div></div>
    <div class="gh">Opciones</div>
@@ -978,9 +988,8 @@ const P={
    ${li('a5','ref','Actualizar listas',`${S.EQ.length} equipos · ${S.COL.length} colaboradores`,'',`actualizar()`)}
    ${li('a4','out','Cerrar sesión','','',`salir()`)}
    <div class="ver">${VERSION}</div>`;},
- MECANICO:()=>{const esps=['MECANICO','SOLDADOR','ELECTRICISTA'];const def=esps.includes(S.col.especialidad)?S.col.especialidad:'MECANICO';if(S.F.ch.esp==null)S.F.ch.esp=def;const e=S.F.ch.esp;
-  return cabecera(true)+`<div class="c"><div class="sec">Reporte</div>
-   <label>Tipo de intervención</label>${chips('esp',esps)}
+ MECANICO:()=>{const def=ESPS3.some(x=>x[0]===S.col.especialidad)?S.col.especialidad:'MECANICO';if(S.F.ch.esp==null)S.F.ch.esp=S.espSel||def;const e=S.F.ch.esp;
+  return cabecera(true)+`<div class="c"><div class="sec">Reporte ${esc(((ESPS3.find(x=>x[0]===e)||ESPS3[0])[1]).toLowerCase())}</div>
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
    ${S.FAL.length?(FE=falEstado(eqDe(S.F.eq)),falNivel(FE[0])+falNivel(FE[1])):`<label>Sistema</label>${selOtro('sistema',MV('SISTEMA',e),'Escribe el sistema')}`}
@@ -1060,7 +1069,7 @@ const P={
    <button class="btn b-y" onclick="S.pila=['home'];S.pant='reporte';S.F=nuevoF();pintar()">+ Nuevo reporte</button><button class="btn b-g" onclick="ir('home',true)">Inicio</button>`,
  envios:()=>{const L=S.COLA.slice().sort((a,b)=>String(b.reg.created_local).localeCompare(String(a.reg.created_local)));
   return `<div class="c"><h4>⇅ Envíos</h4><div class="dim" style="margin-bottom:6px">${S.online?'Con señal: se envía al momento.':'Sin señal: los registros quedan en el celular y se envían solos al volver la señal.'}</div>
-   ${L.length?L.map(x=>`<div class="row"><div><b>${esc(MODN[x.reg.modulo]||x.reg.modulo)}</b> · ${esc(x.reg.cod_sap)}<br><span class="dim">${fd(x.reg.fecha)} ${esc(x.reg.hora_ini||'')} · ${esc((x.reg.tecnicos||[]).join(', '))}${x.error?'<br><span style="color:#B91C1C">'+esc(x.error)+'</span>':''}</span></div>
+   ${L.length?L.map(x=>`<div class="row"><div><b>${esc(modN(x.reg))}</b> · ${esc(x.reg.cod_sap)}<br><span class="dim">${fd(x.reg.fecha)} ${esc(x.reg.hora_ini||'')} · ${esc((x.reg.tecnicos||[]).join(', '))}${x.error?'<br><span style="color:#B91C1C">'+esc(x.error)+'</span>':''}</span></div>
      <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span><br><span class="add" onclick="whatsappId('${x.id}')">${icm('WA',22)}</span> <span class="add" onclick="pdfId('${x.id}')" title="Informe PDF">${icm('PDF',22)}</span> <span class="add" onclick="editarReg('${x.id}')">${icm('EDIT',22)}</span></div></div>`).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
    <button class="btn b-n" onclick="sincronizar(true)" ${S.online?'':'disabled'}>Enviar ahora</button>
    <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp o como informe PDF.</div>`;},
@@ -1079,6 +1088,7 @@ const AFTER={hecho:()=>{if(S.ult&&S.ult.reg)setTimeout(()=>prepararPDF(S.ult.reg
   MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup()};
 function fx(){chkHr();avisoDup();}
 const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
+const modN=r=>r.modulo==='MECANICO'?({ELECTRICISTA:'Reporte eléctrico',SOLDADOR:'Reporte de soldadura'}[r.especialidad]||'Reporte mecánico'):(MODN[r.modulo]||r.modulo||'');
 
 /* ═══════════════════════ ALTA / INGRESO ═══════════════════════ */
 function prevCod(){const n=val('nombres'),a=val('ap_paterno'),b=codigoBase(n||'',a||'');const e=$('prevCod');if(e)e.innerHTML=`En los reportes figurarás como: <b>${b||'—'}</b>`;}
@@ -1156,7 +1166,7 @@ async function guardar(){
   let dup=S.COLA.map(x=>x.reg).find(igual)||S.REC.find(igual);
   if(!dup&&S.online){try{const {data}=await sb.from('pdm_registros').select('id,cod_sap,fecha,modulo,trabajo,tecnicos,registrado_por,hora_ini').eq('cod_sap',r.cod_sap).eq('fecha',r.fecha).eq('modulo',r.modulo).eq('anulado',false).limit(20);dup=(data||[]).find(igual);}catch(_){}}
   if(S.F._edit||e.otro)dup=null;
-  if(dup&&!confirm(`⚠ Ya existe un registro parecido:\n\n${r.cod_sap} · ${fd(r.fecha)} · ${MODN[r.modulo]} · ${r.trabajo||''}\nRegistrado por ${dup.registrado_por||'—'} con técnicos ${(dup.tecnicos||[]).join(', ')}${dup.hora_ini?' a las '+String(dup.hora_ini).slice(0,5):''}.\n\nSi fue el mismo trabajo, NO lo vuelvas a registrar (un registro sirve para todos los técnicos).\n\n¿Es un trabajo distinto y quieres guardarlo igual?`))return;
+  if(dup&&!confirm(`⚠ Ya existe un registro parecido:\n\n${r.cod_sap} · ${fd(r.fecha)} · ${modN(r)} · ${r.trabajo||''}\nRegistrado por ${dup.registrado_por||'—'} con técnicos ${(dup.tecnicos||[]).join(', ')}${dup.hora_ini?' a las '+String(dup.hora_ini).slice(0,5):''}.\n\nSi fue el mismo trabajo, NO lo vuelvas a registrar (un registro sirve para todos los técnicos).\n\n¿Es un trabajo distinto y quieres guardarlo igual?`))return;
   r.estado_equipo=r.estado_equipo||S.F.ch.estado||'OPERATIVO';
   if(['MECANICO','LLANTAS','GETS','PENDIENTE'].includes(mod))r.origen_falla=S.F.ch.origen||null;
   if(e.otro)r.detalle={...(r.detalle||{}),otro:{desc:up(val('otroDesc'))}};
@@ -1167,7 +1177,7 @@ async function guardar(){
   S.COLA=S.COLA.filter(x=>x.id!==r.id);await DB.poner(item);S.COLA.push(item);_collage.delete(r.id);_collageOk.delete(r.id);prepararCollage(r);
   guardarParada(parNueva);
   S.ult={reg:r,enviado:false};$('btnGuardar').disabled=true;
-  S.F._guardado=true;await borrarBorrador(mod);
+  S.F._guardado=true;await borrarBorrador(bkDe(mod,r.especialidad));
   if(S.online)await sincronizar();
   S.ult.enviado=(S.COLA.find(x=>x.id===r.id)||{}).enviado;
   S.pila=['home'];S.pant='hecho';pintar();$('main').scrollTop=0;
@@ -1253,7 +1263,7 @@ function itemsInf(r){
 function textoWA(r,foto){
   const {e,d,B,C}=itemsInf(r), km=e.contador==='Km', hh=v=>String(v||'').slice(0,5);
   const wa=x=>x.lista?[`*${x.k}:*`,...x.lista.map(t=>'- '+t)]:[`*${x.k}:* ${x.v}`];
-  const L=[`*${TIT_WA[r.modulo]||'REPORTE'}*`,
+  const L=[`*${titEsp(r)||TIT_WA[r.modulo]||'REPORTE'}*`,
     r.cod_sap==='OTRO'?`*OTRO*${d.otro&&d.otro.desc?' · '+capWA(d.otro.desc):''}`:`*${r.cod_sap}*${[capWA(e.equipo),e.marca,e.modelo].filter(Boolean).length?' · '+[capWA(e.equipo),e.marca,e.modelo].filter(Boolean).join(' '):''}`,
     `· Fecha: ${fd(r.fecha)}`,
     `· ${km?'Kilometraje':'Horómetro'}: ${r.hrkm!=null?f0(r.hrkm)+(km?' km':' h'):'—'}`,
@@ -1352,7 +1362,7 @@ async function armarPDF(r){
   /* encabezado */
   doc.setFillColor(...OS);doc.rect(0,0,W,26,'F');doc.setFillColor(...AM);doc.rect(0,26,W,1.4,'F');
   try{const lg=await imgPDF('logo.png',256,true);if(lg)doc.addImage(lg.url,'PNG',M,4,18,18);}catch(_){}
-  fuente('bold',14,[255,255,255]);doc.text(pdfTxt('INFORME · '+(TIT_WA[r.modulo]||'REPORTE')),M+22,11.5);
+  fuente('bold',14,[255,255,255]);doc.text(pdfTxt('INFORME · '+(titEsp(r)||TIT_WA[r.modulo]||'REPORTE')),M+22,11.5);
   fuente('normal',8.5,[200,206,212]);doc.text(pdfTxt('JJC Contratistas Generales · Unidad de Equipos (UDE) · App REPORTE'),M+22,17);
   fuente('bold',9,AM);doc.text(pdfTxt(`${r.cod_sap||''} · ${fd(r.fecha)}`),W-M,11.5,{align:'right'});
   fuente('normal',7.5,[200,206,212]);doc.text(pdfTxt('Reg. '+String(r.id||'').slice(0,8).toUpperCase()),W-M,17,{align:'right'});
@@ -1476,7 +1486,7 @@ async function consultar(){const c=String(S.cq||'').split('·')[0].trim().toUppe
   let regs=S.REC.filter(r=>r.cod_sap===e.cod_sap).concat(S.COLA.filter(x=>!x.enviado&&x.reg.cod_sap===e.cod_sap).map(x=>x.reg));
   if(S.online){const {data}=await sb.from('pdm_registros').select('id,fecha,modulo,especialidad,trabajo,sistema,tecnicos,backlog').eq('cod_sap',e.cod_sap).eq('anulado',false).order('fecha',{ascending:false}).limit(20);if(data)regs=data;}
   if(!$('cqL'))return;
-  $('cqL').className='tlx';$('cqL').innerHTML=regs.length?regs.slice(0,20).map(r=>`<div>${esc(MODN[r.modulo]||r.modulo)} · ${esc(String(r.trabajo||r.sistema||'').toLowerCase())}${r.backlog?' 📌':''}<br><small>${fd(r.fecha)} · ${esc(espDe(r))} · ${esc((r.tecnicos||[]).join(', '))}</small></div>`).join(''):'<span class="dim">Sin registros.</span>';}
+  $('cqL').className='tlx';$('cqL').innerHTML=regs.length?regs.slice(0,20).map(r=>`<div>${esc(modN(r))} · ${esc(String(r.trabajo||r.sistema||'').toLowerCase())}${r.backlog?' 📌':''}<br><small>${fd(r.fecha)} · ${esc(espDe(r))} · ${esc((r.tecnicos||[]).join(', '))}</small></div>`).join(''):'<span class="dim">Sin registros.</span>';}
 /* ── Consultar → Seguimiento de reportes por técnico (últimos 7 o 14 días) ── */
 const SEGD=['D','L','M','M','J','V','S'];
 /* puestos que aparecen en el seguimiento: los marcados en Configuración → Puestos de trabajo (sin esa columna: todos menos supervisores) */
@@ -1538,7 +1548,7 @@ async function verPendiente(){const box=$('pdBox');if(!box||!S.pid)return;let r=
      ${kv('Técnicos',(r.tecnicos||[]).map(nom).join('<br>'))}
      ${kv('Obra',esc(r.obra||''))}
      ${kv(u==='km'?'Kilometraje':'Horómetro',r.hrkm!=null?f0(r.hrkm)+' '+u+(r.hrkm_panel!=null&&+r.hrkm_panel!==+r.hrkm?` <span class="dim" style="font-weight:400">(tablero ${f0(r.hrkm_panel)})</span>`:''):'')}
-     ${kv('Tipo',esc(MODN[r.modulo]||r.modulo||''))}
+     ${kv('Tipo',esc(modN(r)))}
      ${kv('Sistema',esc(r.sistema||''))}${kv('Subsistema',esc((r.detalle||{}).subsistema||''))}${kv('Componente',esc(r.componente||''))}${kv('Modo de falla',esc((r.detalle||{}).modo_falla||''))}${kv('Causa raíz',esc((r.detalle||{}).causa_raiz||''))}
      ${kv('Trabajo',esc(r.trabajo||''))}${kv('Tipo de parada',esc(r.tipo_parada||''))}${kv('Origen',esc(r.origen_falla||''))}${kv('Frente',esc(r.frente||''))}
      ${kv('Descripción',esc(r.descripcion||''))}${kv('Observación',esc(r.observacion||''))}${kv('Insumos',ins)}
