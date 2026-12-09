@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-1" data-pagina="Configuración">
+<meta name="gllr-version" content="V.091226-2" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -52,6 +52,21 @@ tr.nueva td input,tr.nueva td select{background:#FFFBEA}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#334281}
 .map tr.grp td{background:#F4F6F8;font-size:10px;font-weight:800;text-transform:uppercase;color:#4b5563;text-align:left}
 .vacio{padding:30px;text-align:center;color:#98a2ad}
+/* modos de falla (árbol) */
+.fc{display:grid;grid-template-columns:1fr 1fr 1.25fr 1.6fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:min(62vh,560px)}
+.fc>div{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.fc>div:last-child{border-right:0}
+.fc h4{margin:0;padding:7px 9px;background:#f4f6f8;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:#334281;display:flex;align-items:center;gap:6px}
+.fc ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+.fc li{padding:6px 9px;border-bottom:1px solid #f0f2f4;cursor:pointer;display:flex;gap:6px;align-items:flex-start;font-size:12.5px}
+.fc li:hover{background:#fafbfc}.fc li.on{background:#FFF6D6;font-weight:700}.fc li.off{color:#a3abb3;text-decoration:line-through}
+.fc li .t{flex:1;min-width:0}.fc li .n{color:#8a939c;font-size:10.5px}.fc li .ac{display:none;gap:3px}.fc li:hover .ac,.fc li.on .ac{display:flex}
+.fc li .ac button{border:1px solid #dfe3e7;background:#fff;border-radius:5px;font-size:11px;padding:0 4px;cursor:pointer;height:19px}
+.fc .ad{display:flex;gap:4px;padding:6px;border-top:1px solid var(--line);background:#FFFBEA}.fc .ad input{flex:1;min-width:0;border:1px solid #dfe3e7;border-radius:6px;height:26px;padding:0 6px;font:inherit;font-size:12px}
+.fc .ad select{border:1px solid #dfe3e7;border-radius:6px;height:26px;font-size:11px;max-width:110px}
+.cod{font:600 10px/1.2 ui-monospace,Consolas,monospace;color:#8a939c}.catg{font-size:10px;border-radius:9px;padding:0 6px;background:#eef1f6;color:#4254A5;white-space:nowrap}
+.fed{margin-top:10px;border:1px solid #C7CDEB;background:#F7F8FD;border-radius:10px;padding:10px}
+.mt{overflow:auto;max-height:66vh}.mt table td,.mt table th{border:1px dotted #d3d8de}.mt td.k{text-align:center}.mt th.v{writing-mode:vertical-rl;transform:rotate(180deg);height:130px;text-align:left}
+.mt td.s{font-weight:800;background:#F4F6F8;font-size:11px;text-transform:uppercase}.mt th{position:sticky;top:0;z-index:1}
 </style>
 </head>
 <body>
@@ -94,8 +109,10 @@ const G=[
   pdm('TRABAJO','Trabajos',['pdm','app'],[C_ESP,C_VAL,C_ORD,C_ACT]),
   pdm('REPUESTO','Repuestos',['pdm','app'],[C_ESP,C_VAL,C_UND,C_ORD,C_ACT]),
   pdm('ORIGEN','Origen de falla',['pdm','app']),
-  pdm('MODO_FALLA','Modos de falla (cómo falló)',['pdm','app']),
-  pdm('CAUSA_RAIZ','Causas raíz (por qué falló)',['pdm','app']),
+  {id:'falla',l:'Modos de falla (Sistema → Causa)',u:['pdm','app'],tb:'pdm_falla',custom:'arbol',cols:[{k:'nombre',l:'Nombre'},{k:'codigo',l:'Código'},{k:'categoria',l:'Categoría'}],
+   d:'Árbol de 4 niveles de la app REPORTE (Mecánico): Sistema → Subsistema → Modo de falla → Causa raíz probable. Desactivar oculta el valor en la app y lo conserva en los reportes antiguos. El código se asigna solo.'},
+  {id:'fallat',l:'Modos de falla · tipos de equipo',u:['app'],tb:'pdm_falla_tipo',custom:'tipos',cols:[{k:'tipo_equipo',l:'Tipo de equipo'}],
+   d:'Qué subsistemas ve cada tipo de equipo en la app (el tipo sale del nombre del equipo en el maestro). Un tipo sin ninguna marca ve todo el árbol.'},
   pdm('PARADA','Tipo de parada',['pdm','app'])]},
  {g:'Lubricación y SOS',it:[
   pdm('TRABAJO_LUB','Trabajos de lubricación',['pdm','app']),
@@ -125,7 +142,8 @@ const filasDe=x=>{let r=D[x.tb]||[];if(x.filtro)r=r.filter(o=>Object.entries(x.f
   if(x.orden)r=r.slice().sort((a,b)=>String(a[x.orden]??'').localeCompare(String(b[x.orden]??''),'es',{numeric:true}));
   else if(r.length&&'orden' in r[0])r=r.slice().sort((a,b)=>(a.familia||'').localeCompare(b.familia||'')||(a.especialidad||'').localeCompare(b.especialidad||'')||(a.orden||0)-(b.orden||0));return r;};
 async function cargarDatos(){const tbs=[...new Set(L_ALL.map(x=>x.tb))];
-  await Promise.all(tbs.map(async t=>{const {data,error}=await sb.from(t).select('*').limit(5000);if(error){E[t]=error.message;D[t]=[];}else{D[t]=data||[];delete E[t];}}));}
+  await Promise.all(tbs.map(async t=>{let L=[],er=null;for(let i=0;;i+=1000){const {data,error}=await sb.from(t).select('*').range(i,i+999);if(error){er=error;break;}L=L.concat(data||[]);if(!data||data.length<1000)break;}
+    if(er){E[t]=er.message;D[t]=[];}else{D[t]=L;delete E[t];}}));}
 /* ═════ lateral ═════ */
 function q(){return nrm($('q').value);}
 const coincide=(x,t)=>!t||nrm(x.l+' '+x.d).includes(t)||filasDe(x).some(r=>nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t));
@@ -141,6 +159,7 @@ function ctl(c,v,attr){
   return `<input class="${c.up?'up':''}" ${attr} value="${esc(v??'')}">`;}
 function leer(c,el){if(c.t==='bool')return el.checked;const v=el.value.trim();if(v==='')return null;if(c.t==='num')return Number(v);return c.up?v.toUpperCase():v;}
 function pintarEd(){const x=L_ALL.find(i=>i.id===sel);if(!x){$('ed').innerHTML='<div class="vacio">Elige una lista a la izquierda.</div>';return;}
+  if(x.custom)return falPintar(x);
   const t=q(), R=filasDe(x).filter(r=>!t||nrm(x.l).includes(t)||nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t)), ro=!x.key;
   const head=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div><span class="sp"></span>${x.accion?`<button class="btn u" id="acc">${x.accion.t}</button>`:''}<button class="btn" id="xOne">⬇ Excel</button>${ro||x.single?'':'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls,.csv" class="hide"></label>'}</div>
    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12px;color:#6b747d">Lo usan: <div class="uses">${x.u.map(k=>`<span${k==='app'?' class="k"':''}>${P[k]}</span>`).join('')}</div></div>
@@ -176,8 +195,129 @@ function conectar(x){
     (D[x.tb]=D[x.tb]||[]).push(data);pintarEd();pintarSide();};}
 function abrirLista(id){if(!L_ALL.find(i=>i.id===id))return;sel=id;vista('ed');pintarSide();pintarEd();try{history.replaceState(null,'','#'+id);}catch(_){}}
 function abrirEnSos(){try{parent.irPestana('sos','eqAbrir');}catch(_){alert('Abre esta página desde la web principal.');}}
+/* ═════ Modos de falla: árbol Sistema → Subsistema → Modo → Causa (pdm_falla) y tipos de equipo (pdm_falla_tipo) ═════ */
+const NIV=['SISTEMA','SUBSISTEMA','MODO','CAUSA'], NIVL=['Sistemas','Subsistemas','Modos de falla','Causas raíz probables'];
+const CATS=['Desgaste normal / fin de vida útil','Mantenimiento','Operación','Contaminación','Montaje / instalación','Repuesto / fabricación','Diseño / aplicación','Externa / ambiente'];
+const APLS=['AMBOS','CAMION','MAQUINARIA'];
+/* tipos que reconoce la app por el nombre del equipo (mismas reglas que tipoEq en campo.html) */
+const TIPOS_APP=['EXCAVADORA','EXCAVADORA SOBRE RUEDAS','RETROEXCAVADORA','MINICARGADOR','CARGADOR FRONTAL','TRACTOR SOBRE ORUGAS','MOTONIVELADORA','RODILLO','VOLQUETE','AUTOHORMIGONERA','CISTERNA DE AGUA','CISTERNA DE COMBUSTIBLE','GRUA','TRACTO CAMABAJA','CAMION LUBRICADOR','CAMION BARANDA','CAMION','ZARANDA','CHANCADORA','PLANTA','COMPRESORA','GRUPO ELECTROGENO','MOTOSOLDADORA','TORRE DE ILUMINACION','MARTILLO HIDRAULICO','MONTACARGAS','CAMIONETA'];
+let FS=[null,null,null], FED=null;
+const FA=()=>D.pdm_falla||[], FT=()=>D.pdm_falla_tipo||[];
+const fHijos=p=>FA().filter(n=>(n.padre||null)===p).sort((a,b)=>(a.orden||0)-(b.orden||0)||String(a.nombre).localeCompare(b.nombre,'es'));
+const fNodo=id=>FA().find(n=>n.id===id)||null;
+const asc=t=>nrm(t).replace(/[^A-Z]/g,'');
+function fCoincide(n,t,memo){if(!t)return true;if(memo.has(n.id))return memo.get(n.id);
+  const r=nrm(n.nombre+' '+(n.codigo||'')+' '+(n.categoria||'')).includes(t)||fHijos(n.id).some(h=>fCoincide(h,t,memo));memo.set(n.id,r);return r;}
+/* código nuevo: SISTEMA = 3 letras · SUBSISTEMA = padre-3 letras · MODO/CAUSA = padre-NN */
+function fCodigo(niv,padre,nombre){const her=fHijos(padre?padre.id:null).map(n=>n.codigo||'');const usados=new Set(FA().map(n=>n.codigo));
+  if(niv<2){const pal=nombre.split(/\s+/).filter(w=>!/^(SISTEMA|SISTEMAS|DE|DEL|LA|EL|Y)$/i.test(w));const w=asc(pal[0]||nombre)||'X';
+    for(let k=0;k<30;k++){const ab=k===0?w.slice(0,3):k<w.length-1?w.slice(0,2)+w[k+2]:w.slice(0,2)+k;const c=(padre?padre.codigo+'-':'')+ab.padEnd(3,'X');if(!usados.has(c))return c;}return null;}
+  let m=0;her.forEach(c=>{const x=+String(c).split('-').pop();if(x>m)m=x;});let c;do{m++;c=`${padre.codigo}-${String(m).padStart(2,'0')}`;}while(usados.has(c));return c;}
+function falPintar(x){
+  const head=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div><span class="sp"></span><button class="btn" id="xOne">⬇ Excel</button>${x.custom==='arbol'?'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls" class="hide"></label>':''}</div>
+   ${E[x.tb]?`<div class="err">No se pudo leer la tabla <b>${x.tb}</b>: ${esc(E[x.tb])}<br>Ejecuta <b>modos_falla.sql</b> en Supabase → SQL Editor.</div>`:''}`;
+  $('ed').innerHTML=head+(x.custom==='arbol'?falArbolHtml():falTiposHtml());
+  $('xOne').onclick=()=>exportar([x]);if($('imp'))$('imp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)falImportar(f);};
+  if(x.custom==='arbol')falArbolConectar();else falTiposConectar();}
+function falArbolHtml(){const t=q(),memo=new Map();
+  const L0=fHijos(null);if(!FS[0]||!fNodo(FS[0]))FS[0]=(L0.find(n=>fCoincide(n,t,memo))||{}).id||null;
+  const cols=[];let par=null;
+  for(let i=0;i<4;i++){const L=i===0?L0:par?fHijos(par.id):[];const V=L.filter(n=>fCoincide(n,t,memo));
+    if(i<3&&(!FS[i]||!L.some(n=>n.id===FS[i])))FS[i]=(V[0]||{}).id||null;
+    cols.push(`<div><h4>${NIVL[i]}<span class="sp"></span><span style="font-weight:400;color:#8a939c">${par||i===0?V.length:''}</span></h4><ul>${V.map(n=>`<li class="${n.id===FS[i]?'on':''} ${n.activo===false?'off':''}" data-f="${i}" data-id="${n.id}">
+      <span class="t">${i===3?`<span class="cod">${esc(String(n.codigo||'').slice(-5))}</span> `:''}${esc(n.nombre)}${i===3&&n.categoria?` <span class="catg">${esc(n.categoria)}</span>`:''}${i===2&&n.mecanismo?`<br><span class="cod">${esc(n.mecanismo)}</span>`:''}</span>
+      ${i<3?`<span class="n">${fHijos(n.id).length}</span>`:''}<span class="ac"><button data-ed="${n.id}" title="Editar">✎</button><button data-act="${n.id}" title="${n.activo===false?'Activar':'Desactivar'}">⏻</button><button data-del="${n.id}" title="Eliminar">🗑</button></span></li>`).join('')||`<li style="cursor:default;color:#a3abb3">${i===0||par?'Sin valores':'—'}</li>`}</ul>
+      ${i===0||par?`<div class="ad"><input data-add="${i}" placeholder="Agregar ${['sistema','subsistema','modo de falla','causa'][i]}…">${i===3?`<select data-addc>${CATS.map(c=>`<option>${c}</option>`).join('')}</select>`:''}<button class="btn pri" data-addb="${i}" style="height:26px;padding:0 8px">+</button></div>`:''}</div>`);
+    par=i<3?fNodo(FS[i]):null;}
+  const n=FED&&fNodo(FED);
+  const ed=n?`<div class="fed"><b>Editar ${NIV[NIV.indexOf(n.nivel)].toLowerCase()}</b> <span class="cod">${esc(n.codigo||'')}</span><div class="form" style="margin-top:8px">
+     <label>Nombre<input id="feN" value="${esc(n.nombre)}"></label><label>Orden<input id="feO" type="number" value="${esc(n.orden??0)}"></label>
+     ${n.nivel==='MODO'?`<label>Mecanismo<input id="feM" value="${esc(n.mecanismo||'')}"></label><label>Aplica a<select id="feA">${APLS.map(a=>`<option ${a===(n.aplica||'AMBOS')?'selected':''}>${a}</option>`).join('')}</select></label>`:''}
+     ${n.nivel==='CAUSA'?`<label>Categoría<select id="feC">${(CATS.includes(n.categoria)||!n.categoria?CATS:[...CATS,n.categoria]).map(c=>`<option ${c===n.categoria?'selected':''}>${c}</option>`).join('')}</select></label>`:''}
+     ${n.nivel!=='SISTEMA'?`<label>Mover a (${['','sistema','subsistema','modo'][NIV.indexOf(n.nivel)]})<select id="feP">${FA().filter(o=>o.nivel===NIV[NIV.indexOf(n.nivel)-1]).sort((a,b)=>String(a.codigo).localeCompare(b.codigo)).map(o=>`<option value="${o.id}" ${o.id===n.padre?'selected':''}>${esc((o.codigo||'')+' · '+o.nombre)}</option>`).join('')}</select><small>el código no cambia</small></label>`:''}
+   </div><div style="margin-top:8px;display:flex;gap:6px"><button class="btn pri" id="feG">Guardar</button><button class="btn" id="feX">Cancelar</button></div></div>`:'';
+  const nn=NIV.map(v=>FA().filter(n=>n.nivel===v).length);
+  return `<div class="fc">${cols.join('')}</div>${ed}<div class="meta"><span>${nn[0]} sistemas · ${nn[1]} subsistemas · ${nn[2]} modos · ${nn[3]} causas</span><span>Tabla: pdm_falla</span><span>✎ editar · ⏻ desactivar (se conserva en reportes antiguos) · 🗑 eliminar (borra también lo que cuelga)</span></div>`;}
+function falArbolConectar(){const ed=$('ed');
+  ed.querySelectorAll('li[data-f]').forEach(li=>li.onclick=e=>{if(e.target.closest('button'))return;const i=+li.dataset.f;if(i>2){FED=li.dataset.id;return falPintar(L_ALL.find(x=>x.id==='falla'));}
+    FS[i]=li.dataset.id;for(let k=i+1;k<3;k++)FS[k]=null;falPintar(L_ALL.find(x=>x.id==='falla'));});
+  const re=()=>{pintarSide();falPintar(L_ALL.find(x=>x.id==='falla'));};
+  ed.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{FED=b.dataset.ed;re();});
+  ed.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{const n=fNodo(b.dataset.act),v=n.activo===false;
+    const {error}=await sb.from('pdm_falla').update({activo:v}).eq('id',n.id);if(error)return alert('No se pudo guardar: '+error.message);n.activo=v;re();});
+  ed.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const n=fNodo(b.dataset.del);let h=0;const cnt=id=>fHijos(id).forEach(c=>{h++;cnt(c.id);});cnt(n.id);
+    if(!confirm(`¿Eliminar «${n.nombre}»?${h?`\n\nTambién se eliminan ${h} elemento(s) que dependen de él.`:''}\n\nLos reportes antiguos conservan el texto. Si solo quieres ocultarlo en la app, usa ⏻ Desactivar.`))return;
+    const {error}=await sb.from('pdm_falla').delete().eq('id',n.id);if(error)return alert('No se pudo eliminar: '+error.message);
+    const quitar=new Set([n.id]);let cambio=true;while(cambio){cambio=false;FA().forEach(o=>{if(o.padre&&quitar.has(o.padre)&&!quitar.has(o.id)){quitar.add(o.id);cambio=true;}});}
+    D.pdm_falla=FA().filter(o=>!quitar.has(o.id));D.pdm_falla_tipo=FT().filter(o=>!quitar.has(o.subsistema));if(quitar.has(FED))FED=null;re();});
+  ed.querySelectorAll('[data-addb]').forEach(b=>{const i=+b.dataset.addb,inp=ed.querySelector(`[data-add="${i}"]`);
+    inp.onkeydown=e=>{if(e.key==='Enter')b.click();};
+    b.onclick=async()=>{let nom=inp.value.trim().replace(/\s+/g,' ');if(!nom)return inp.focus();if(i<2)nom=nom.toUpperCase();
+      const padre=i?fNodo(FS[i-1]):null;if(i&&!padre)return alert('Elige primero el '+NIV[i-1].toLowerCase()+'.');
+      if(fHijos(padre?padre.id:null).some(o=>nrm(o.nombre)===nrm(nom)))return alert('Ese valor ya existe aquí.');
+      const o={nivel:NIV[i],nombre:nom,padre:padre?padre.id:null,codigo:fCodigo(i,padre,nom),orden:Math.max(0,...fHijos(padre?padre.id:null).map(x=>+x.orden||0))+1,activo:true};
+      if(i===3)o.categoria=ed.querySelector('[data-addc]').value;if(i===2)o.aplica='AMBOS';
+      const {data,error}=await sb.from('pdm_falla').insert(o).select().single();if(error)return alert('No se pudo agregar: '+error.message);
+      D.pdm_falla.push(data);if(i<3){FS[i]=data.id;for(let k=i+1;k<3;k++)FS[k]=null;}
+      /* subsistema nuevo: lo ven los tipos de equipo que ya ven otro subsistema del mismo sistema */
+      if(i===1){const her=new Set(fHijos(padre.id).map(x=>x.id));const tipos=[...new Set(FT().filter(r=>her.has(r.subsistema)).map(r=>r.tipo_equipo))];
+        if(tipos.length){const filas=tipos.map(t=>({tipo_equipo:t,subsistema:data.id}));const {error:e2}=await sb.from('pdm_falla_tipo').insert(filas);if(!e2)D.pdm_falla_tipo.push(...filas);}}
+      re();setTimeout(()=>{const x=$('ed').querySelector(`[data-add="${i}"]`);if(x)x.focus();},0);};});
+  if($('feX'))$('feX').onclick=()=>{FED=null;re();};
+  if($('feG'))$('feG').onclick=async()=>{const n=fNodo(FED);let nom=$('feN').value.trim().replace(/\s+/g,' ');if(!nom)return alert('Escribe el nombre.');if(['SISTEMA','SUBSISTEMA'].includes(n.nivel))nom=nom.toUpperCase();
+    const o={nombre:nom,orden:+$('feO').value||0};if($('feM'))o.mecanismo=$('feM').value.trim()||null;if($('feA'))o.aplica=$('feA').value;if($('feC'))o.categoria=$('feC').value;if($('feP'))o.padre=$('feP').value;
+    const {error}=await sb.from('pdm_falla').update(o).eq('id',n.id);if(error)return alert('No se pudo guardar: '+error.message);Object.assign(n,o);FED=null;re();};}
+function falTiposHtml(){const tipos=[...new Set(FT().map(r=>r.tipo_equipo))].sort();const sel=new Set(FT().map(r=>r.tipo_equipo+'|'+r.subsistema));
+  let h=`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input id="ftN" list="ftL" placeholder="Agregar tipo de equipo…" style="border:1px solid #cfd5dc;border-radius:8px;height:30px;padding:0 8px;width:260px;text-transform:uppercase">
+    <datalist id="ftL">${TIPOS_APP.filter(t=>!tipos.includes(t)).map(t=>`<option value="${t}">`).join('')}</datalist>
+    <select id="ftC" style="border:1px solid #cfd5dc;border-radius:8px;height:30px"><option value="">empezar vacío (ve todo)</option>${tipos.map(t=>`<option value="${esc(t)}">copiar de ${esc(t)}</option>`).join('')}</select><button class="btn pri" id="ftA">+ Agregar</button>
+    <span style="font-size:12px;color:#6b747d">Los tipos que no están aquí ven todo el árbol.</span></div>`;
+  if(!tipos.length)return h+'<div class="vacio">Aún no hay tipos de equipo con subsistemas marcados.</div>';
+  h+=`<div class="mt"><table><thead><tr><th>Subsistema</th>${tipos.map(t=>`<th class="v">${esc(t)} <button class="x" data-ftx="${esc(t)}" title="Quitar este tipo (verá todo)">✕</button></th>`).join('')}</tr></thead><tbody>`;
+  fHijos(null).forEach(s=>{h+=`<tr><td class="s" colspan="${tipos.length+1}">${esc(s.nombre)}</td></tr>`;
+    fHijos(s.id).forEach(ss=>{h+=`<tr><td>${esc(ss.nombre)}${ss.activo===false?' <span class="cod">(inactivo)</span>':''}</td>${tipos.map(t=>`<td class="k"><input type="checkbox" style="width:auto;height:auto;min-width:0" data-ft="${esc(t)}" data-s="${ss.id}" ${sel.has(t+'|'+ss.id)?'checked':''}></td>`).join('')}</tr>`;});});
+  return h+'</tbody></table></div>';}
+function falTiposConectar(){const re=()=>{pintarSide();falPintar(L_ALL.find(x=>x.id==='fallat'));};
+  $('ed').querySelectorAll('[data-ft]').forEach(c=>c.onchange=async()=>{const t=c.dataset.ft,s=c.dataset.s;
+    const r=c.checked?await sb.from('pdm_falla_tipo').insert({tipo_equipo:t,subsistema:s}):await sb.from('pdm_falla_tipo').delete().eq('tipo_equipo',t).eq('subsistema',s);
+    if(r.error){alert('No se pudo guardar: '+r.error.message);c.checked=!c.checked;return;}
+    if(c.checked)D.pdm_falla_tipo.push({tipo_equipo:t,subsistema:s});else D.pdm_falla_tipo=FT().filter(o=>!(o.tipo_equipo===t&&o.subsistema===s));
+    if(!FT().some(o=>o.tipo_equipo===t)){alert(`«${t}» quedó sin marcas: verá todo el árbol.`);re();}});
+  $('ed').querySelectorAll('[data-ftx]').forEach(b=>b.onclick=async()=>{const t=b.dataset.ftx;if(!confirm(`¿Quitar «${t}»? Sus equipos verán todo el árbol.`))return;
+    const {error}=await sb.from('pdm_falla_tipo').delete().eq('tipo_equipo',t);if(error)return alert(error.message);D.pdm_falla_tipo=FT().filter(o=>o.tipo_equipo!==t);re();});
+  if($('ftA'))$('ftA').onclick=async()=>{const t=nrm($('ftN').value);if(!t)return $('ftN').focus();if(FT().some(o=>o.tipo_equipo===t))return alert('Ese tipo ya está.');
+    const base=$('ftC').value;let filas=base?FT().filter(o=>o.tipo_equipo===base).map(o=>({tipo_equipo:t,subsistema:o.subsistema})):[];
+    if(!filas.length){const s=FA().find(n=>n.nivel==='SUBSISTEMA');if(!s)return;filas=[{tipo_equipo:t,subsistema:s.id}];alert('Se agregó con un solo subsistema marcado: marca los que correspondan.');}
+    const {error}=await sb.from('pdm_falla_tipo').insert(filas);if(error)return alert(error.message);D.pdm_falla_tipo.push(...filas);re();};}
+/* Excel: mismo formato que la lista final (una fila por causa) */
+function falHoja(x){if(x.custom==='tipos')return FT().map(r=>{const s=fNodo(r.subsistema)||{},p=fNodo(s.padre)||{};return {'TIPO DE EQUIPO':r.tipo_equipo,'SISTEMA':p.nombre||'','SUBSISTEMA':s.nombre||'','CÓDIGO':s.codigo||''};})
+    .sort((a,b)=>a['TIPO DE EQUIPO'].localeCompare(b['TIPO DE EQUIPO'])||a['CÓDIGO'].localeCompare(b['CÓDIGO']));
+  const R=[];fHijos(null).forEach(s=>fHijos(s.id).forEach(ss=>fHijos(ss.id).forEach(m=>{const C=fHijos(m.id);const fila=c=>({'CÓDIGO':(c||m).codigo||'','SISTEMA':s.nombre,'SUBSISTEMA':ss.nombre,'MODO DE FALLA':m.nombre,'CAUSA RAÍZ PROBABLE':c?c.nombre:'','CATEGORÍA DE CAUSA':c?c.categoria||'':'','MECANISMO':m.mecanismo||'','APLICA A':m.aplica||'','ACTIVO':[s,ss,m,c].every(o=>!o||o.activo!==false)?'SI':'NO'});
+    if(C.length)C.forEach(c=>R.push(fila(c)));else R.push(fila(null));})));return R;}
+/* importar: agrega lo que falte (por nombre, en su lugar del árbol) y actualiza categoría / mecanismo; no borra nada */
+async function falImportar(f){if(!window.XLSX)return alert('No se cargó la librería de Excel.');
+  const wb=XLSX.read(await f.arrayBuffer());const F=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  const N=h=>nrm(h).replace(/[^A-Z]/g,''),col=(row,...ks)=>{for(const [h,v] of Object.entries(row))if(ks.some(k=>N(h).startsWith(k)))return String(v??'').trim().replace(/\s+/g,' ');return '';};
+  const filas=F.map(r=>({s:col(r,'SISTEMA').toUpperCase(),ss:col(r,'SUBSISTEMA').toUpperCase(),m:col(r,'MODODEFALLA','MODO'),c:col(r,'CAUSA'),cat:col(r,'CATEGORIA'),mec:col(r,'MECANISMO'),ap:col(r,'APLICA')})).filter(r=>r.s&&r.ss&&r.m);
+  if(!filas.length)return alert('No encontré filas. Títulos esperados: SISTEMA, SUBSISTEMA, MODO DE FALLA, CAUSA RAÍZ PROBABLE, CATEGORÍA DE CAUSA, MECANISMO, APLICA A.');
+  const busca=(p,nom)=>FA().find(n=>(n.padre||null)===p&&nrm(n.nombre)===nrm(nom));
+  let nue=0,act=0;const plan=new Set();filas.forEach(r=>{const s=busca(null,r.s),ss=s&&busca(s.id,r.ss),m=ss&&busca(ss.id,r.m),c=m&&r.c&&busca(m.id,r.c);
+    [['S',r.s,!s],['SS',r.s+'|'+r.ss,!ss],['M',r.s+'|'+r.ss+'|'+r.m,!m],['C',r.s+'|'+r.ss+'|'+r.m+'|'+r.c,r.c&&!c]].forEach(([k,v,falta])=>{if(falta&&!plan.has(k+v)){plan.add(k+v);nue++;}});
+    if(c&&r.cat&&c.categoria!==r.cat)act++;if(m&&r.mec&&m.mecanismo!==r.mec)act++;});
+  if(!confirm(`Importar modos de falla:\n• ${nue} elementos nuevos\n• ${act} categorías / mecanismos a actualizar\n\nNo se borra nada. ¿Continuar?`))return;
+  const err=[];const asegura=async(i,padre,nom,extra)=>{let n=busca(padre?padre.id:null,nom);if(n)return n;
+    const o={nivel:NIV[i],nombre:nom,padre:padre?padre.id:null,codigo:fCodigo(i,padre,nom),orden:Math.max(0,...fHijos(padre?padre.id:null).map(x=>+x.orden||0))+1,activo:true,...extra};
+    const {data,error}=await sb.from('pdm_falla').insert(o).select().single();if(error){err.push(error.message);return null;}D.pdm_falla.push(data);return data;};
+  $('ed').insertAdjacentHTML('afterbegin','<div class="warn" id="fImp">Importando…</div>');let k=0;
+  for(const r of filas){k++;if(k%25===0&&$('fImp'))$('fImp').textContent=`Importando… ${k} / ${filas.length}`;
+    const s=await asegura(0,null,r.s);if(!s)continue;const ss=await asegura(1,s,r.ss);if(!ss)continue;
+    const m=await asegura(2,ss,r.m,{mecanismo:r.mec||null,aplica:APLS.find(a=>nrm(r.ap).startsWith(a.slice(0,3)))||'AMBOS'});if(!m)continue;
+    if(r.mec&&m.mecanismo!==r.mec){const {error}=await sb.from('pdm_falla').update({mecanismo:r.mec}).eq('id',m.id);if(error)err.push(error.message);else m.mecanismo=r.mec;}
+    if(!r.c)continue;const c=await asegura(3,m,r.c,{categoria:r.cat||null});if(!c)continue;
+    if(r.cat&&c.categoria!==r.cat){const {error}=await sb.from('pdm_falla').update({categoria:r.cat}).eq('id',c.id);if(error)err.push(error.message);else c.categoria=r.cat;}}
+  await cargarDatos();pintarSide();pintarEd();alert(err.length?`Importado con ${err.length} error(es):\n${[...new Set(err)].slice(0,3).join('\n')}`:'✓ Modos de falla importados.');}
 /* ═════ Excel ═════ */
-function hoja(x){const R=x.single?(D[x.tb]||[]).filter(o=>o.id===1):filasDe(x);
+function hoja(x){if(x.custom)return falHoja(x);const R=x.single?(D[x.tb]||[]).filter(o=>o.id===1):filasDe(x);
   return R.map(r=>{const o={};if(x.key&&!x.single)o.ID=r[x.key];x.cols.forEach(c=>o[c.l]=c.t==='bool'?(r[c.k]?'SI':'NO'):(r[c.k]??''));return o;});}
 function exportar(L){if(!window.XLSX)return alert('No se cargó la librería de Excel.');const wb=XLSX.utils.book_new();
   L.forEach(x=>{const f=hoja(x);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(f.length?f:[Object.fromEntries(x.cols.map(c=>[c.l,'']))]),x.l.replace(/[\\/?*[\]:]/g,' ').slice(0,31));});

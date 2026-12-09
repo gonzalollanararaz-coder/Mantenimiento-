@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.091226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -198,6 +198,7 @@ input.fill:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #2a2614 inset;-webkit-
 .eqr{padding:11px 14px;border-top:1px solid #262c33;font-size:18px;color:#e9ecef;cursor:pointer}.eqr:first-child{border-top:0}
 .eqr b{color:var(--am)}.eqr.on,.eqr:active{background:#3a300d;color:var(--am)}
 input.otro{margin-top:6px}
+.fpill{display:inline-block;font-size:12.5px;border:1px solid rgba(255,194,14,.45);color:var(--am);border-radius:12px;padding:1px 9px;margin-top:6px}
 input.fill::placeholder{color:#c9b98a;-webkit-text-fill-color:#c9b98a;opacity:1;text-transform:none}
 .tp5{display:grid;grid-template-columns:24px minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:4px;align-items:center;margin-bottom:5px}
 .tp5.h{font-weight:800;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.02em}.tp5.h span{text-align:center}
@@ -376,7 +377,7 @@ const DB=(()=>{let db=null;
     cola:()=>tx('cola','readonly',s=>s.getAll()),poner:o=>tx('cola','readwrite',s=>s.put(o)),quitar:id=>tx('cola','readwrite',s=>s.delete(id))};})();
 
 /* ═══════════════════════ ESTADO ═══════════════════════ */
-const S={user:null,perfil:null,col:null,obra:'',EQ:[],COL:[],MAE:[],REC:[],COLA:[],NEU:{},pant:'cargando',pila:[],F:{},online:navigator.onLine};
+const S={user:null,perfil:null,col:null,obra:'',EQ:[],COL:[],MAE:[],FAL:[],FALT:[],REC:[],COLA:[],NEU:{},pant:'cargando',pila:[],F:{},online:navigator.onLine};
 const M=(tipo,esp)=>S.MAE.filter(m=>m.tipo===tipo&&m.activo!==false&&(!esp||!m.especialidad||m.especialidad===esp)).sort((a,b)=>(a.orden||0)-(b.orden||0));
 const MV=(tipo,esp)=>M(tipo,esp).map(m=>m.valor);
 /* OTRO = equipo que no está en el Maestro: solo queda como registro (sin parada, sin horómetro del Maestro, sin PM) */
@@ -393,7 +394,7 @@ addEventListener('offline',()=>{S.online=false;pintarNet();});
 async function cargarCache(){
   const [eq,co,ma,df,pe,rc]=await Promise.all(['eq','col','mae','dsf','perfil','rec'].map(k=>DB.get(k).catch(()=>null)));
   S.EQ=eqActivos(eq||[]);S.COL=co||[];S.MAE=ma||[];S.REC=rc||[];if(df&&window.GLLR_DSF)GLLR_DSF.lista=df;if(pe)S.perfil=pe;
-  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.PARS=(await DB.get('par').catch(()=>null))||[];
+  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.PARS=(await DB.get('par').catch(()=>null))||[];
   S.COLA=await DB.cola().catch(()=>[]);
 }
 /* solo equipos MOVILIZADOS o EN TRÁNSITO (por movilizar); los desmovilizados y por desmovilizar no aparecen en ninguna lista */
@@ -414,6 +415,8 @@ async function refrescarDatos(){
     try{const {data:pa,error:pe}=await sb.from('pdm_paradas').select('*').is('fin',null);if(!pe){S.PARS=pa||[];DB.set('par',S.PARS);}subirParadas();}catch(_){}
     try{const [a,b,c]=await Promise.all([sb.from('neu_param_medida').select('medida'),sb.from('neu_param_marca').select('marca,medida'),sb.from('neu_param_modelo').select('marca,modelo,medida')]);
       S.NEU={med:a.error?(S.NEU.med||[]):a.data,mar:b.error?(S.NEU.mar||[]):b.data,mod:c.error?(S.NEU.mod||[]):c.data};DB.set('neu',S.NEU);}catch(_){}
+    try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
+      if(!fa.error){S.FAL=fa.data;DB.set('fal',S.FAL);}if(!ft.error){S.FALT=ft.data;DB.set('falt',S.FALT);}}catch(_){}
     if(window.GLLR_DSF){await GLLR_DSF.cargar(sb);DB.set('dsf',GLLR_DSF.lista);}
     if(co.error&&/relation|does not exist|schema cache/i.test(co.error.message))toast('Falta crear las tablas: ejecuta pdm_tablas.sql en Supabase',6000);
   }catch(e){console.warn(e);}
@@ -818,6 +821,37 @@ const ORIG3=['FALLA DE OPERACIÓN','TIEMPO DE SERVICIO','SIN PARADA'];
 const MODOS_F=['DESGASTE','FUGA','ROTURA / FRACTURA','FISURA / DEFORMACIÓN','RECALENTAMIENTO','FALLA ELÉCTRICA','DESAJUSTE / AFLOJAMIENTO','OBSTRUCCIÓN / CONTAMINACIÓN','CORROSIÓN','RUIDO / VIBRACIÓN','NO ENCIENDE / NO FUNCIONA'];
 const CAUSAS_R=['DESGASTE NORMAL (FIN DE VIDA ÚTIL)','FALTA O DEFICIENCIA DE MANTENIMIENTO','LUBRICACIÓN DEFICIENTE','CONTAMINACIÓN (POLVO / AGUA)','OPERACIÓN INCORRECTA','CONDICIONES DE TRABAJO SEVERAS','DEFECTO DE FÁBRICA / MONTAJE','REPUESTO DE MALA CALIDAD','ACCIDENTE / GOLPE'];
 const listaM=(t,def)=>{const L=MV(t);return L.length?L:def;};
+/* ── modos de falla en cadena (Configuración → Modos de falla · tablas pdm_falla / pdm_falla_tipo):
+   Sistema (obligatorio) → Subsistema → Modo de falla → Causa raíz probable. El equipo define su tipo (tipoEq) y con él
+   los sistemas/subsistemas que se ven. OTRO en un nivel = se escribe y lo que sigue queda de escritura libre. ── */
+async function todasFilas(tb,sel){let L=[];for(let i=0;;i+=1000){const {data,error}=await sb.from(tb).select(sel).range(i,i+999);if(error)return {error};L=L.concat(data||[]);if(!data||data.length<1000)return {data:L};}}
+const FK=['fSis','fSub','fMod','fCau'];
+const falHijos=p=>(S.FAL||[]).filter(n=>(n.padre||null)===p&&n.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0)||String(a.nombre).localeCompare(b.nombre));
+function falSis(e){const t=tipoEq(e),rel=new Set((S.FALT||[]).filter(r=>r.tipo_equipo===t).map(r=>r.subsistema));
+  return falHijos(null).filter(n=>n.nivel==='SISTEMA').map(s=>({n:s,subs:falHijos(s.id).filter(x=>!rel.size||rel.has(x.id))})).filter(s=>!rel.size||s.subs.length);}
+/* estado de la cadena: por nivel, la lista que corresponde, si está habilitada, si es de escritura libre y el elegido */
+function falEstado(e){const SIS=falSis(e);let libre=false,par=null;
+  return FK.map((k,i)=>{const v=vF(k);if(libre)return {k,i,libre:true};
+    const L=i===0?SIS.map(x=>x.n):!par?[]:i===1?(SIS.find(x=>x.n.id===par.id)||{subs:[]}).subs:falHijos(par.id);
+    const hab=i===0||!!par;
+    if(hab&&v==='OTRO'){libre=true;par=null;return {k,i,L,hab,otro:true};}
+    const n=hab?L.find(x=>x.id===v)||null:null;par=n;return {k,i,L,hab,n};});}
+const FAL_L=['Sistema','Subsistema','Modo de falla <span class="dim">(cómo falló)</span>','Causa raíz probable <span class="dim">(por qué falló)</span>'];
+const FAL_PH=['— elegir sistema —','— elegir subsistema —','— elegir modo de falla —','— elegir causa —'];
+const FAL_TX=['Escribe el sistema','Escribe el subsistema (opcional)','Escribe el modo de falla (opcional)','Escribe la causa raíz (opcional)'];
+function falNivel(st){const {k,i}=st;let h=`<label>${FAL_L[i]}</label>`;
+  if(st.libre)return h+`<input class="up" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
+  const sv=st.otro?'OTRO':st.n?st.n.id:'';
+  h+=`<select data-k="${k}" ${st.hab?'':'disabled'} onchange="falCambio(${i})"><option value="">${FAL_PH[i]}</option>${st.L.map(n=>`<option value="${esc(n.id)}" ${n.id===sv?'selected':''}>${esc(n.nombre)}</option>`).join('')}${st.hab?`<option value="OTRO" ${sv==='OTRO'?'selected':''}>OTRO (escribir)</option>`:''}</select>`;
+  if(st.otro)h+=`<input class="up fill otro" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
+  if(st.n&&i===2&&st.n.mecanismo)h+=`<span class="fpill">Mecanismo: ${esc(st.n.mecanismo)}</span>`;
+  if(st.n&&i===3&&st.n.categoria)h+=`<span class="fpill">${esc(st.n.categoria)} · ${esc(st.n.codigo||'')}</span>`;
+  return h;}
+function falCambio(i){guardarCampos();FK.slice(i+1).forEach(k=>{S.F[k]='';S.F[k+'_o']='';});if(S.F[FK[i]]!=='OTRO')S.F[FK[i]+'_o']='';pintar();}
+/* valores que se guardan (en MAYÚSCULAS, como el resto del reporte) */
+function falValores(e){const E=falEstado(e),o={};let cod=null;
+  E.forEach((st,i)=>{const t=st.libre||st.otro?up(val(st.k+'_o')||S.F[st.k+'_o']||''):st.n?up(st.n.nombre):'';o[i]=t||null;if(st.n&&st.n.codigo)cod=st.n.codigo;if(i===3&&st.n)o.cat=st.n.categoria||null;});
+  o.cod=cod;o.sisOtro=E[0].otro;return o;}
 const origenes=()=>{const L=MV('ORIGEN');return L.includes('SIN PARADA')?L:ORIG3;};
 /* agrega a la lista (Configuración) un valor escrito con OTRO, p. ej. un frente nuevo */
 async function agregarMaestro(tipo,valor){valor=up(valor);if(!valor||MV(tipo).map(nrmK).includes(nrmK(valor)))return;
@@ -890,6 +924,7 @@ function pedirFirma(){return new Promise(fin=>{
 const firmaTxt=()=>S.F.firma.filter(t=>t.length>1).map(t=>t.map(p=>p.join(',')).join(' ')).join('|');
 
 /* ═══════════════════════ PANTALLAS ═══════════════════════ */
+let FE=null; /* estado de la cadena de falla del formulario Mecánico */
 const P={
  cargando:()=>`<div class="logo"><img src="campo-192.png" alt=""><div class="tx">REPORTE<small>JJC · UDE</small></div></div><p class="dim" style="text-align:center;margin-top:20px">Cargando…</p>`,
  login:()=>`<div class="logo"><img src="campo-192.png" alt=""><div class="tx">REPORTE<small>PARTE DIARIO MECÁNICO</small></div></div>
@@ -948,11 +983,11 @@ const P={
    <label>Tipo de intervención</label>${chips('esp',esps)}
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
-   <label>Sistema</label>${selOtro('sistema',MV('SISTEMA',e),'Escribe el sistema')}
+   ${S.FAL.length?(FE=falEstado(eqDe(S.F.eq)),falNivel(FE[0])+falNivel(FE[1])):`<label>Sistema</label>${selOtro('sistema',MV('SISTEMA',e),'Escribe el sistema')}`}
    <label>Componente</label><input class="up" data-k="componente" value="${esc(vF('componente'))}" placeholder="PIEZA O PARTE INTERVENIDA">
    <label>Describir la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
-   <label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
-   <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}
+   ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
+   <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
    <label>Trabajo realizado</label>${selOtro('trabajo',MV('TRABAJO',e),'Escribe el trabajo')}
    <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL → QUEDA EN PENDIENTES">
@@ -1094,11 +1129,13 @@ async function guardar(){
     backlog:up(val('backlog'))||null};
   r.backlog_estado=r.backlog?'ABIERTO':null;
   const insL=S.F.ins.filter(x=>x.n&&x.n!=='NINGUNO'&&x.n!=='OTRO').map(x=>({n:up(x.n),q:x.q===''?null:Number(x.q),u:x.u||null}));
-  if(mod==='MECANICO'){Object.assign(r,{especialidad:S.F.ch.esp,estado_equipo:S.F.ch.estado,sistema:valOtro('sistema')||null,componente:up(val('componente'))||null,
+  if(mod==='MECANICO'){const fv=S.FAL.length?falValores(e):null;
+    Object.assign(r,{especialidad:S.F.ch.esp,estado_equipo:S.F.ch.estado,sistema:(fv?fv[0]:valOtro('sistema'))||null,componente:up(val('componente'))||null,
       descripcion:up(val('desc'))||null,trabajo:valOtro('trabajo')||null,tipo_parada:null,origen_falla:S.F.ch.origen||null,frente:valOtro('frente')||null,insumos:insL});
-    if(!r.sistema||!r.trabajo)return toast(val('sistema')==='OTRO'&&!r.sistema?'Escribe el sistema':val('trabajo')==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':'Elige sistema y trabajo realizado');
+    if(!r.sistema||!r.trabajo)return toast((fv?fv.sisOtro:val('sistema')==='OTRO')&&!r.sistema?'Escribe el sistema':val('trabajo')==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':'Elige sistema y trabajo realizado');
     if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);
-    const mf=valOtro('modo'),cr=valOtro('causa');if(mf)r.detalle.modo_falla=mf;if(cr)r.detalle.causa_raiz=cr;}
+    if(fv){if(fv[1])r.detalle.subsistema=fv[1];if(fv[2])r.detalle.modo_falla=fv[2];if(fv[3])r.detalle.causa_raiz=fv[3];if(fv.cat)r.detalle.categoria_causa=fv.cat;if(fv.cod)r.detalle.falla_cod=fv.cod;}
+    else{const mf=valOtro('modo'),cr=valOtro('causa');if(mf)r.detalle.modo_falla=mf;if(cr)r.detalle.causa_raiz=cr;}}
   else if(mod==='LUBRICACION'){Object.assign(r,{especialidad:'LUBRICADOR',trabajo:S.F.ch.trabLub,sistema:val('punto')||null,insumos:insL});r.detalle={punto:val('punto')||null};
     if(!insL.length)return toast('Agrega al menos un insumo con su cantidad');}
   else if(mod==='LLANTAS'){const pos=S.F.tp.map((t,i)=>({pos:i+1,medida:up(t.m)||null,marca:up(t.b)||null,modelo:up(t.o)||null,cocada:t.c===''||t.c==null?null:+t.c})).filter(x=>x.medida||x.marca||x.modelo||x.cocada!=null);
@@ -1191,7 +1228,7 @@ function itemsInf(r){
   const e=eqDe(r.cod_sap)||{}, d=r.detalle||{}, B=[];
   const add=(k,v)=>{if(v)B.push({k,v});};
   const falla=r.descripcion||(d.parada&&d.parada.falla)||'';
-  if(r.modulo==='MECANICO'||r.modulo==='LUBRICACION')add('Sistema',[capWA(r.sistema),capWA(r.componente)].filter(Boolean).join(' · '));
+  if(r.modulo==='MECANICO'||r.modulo==='LUBRICACION')add('Sistema',[capWA(r.sistema),capWA(d.subsistema),capWA(r.componente)].filter(Boolean).join(' · '));
   if(r.modulo==='LUBRICACION')add('Punto',capWA(d.punto));
   if(r.modulo==='GETS')add('Aplicación',capWA(d.implemento));
   add('Falla',capWA(falla));
@@ -1502,7 +1539,7 @@ async function verPendiente(){const box=$('pdBox');if(!box||!S.pid)return;let r=
      ${kv('Obra',esc(r.obra||''))}
      ${kv(u==='km'?'Kilometraje':'Horómetro',r.hrkm!=null?f0(r.hrkm)+' '+u+(r.hrkm_panel!=null&&+r.hrkm_panel!==+r.hrkm?` <span class="dim" style="font-weight:400">(tablero ${f0(r.hrkm_panel)})</span>`:''):'')}
      ${kv('Tipo',esc(MODN[r.modulo]||r.modulo||''))}
-     ${kv('Sistema',esc(r.sistema||''))}${kv('Componente',esc(r.componente||''))}
+     ${kv('Sistema',esc(r.sistema||''))}${kv('Subsistema',esc((r.detalle||{}).subsistema||''))}${kv('Componente',esc(r.componente||''))}${kv('Modo de falla',esc((r.detalle||{}).modo_falla||''))}${kv('Causa raíz',esc((r.detalle||{}).causa_raiz||''))}
      ${kv('Trabajo',esc(r.trabajo||''))}${kv('Tipo de parada',esc(r.tipo_parada||''))}${kv('Origen',esc(r.origen_falla||''))}${kv('Frente',esc(r.frente||''))}
      ${kv('Descripción',esc(r.descripcion||''))}${kv('Observación',esc(r.observacion||''))}${kv('Insumos',ins)}
      ${!ab?kv('Cerrado el',r.backlog_cerrado_en?fd(String(r.backlog_cerrado_en).slice(0,10)):''):''}</div></div>
