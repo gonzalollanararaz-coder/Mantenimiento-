@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-4" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101226-1" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -181,6 +181,10 @@ html,body{background:var(--bg);color:var(--tx);color-scheme:dark}
 header{background:#1d2228;color:#fff;box-shadow:0 1px 0 #2a3038}header .s{color:var(--mu)}header .bk svg{fill:#fff}header .t{color:#fff}
 .net{background:#232930!important}.net.on{color:#4ade80}.net.off{color:#f87171}
 .c{background:var(--card);box-shadow:none;border:1px solid #262c33}.c h4{color:#fff}
+.c.nb{background:none;border:0;padding:4px 2px}
+.eqhr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}.eqhr .eqdrop{width:calc(200% + 10px);right:auto}
+.hecho2.t3 .btn{flex:1 1 0!important;font-size:13px;padding:9px 6px;gap:4px!important;display:flex;align-items:center;justify-content:center}
+.okmin{display:flex;align-items:center;gap:8px;justify-content:center;font-size:15px;font-weight:700;color:#fff}.okmin small{font-weight:400;color:var(--mu)}
 .sec{color:var(--am);border-bottom-color:#4a3f10}label{color:var(--mu)}
 input,select,textarea{background:var(--card2);border:1px solid #39414a;color:var(--tx)}
 select option{background:#232930;color:#e9ecef}
@@ -517,7 +521,7 @@ const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp'
 const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
 const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente']];
 /* reporte mecánico: un solo botón para mecánico, eléctrico y soldadura (la especialidad sale del puesto de quien reporta) */
-const MODL={MECANICO:'Mecánico · Eléctrico · Soldadura'};
+const MODL={MECANICO:'Mecánico · Eléctrico · Soldadura',MNTTO_PREV:'Mantenimiento Preventivo'};
 const gridReg=()=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="ir('${k}')">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${MODL[k]?`<span class="al">${MODL[k]}</span>`:l}</div>`).join('')}</div>`;
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]||''}</svg>`;
 const AVC={MECANICO:'a1',LUBRICACION:'a2',LLANTAS:'a3',GETS:'a4',MNTTO_PREV:'a5',PENDIENTE:'a6'};
@@ -628,11 +632,12 @@ function cabecera(conHr){
   const e=eqDe(S.F.eq), ahora=new Date(), hh=ahora.toTimeString().slice(0,5);
   if(S.F.ch.turno==null)S.F.ch.turno=(ahora.getHours()>=7&&ahora.getHours()<19)?'DIA':'NOCHE';
   return `<div class="c"><div class="sec">Equipo y tiempo</div>
-   <label class="eqlab">${e&&e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':e?`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')}<br><span>último ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`:'Equipo'}</label>
-   <div style="position:relative;z-index:6">${eqCombo('f')}</div><div id="dupAv"></div>
+   ${e?`<label class="eqlab">${e&&e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':e?`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')}<br><span>último ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`:''}</label>`:''}
+   ${conHr?'':`<label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div>`}
    ${e&&e.otro?`<label>Descripción del equipo (tipo, marca, modelo, placa)</label><input class="up" data-k="otroDesc" value="${esc(vF('otroDesc'))}" placeholder="Ej.: CAMIONETA HILUX PLACA ABC-123">`:''}
    <div id="eqInfo" hidden></div>
-   ${conHr?`<label>${e&&e.otro?'Horómetro / kilometraje (opcional)':(e&&e.contador==='Km'?'Kilometraje':'Horómetro')+' del tablero'}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"><div id="hrMsg" class="dim"></div>`:''}
+   ${conHr?`<div class="eqhr"><div><label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div></div>
+     <div><label>Horómetro / kilometraje${e&&e.otro?' (opcional)':''}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"></div></div><div id="hrMsg" class="dim"></div>`:''}<div id="dupAv"></div>
    <div class="r2"><div><label>Fecha</label><input type="date" data-k="fecha" value="${esc(vF('fecha',hoyIso()))}"></div><div><label>Turno</label>${chips('turno',['DIA','NOCHE'])}</div></div>
    <div class="r2"><div><label>Hora inicio</label><select class="hsel" data-k="hini">${horaOpts(vF('hini',media(ahora)),'')}</select></div><div><label>Hora fin</label><select class="hsel" data-k="hfin">${horaOpts(vF('hfin'),'— : —')}</select></div></div>
    <label>Técnicos (un solo trabajo, un registro)</label>
@@ -843,9 +848,9 @@ function falEstado(e){const SIS=falSis(e);let libre=false,par=null;
     const hab=i===0||!!par;
     if(hab&&v==='OTRO'){libre=true;par=null;return {k,i,L,hab,otro:true};}
     const n=hab?L.find(x=>x.id===v)||null:null;par=n;return {k,i,L,hab,n};});}
-const FAL_L=['Sistema','Subsistema','Modo de falla <span class="dim">(cómo falló)</span>','Causa raíz probable <span class="dim">(por qué falló)</span>'];
-const FAL_PH=['— elegir sistema —','— elegir subsistema —','— elegir modo de falla —','— elegir causa —'];
-const FAL_TX=['Escribe el sistema','Escribe el subsistema (opcional)','Escribe el modo de falla (opcional)','Escribe la causa raíz (opcional)'];
+const FAL_L=['Sistema','Sub-sistema','Cómo falló <span class="dim">(Modo de falla)</span>','Por qué falló <span class="dim">(Causa raíz probable)</span>'];
+const FAL_PH=['— elegir sistema —','— elegir sub-sistema —','— elegir modo de falla —','— elegir causa —'];
+const FAL_TX=['Escribe el sistema','Escribe el sub-sistema (opcional)','Escribe el modo de falla (opcional)','Escribe la causa raíz (opcional)'];
 function falNivel(st){const {k,i}=st;let h=`<label>${FAL_L[i]}</label>`;
   if(st.libre)return h+`<input class="up" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
   const sv=st.otro?'OTRO':st.n?st.n.id:'';
@@ -885,8 +890,8 @@ const ACC=()=>{const L=MV('ACCION');return L.length?L:ACC_DEF;};
 function repOrden(){const sub=S.FAL.length&&FE&&FE[1].n?up(FE[1].n.nombre):null,H=S.REPH||{},cnt=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   return [...new Set([...(sub?cnt(H[sub]):[]),...cnt(H['']),...MV('REPUESTO')])];}
 function repuestos(){const L=repOrden(),U=MV('UNIDAD');
-  if(!S.F.ins.length)return `<div class="c"><div class="sec">Repuestos utilizados <span class="dim">(opcional)</span></div><span class="add" onclick="guardarCampos();S.F.ins.push({n:'',q:'',u:''});pintar()">+ Repuesto</span></div>`;
-  return `<div class="c"><div class="sec">Repuestos utilizados</div><datalist id="dlRep">${L.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  if(!S.F.ins.length)return `<div class="c nb"><div class="sec">Repuestos utilizados <span class="dim">(opcional)</span></div><span class="add" onclick="guardarCampos();S.F.ins.push({n:'',q:'',u:''});pintar()">+ Repuesto</span></div>`;
+  return `<div class="c nb"><div class="sec">Repuestos utilizados</div><datalist id="dlRep">${L.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
    ${S.F.ins.map((x,i)=>`<div class="it"><input class="up" list="dlRep" placeholder="Buscar o escribir repuesto" value="${esc(x.n)}" oninput="S.F.ins[${i}].n=this.value.toUpperCase()" onchange="repUnd(${i},this)">
      <input type="number" inputmode="decimal" placeholder="Cant." value="${esc(x.q)}" oninput="S.F.ins[${i}].q=this.value"><select onchange="S.F.ins[${i}].u=this.value">${opts(U,x.u,'')}</select><span class="x" onclick="guardarCampos();S.F.ins.splice(${i},1);pintar()">✕</span></div>`).join('')}
    <span class="add" onclick="guardarCampos();S.F.ins.push({n:'',q:'',u:''});pintar()">+ agregar otro</span>
@@ -900,9 +905,9 @@ function insumos(tipo,esp,tit){ const L=M(tipo,esp); const def=L[0];
    <span class="add" onclick="guardarCampos();S.F.ins.push({n:'',q:'',u:''});pintar()">+ agregar otro</span>
    <div class="dim">La unidad se pone sola según el insumo; se puede cambiar.</div></div>`;}
 function cambiaIns(i,v,tipo,esp){const m=M(tipo,esp||null).find(x=>x.valor===v);S.F.ins[i].o=v==='OTRO';S.F.ins[i].n=v==='OTRO'?'':v;if(m&&m.unidad)S.F.ins[i].u=m.unidad;else if(v==='NINGUNO')S.F.ins[i].u='';guardarCampos();pintar();}
-function cierre(){return `<div class="c"><div class="sec">Foto (opcional, máx. 3)</div>
+function cierre(){return `<div class="c nb"><div class="sec">Foto (opcional, máx. 3)</div>
    <div class="fotos">${S.F.fotos.map((f,i)=>`<div style="background-image:url(${f.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i></div>`).join('')}${S.F.fotos.length<3?`<div class="fbt" style="background-image:url(${ICO.CAM})" onclick="guardarCampos();$('inFoto').click()" title="Tomar foto"></div><div class="fbt" style="background-image:url(${ICO.GAL})" onclick="guardarCampos();$('inFotoG').click()" title="Elegir de la galería del celular"></div>`:''}</div><div class="dim" style="font-size:11.5px;margin-top:4px">${icm('CAM',16)} Tomar foto · ${icm('GAL',16)} Elegir de la galería</div>
-   <div class="dim" style="margin-top:12px">✍ La firma se pide al pulsar Guardar.</div>
+   <div class="dim" style="margin-top:12px">✍ La firma para Guardar.</div>
 </div>`;}
 /* fotos: se comprimen en el celular (máx. 1280 px, JPEG ~70%) */
 async function agregarFotos(files){let n=0;
@@ -976,16 +981,16 @@ const P={
    <div class="dim">${S.perfil&&S.perfil.estado==='aprobado'?'Tu cuenta de la página web ya existe. Pide a tu administrador que te habilite la <b>app REPORTE</b> (Parte diario mecánico → Colaboradores).':'Un administrador debe aprobarla en Parte diario mecánico → Colaboradores.'}</div>
    <button class="btn b-n" onclick="arrancar()">Volver a intentar</button><button class="btn b-g" onclick="salir()">Cerrar sesión</button></div>`,
  home:()=>{const nq=S.COLA.filter(x=>!x.enviado).length, np=(S.PEND||[]).length;
-  return `<div class="topo"><div style="flex:1;min-width:0"><div class="dim" style="font-size:13px">Obra</div>
+  return `<div class="topo"><div style="flex:1;min-width:0"><div class="dim" style="font-size:13px">Proyecto</div>
      <select class="obra" onchange="S.obra=this.value;localStorage.setItem('campo_obra',this.value);pintar()">${opts(obras(),S.obra,'— todas —')}</select></div></div>
    <div class="lblc">Registrar</div>
    ${gridReg()}
    <div class="lblc">Consultar</div>
-   <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
-   ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b><small>${n?'por repuesto, servicio o reparación':'todos operativos'}</small></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
-   <div class="lin" onclick="ir('pend')"><span class="li-ic im"><img src="${ICO.PENDS}" alt=""></span><div><b>Pendientes</b><small>backlog de los equipos de la obra</small></div><span class="badge" id="pendBadge" ${np?'':'style="display:none"'}>${np}</span><span class="chev">${svg('chev')}</span></div>
-   <div class="lin" onclick="ir('seg')"><span class="li-ic im"><img src="${ICO.SEG}" alt=""></span><div><b>Seguimiento de reportes</b><small>reportes por técnico · últimos días</small></div><span class="chev">${svg('chev')}</span></div>
-   <div class="lin" onclick="ir('envios')"><span class="li-ic im"><img src="${ICO.ENV}" alt=""></span><div><b>Envíos</b><small>${nq?nq+' por enviar':'todo sincronizado'}</small></div>${nq?`<span class="badge" style="background:#FFC20E;color:#1c1500">${nq}</span>`:''}<span class="chev">${svg('chev')}</span></div>
+   <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>Horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
+   ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
+   <div class="lin" onclick="ir('pend')"><span class="li-ic im"><img src="${ICO.PENDS}" alt=""></span><div><b>Pendientes</b></div><span class="badge" id="pendBadge" ${np?'':'style="display:none"'}>${np}</span><span class="chev">${svg('chev')}</span></div>
+   <div class="lin" onclick="ir('envios')"><span class="li-ic im"><img src="${ICO.ENV}" alt=""></span><div><b>Envíos</b></div>${nq?`<span class="badge" style="background:#FFC20E;color:#1c1500">${nq}</span>`:''}<span class="chev">${svg('chev')}</span></div>
+   <div class="lin" onclick="ir('seg')"><span class="li-ic im"><img src="${ICO.SEG}" alt=""></span><div><b>Seguimiento de reportes</b><small>Reportes por técnico · últimos días</small></div><span class="chev">${svg('chev')}</span></div>
    <div class="hbt" style="margin-top:14px"><button class="btn b-g" onclick="ir('perfil')">Mis datos</button><button class="btn b-g" onclick="actualizar()">Actualizar</button><button class="btn b-g" onclick="salir()">Salir</button></div>
    <div class="ver">${VERSION} · ${S.EQ.length} equipos · ${S.COL.length} colaboradores</div>`;},
  reporte:()=>`<div class="gh">Elige el tipo de reporte</div>
@@ -1002,16 +1007,16 @@ const P={
    <div class="ver">${VERSION}</div>`;},
  MECANICO:()=>{if(S.F.ch.acc==null&&S.F.trabajo){const t=up(S.F.trabajo);if(ACC().includes(t))S.F.ch.acc=t;else{S.F.ch.acc='OTRO';S.F.acc_o=t;}}
   return cabecera(true)+`<div class="c"><div class="sec">Reporte</div>
-   <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
-   <label>Origen de la falla</label>${chips('origen',origenes())}
+   <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'])}${parBox()}
    ${S.FAL.length?(FE=falEstado(eqDe(S.F.eq)),falNivel(FE[0])+falNivel(FE[1])):`<label>Sistema</label>${selOtro('sistema',MV('SISTEMA'),'Escribe el sistema')}`}
-   <label>Describir la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
+   <label>Descripción de la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
    ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
    <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
-   <label>Trabajo realizado <span class="dim">(acción sobre el subsistema)</span></label>${chips('acc',[...ACC(),'OTRO'])}
+   <label>Trabajo realizado <span class="dim">(acción sobre el sub-sistema)</span></label>${chips('acc',[...ACC(),'OTRO'])}
    ${S.F.ch.acc==='OTRO'?`<input class="up fill otro" data-k="acc_o" value="${esc(vF('acc_o'))}" placeholder="Escribe el trabajo">`:''}
+   <label>Origen de la falla</label>${chips('origen',origenes())}
+   <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}">
    <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
-   <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL → QUEDA EN PENDIENTES">
   </div>`+repuestos()+cierre();},
  LUBRICACION:()=>cabecera(true)+`<div class="c"><div class="sec">Lubricación</div>
    <label>Trabajo realizado</label>${chips('trabLub',MV('TRABAJO_LUB'),MV('TRABAJO_LUB')[0])}
@@ -1073,11 +1078,9 @@ const P={
    <label>Descripción del trabajo pendiente</label><textarea class="up" rows="3" data-k="backlog">${esc(vF('backlog'))}</textarea>
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}</div>`+cierre(),
- hecho:()=>`<div class="c" style="text-align:center"><div style="font-size:40px">${S.ult&&S.ult.enviado?'✅':'💾'}</div>
-   <h4>${S.ult&&S.ult.enviado?'Registro enviado':'Guardado en el celular'}</h4>
-   <div class="dim">${S.ult&&S.ult.enviado?'Ya está en la web (PARTE DIARIO MECÁNICO).':'Se enviará solo cuando haya señal.'}</div></div>
+ hecho:()=>`<div class="c okmin">${S.ult&&S.ult.enviado?'✅ Registro enviado':'💾 Guardado en el celular <small>· se enviará con señal</small>'}</div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
-   <div class="hecho2"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',26)} Enviar por WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',24)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',24)} Editar</button></div></div>
+   <div class="hecho2 t3"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',20)} WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',18)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',18)} Editar</button></div></div>
    <button class="btn b-y" onclick="S.pila=['home'];S.pant='reporte';S.F=nuevoF();pintar()">+ Nuevo reporte</button><button class="btn b-g" onclick="ir('home',true)">Inicio</button>`,
  envios:()=>{const L=S.COLA.slice().sort((a,b)=>String(b.reg.created_local).localeCompare(String(a.reg.created_local)));
   return `<div class="c"><h4>⇅ Envíos</h4><div class="dim" style="margin-bottom:6px">${S.online?'Con señal: se envía al momento.':'Sin señal: los registros quedan en el celular y se envían solos al volver la señal.'}</div>
@@ -1155,7 +1158,9 @@ async function guardar(){
     const acc=S.F.ch.acc==='OTRO'?up(val('acc_o')||''):(S.F.ch.acc||'');
     Object.assign(r,{especialidad:(S.col&&S.col.especialidad)||'MECANICO',estado_equipo:S.F.ch.estado,sistema:(fv?fv[0]:valOtro('sistema'))||null,componente:null,
       descripcion:up(val('desc'))||null,trabajo:acc||null,tipo_parada:null,origen_falla:S.F.ch.origen||null,frente:valOtro('frente')||null,insumos:insL});
+    if(!S.F.ch.estado)return toast('Elige el estado del equipo');
     if(!r.sistema||!r.trabajo)return toast((fv?fv.sisOtro:val('sistema')==='OTRO')&&!r.sistema?'Escribe el sistema':S.F.ch.acc==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':!r.sistema?'Elige el sistema':'Elige el trabajo realizado');
+    if(!r.origen_falla)return toast('Elige el origen de la falla');
     if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);
     if(fv){if(fv[1])r.detalle.subsistema=fv[1];if(fv[2])r.detalle.modo_falla=fv[2];if(fv[3])r.detalle.causa_raiz=fv[3];if(fv.cat)r.detalle.categoria_causa=fv.cat;if(fv.cod)r.detalle.falla_cod=fv.cod;}
     else{const mf=valOtro('modo'),cr=valOtro('causa');if(mf)r.detalle.modo_falla=mf;if(cr)r.detalle.causa_raiz=cr;}}
