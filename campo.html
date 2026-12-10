@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101226-3" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101226-4" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -724,7 +724,7 @@ function chkHr(){const m=$('hrMsg');if(!m)return;const e=eqDe(S.F.eq),v=Number(v
   const ult=+e.hrkm_actual||0;
   if(ult&&v<ult){m.className='warn';m.innerHTML=`⚠ Menor que la última lectura (${f0(ult)}). Revisa el número.`;}
   else if(ult&&v-ult>(e.contador==='Km'?3000:300)){m.className='warn';m.innerHTML=`⚠ Avanza ${f0(v-ult)} desde la última lectura: revisa el número.`;}
-  else{m.className='dim';m.textContent=ult?`Avanza ${f0(v-ult)} desde la última lectura`:'';}}
+  else{m.className='dim';m.textContent='';}}
 /* ══ PARADAS (horas inoperativas) ══
    INOPERATIVO sin parada abierta → se abre (inicio + turnos + motivo).
    OPERATIVO con parada abierta → se cierra (fin) y se calculan las horas.
@@ -890,8 +890,6 @@ function falNivel(st){const {k,i}=st;let h=`<label>${FAL_L[i]}</label>`;
   const sv=st.otro?'OTRO':st.n?st.n.id:'';
   h+=`<select data-k="${k}" ${st.hab?'':'disabled'} onchange="falCambio(${i})"><option value="">${FAL_PH[i]}</option>${st.L.map(n=>`<option value="${esc(n.id)}" ${n.id===sv?'selected':''}>${esc(n.nombre)}</option>`).join('')}${st.hab?`<option value="OTRO" ${sv==='OTRO'?'selected':''}>OTRO (escribir)</option>`:''}</select>`;
   if(st.otro)h+=`<input class="up fill otro" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
-  if(st.n&&i===2&&st.n.mecanismo)h+=`<span class="fpill">Mecanismo: ${esc(st.n.mecanismo)}</span>`;
-  if(st.n&&i===3&&st.n.categoria)h+=`<span class="fpill">${esc(st.n.categoria)} · ${esc(st.n.codigo||'')}</span>`;
   return h;}
 function falCambio(i){guardarCampos();FK.slice(i+1).forEach(k=>{S.F[k]='';S.F[k+'_o']='';});if(S.F[FK[i]]!=='OTRO')S.F[FK[i]+'_o']='';pintar();}
 /* valores que se guardan (en MAYÚSCULAS, como el resto del reporte) */
@@ -1060,15 +1058,14 @@ const P={
    ${li('a5','ref','Actualizar listas',`${S.EQ.length} equipos · ${S.COL.length} colaboradores`,'',`actualizar()`)}
    ${li('a4','out','Cerrar sesión','','',`salir()`)}
    <div class="ver">${VERSION}</div>`;},
- MECANICO:()=>{if(S.F.ch.acc==null&&S.F.trabajo){const t=up(S.F.trabajo);if(ACC().includes(t))S.F.ch.acc=t;else{S.F.ch.acc='OTRO';S.F.acc_o=t;}}
+ MECANICO:()=>{if(!S.F.trabajo&&S.F.ch.acc){S.F.trabajo=S.F.ch.acc==='OTRO'?(S.F.acc_o||''):S.F.ch.acc;}  // borradores de la versión con lista
   return cabecera(true)+`<div class="c"><div class="sec">Reporte</div>
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'])}${parBox()}
    ${S.FAL.length?(FE=falEstado(eqDe(S.F.eq)),falNivel(FE[0])+falNivel(FE[1])):`<label>Sistema</label>${selOtro('sistema',MV('SISTEMA'),'Escribe el sistema')}`}
    <label>Descripción de la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
    ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
    <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
-   <label>Trabajo realizado <span class="dim">(acción sobre el sub-sistema)</span></label><select class="${S.F.ch.acc?'':'sinval'}" onchange="S.F.ch.acc=this.value||null;guardarCampos();pintar()"><option value="">— elegir trabajo —</option>${[...ACC(),'OTRO'].map(v=>`<option value="${esc(v)}" ${S.F.ch.acc===v?'selected':''}>${esc(v==='OTRO'?'OTRO (escribir)':v)}</option>`).join('')}</select>
-   ${S.F.ch.acc==='OTRO'?`<input class="up fill otro" data-k="acc_o" value="${esc(vF('acc_o'))}" placeholder="Escribe el trabajo">`:''}
+   <label>Trabajo realizado</label><textarea class="up" rows="2" data-k="trabajo" placeholder="Describe el trabajo que se hizo">${esc(vF('trabajo'))}</textarea>
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}">
    <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
@@ -1210,11 +1207,11 @@ async function guardar(){
   r.backlog_estado=r.backlog?'ABIERTO':null;
   const insL=S.F.ins.filter(x=>x.n&&x.n!=='NINGUNO'&&x.n!=='OTRO').map(x=>({n:up(x.n),q:x.q===''?null:Number(x.q),u:x.u||null}));
   if(mod==='MECANICO'){const fv=S.FAL.length?falValores(e):null;
-    const acc=S.F.ch.acc==='OTRO'?up(val('acc_o')||''):(S.F.ch.acc||'');
+    const acc=up(val('trabajo')||'').trim();
     Object.assign(r,{especialidad:(S.col&&S.col.especialidad)||'MECANICO',estado_equipo:S.F.ch.estado,sistema:(fv?fv[0]:valOtro('sistema'))||null,componente:null,
       descripcion:up(val('desc'))||null,trabajo:acc||null,tipo_parada:null,origen_falla:S.F.ch.origen||null,frente:valOtro('frente')||null,insumos:insL});
     if(!S.F.ch.estado)return toast('Elige el estado del equipo');
-    if(!r.sistema||!r.trabajo)return toast((fv?fv.sisOtro:val('sistema')==='OTRO')&&!r.sistema?'Escribe el sistema':S.F.ch.acc==='OTRO'&&!r.trabajo?'Escribe el trabajo realizado':!r.sistema?'Elige el sistema':'Elige el trabajo realizado');
+    if(!r.sistema||!r.trabajo)return toast((fv?fv.sisOtro:val('sistema')==='OTRO')&&!r.sistema?'Escribe el sistema':!r.sistema?'Elige el sistema':'Escribe el trabajo realizado');
     if(!r.origen_falla)return toast('Elige el origen de la falla');
     if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);
     if(fv){if(fv[1])r.detalle.subsistema=fv[1];if(fv[2])r.detalle.modo_falla=fv[2];if(fv[3])r.detalle.causa_raiz=fv[3];if(fv.cat)r.detalle.categoria_causa=fv.cat;if(fv.cod)r.detalle.falla_cod=fv.cod;}
