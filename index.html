@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.071226-3" data-pagina="Equipos">
+<meta name="gllr-version" content="V.101226-1" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -3236,12 +3236,21 @@ function horPanel(R,regs,nomArchivo,modo){
       porClave.set(k,mejor);
     }
     const unicos=[...porClave.values()];
+    const nuevosSet=new Set(unicos.filter(d=>!yaHay.has([d.cod_sap,d.fecha,d.hora,d.nro_vale].join('|'))));
     for(let i=0;i<unicos.length;i+=200){
       const lote=unicos.slice(i,i+200);
       const {error}=await sb.from('combustible')
         .upsert(lote,{onConflict:'cod_sap,fecha,hora,nro_vale',ignoreDuplicates:false});
       if(error){ge+=lote.length; if(!msg)msg=error.message; console.error(error);} else gd+=lote.length;
     }
+    /* historial de cargas (pestaña Combustible): si la tabla aún no existe, no estorba */
+    try{
+      const nv=[...nuevosSet];
+      await sb.from('combustible_cargas').insert({cargado_por:(perfil&&(perfil.nombre||perfil.email))||null,
+        archivo:String(nomArchivo||'').split(' · ')[0]||null,desde:fechas[0]||null,hasta:fechas[fechas.length-1]||null,
+        filas:disp.length,equipos:new Set(disp.map(d=>d.cod_sap)).size,nuevos:nv.length,corregidos:unicos.length-nv.length,
+        ya_existian:omitidos,repetidos,errores:ge,galones_nuevos:Math.round(nv.reduce((a,d)=>a+(Number(d.galones)||0),0)*10)/10});
+    }catch(_){}
     if(ge){
       const falta=/does not exist|schema cache|relation/i.test(msg);
       alert('Los equipos se actualizaron, pero NO se pudieron guardar los despachos.\n\n'+msg

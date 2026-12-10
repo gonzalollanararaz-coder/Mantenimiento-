@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-1" data-pagina="Combustible">
+<meta name="gllr-version" content="V.101226-1" data-pagina="Combustible">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rendimiento de Combustible &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -277,6 +277,14 @@
   .bmh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .bmh h3{font-size:15px;color:#1f3864}
   .bmb{padding:10px 16px 16px;max-height:72vh;overflow:auto}
+  #ucBar{margin:10px 14px 0;background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:8px 14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;flex-shrink:0}
+  #ucBar .k{display:flex;flex-direction:column}#ucBar .t{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}#ucBar .v{font-size:13.5px;font-weight:700;white-space:nowrap}
+  #ucBar .sp{width:1px;align-self:stretch;background:var(--line)}#ucBar .act{margin-left:auto}
+  #hcWrap{position:fixed;inset:0;background:rgba(15,20,26,.6);z-index:9997;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
+  #hcCard{background:#fff;border-radius:12px;width:min(1100px,98vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #hcTabla table{width:100%;border-collapse:collapse;font-size:12px}#hcTabla th{background:#1f3864;color:#fff;font-size:10px;text-transform:uppercase;text-align:left;padding:6px 8px;position:sticky;top:0}
+  #hcTabla td{padding:6px 8px;border-bottom:.5px dotted #b9c0c8;white-space:nowrap}#hcTabla .r{text-align:right}
+  .pl{font-size:11px;padding:1px 7px;border-radius:9px;font-weight:600;background:var(--ok-bg);color:var(--ok)}.pl.w{background:var(--warn-bg);color:var(--warn)}
   .bmi{width:74px;border:1px solid var(--amber);border-radius:5px;padding:1px 4px;font-size:11.5px;text-align:right}
   .bmi:disabled{border-color:var(--line);background:#f7f8f9}
   .bmdel{border:none;background:#fee2e2;color:#b91c1c;border-radius:5px;cursor:pointer;font-size:11px;padding:1px 6px}
@@ -316,6 +324,7 @@
   <button class="act" id="btnRec">&#8635;</button>
 </div>
 
+<div id="ucBar" class="hide"></div>
 <div id="rcWrap"><div class="vacio">Cargando&hellip;</div></div>
 <footer id="pie">Los despachos se cargan desde la pesta&ntilde;a Equipos con el bot&oacute;n &#9981;.</footer>
 
@@ -354,6 +363,14 @@
     Veh&iacute;culos: kil&oacute;metros &divide; galones (mayor es mejor) &middot; promedio ponderado &middot;
     el <b>Contador</b> del equipo define la f&oacute;rmula &middot; la banda del gr&aacute;fico sale de
     <b>Rangos de referencia</b>; sin rango, cada equipo se compara con la mediana de su familia.</div>
+</div></div>
+
+<!-- ══ Historial de cargas del reporte ══ -->
+<div id="hcWrap" class="hide"><div id="hcCard">
+  <div class="bmh"><div><h3>Historial de cargas de combustible</h3>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">Cada vez que se sube el reporte con el bot&oacute;n &#9981; (pesta&ntilde;a Equipos). Las cargas anteriores a esta funci&oacute;n no figuran.</div></div>
+    <div class="spacer"></div><button class="act" id="hcCerrar">Cerrar</button></div>
+  <div class="bmb" id="hcTabla"></div>
 </div></div>
 
 <!-- ══ Despachos: corregir datos cargados ══ -->
@@ -1065,6 +1082,29 @@ async function dpGuardar(tr,col,ctrl){
   if(!dWrap.classList.contains('hide'))dPintar();
 }
 btnDesp.onclick=dpAbrir;
+/* ═══════════════ ÚLTIMA CARGA e HISTORIAL (tabla combustible_cargas) ═══════════════ */
+let CARGAS=[];
+const fdC=d=>{if(!d)return '—';const [a,m,x]=String(d).slice(0,10).split('-');return `${x}/${m}/${a}`;};
+const fhC=t=>{const d=new Date(t);return isNaN(d)?'—':d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit',hour12:false});};
+async function cargarCargas(){const {data,error}=await sb.from('combustible_cargas').select('*').order('creado',{ascending:false}).limit(200);
+  const bar=document.getElementById('ucBar');
+  if(error){bar.classList.add('hide');return;}            // tabla aún no creada: no se muestra nada
+  CARGAS=data||[];bar.classList.remove('hide');
+  const u=CARGAS[0];
+  bar.innerHTML=u?`<div class="k"><span class="t">Última carga</span><span class="v">${fhC(u.creado)}</span></div><span class="sp"></span>
+    <div class="k"><span class="t">Cargó</span><span class="v">${esc(u.cargado_por||'—')}</span></div><span class="sp"></span>
+    <div class="k"><span class="t">Despachos del reporte</span><span class="v">${fdC(u.desde)} → ${fdC(u.hasta)}</span></div><span class="sp"></span>
+    <div class="k"><span class="t">Resultado</span><span class="v"><span style="color:var(--ok)">${f0(u.nuevos||0)} nuevos</span> · ${f0(u.ya_existian||0)} ya existían${u.corregidos?' · '+f0(u.corregidos)+' corregidos':''}${u.repetidos?` · <span style="color:var(--warn)">${f0(u.repetidos)} repetidos</span>`:''}${u.errores?` · <span style="color:#b91c1c">${f0(u.errores)} con error</span>`:''}</span></div>
+    <button class="act" id="btnHist">&#128339; Historial de cargas</button>`
+   :`<div class="k"><span class="t">Última carga</span><span class="v">Aún no hay cargas registradas</span></div><span class="dim" style="font-size:12px;color:var(--muted)">Se registran desde la próxima carga con el botón &#9981; de la pestaña Equipos.</span>`;
+  const b=document.getElementById('btnHist');if(b)b.onclick=hcAbrir;}
+function hcAbrir(){document.getElementById('hcWrap').classList.remove('hide');
+  document.getElementById('hcTabla').innerHTML=`<table><tr><th>Fecha y hora de carga</th><th>Cargó</th><th>Archivo</th><th>Despachos del</th><th>al</th><th class="r">Filas</th><th class="r">Equipos</th><th class="r">Nuevos</th><th class="r">Corregidos</th><th class="r">Ya existían</th><th class="r">Galones nuevos</th><th>Estado</th></tr>
+   ${CARGAS.map((c,i)=>`<tr><td>${i?'':'<b>'}${fhC(c.creado)}${i?'':'</b>'}</td><td>${esc(c.cargado_por||'—')}</td><td>${esc(c.archivo||'—')}</td><td>${fdC(c.desde)}</td><td>${fdC(c.hasta)}</td>
+     <td class="r">${f0(c.filas||0)}</td><td class="r">${f0(c.equipos||0)}</td><td class="r">${f0(c.nuevos||0)}</td><td class="r">${f0(c.corregidos||0)}</td><td class="r">${f0(c.ya_existian||0)}</td><td class="r">${f0(c.galones_nuevos||0)}</td>
+     <td>${c.errores?`<span class="pl w">${f0(c.errores)} con error</span>`:'<span class="pl">OK</span>'}</td></tr>`).join('')}</table>`;}
+document.getElementById('hcCerrar').onclick=()=>document.getElementById('hcWrap').classList.add('hide');
+document.getElementById('hcWrap').onclick=e=>{if(e.target.id==='hcWrap')e.target.classList.add('hide');};
 dpCerrar.onclick=()=>dpWrap.classList.add('hide');
 dpBusca.oninput=dpPintar; dpFiltro.onchange=dpPintar;
 dpWrap.addEventListener('click',ev=>{if(ev.target===dpWrap)dpWrap.classList.add('hide');});
@@ -1193,7 +1233,7 @@ async function traerTodo(tabla,orden,asc){
 async function cargar(){
   const {data:dp,error}=await traerTodo('combustible','fecha',true);
   if(error){pie.textContent='No se pudieron cargar los despachos: '+error.message;return;}
-  DESPACHOS=dp||[]; marcarCarga();
+  DESPACHOS=dp||[]; marcarCarga(); cargarCargas();
   const meses=[...new Set(DESPACHOS.map(d=>String(d.fecha).slice(0,7)))].sort().reverse();
   fMes.innerHTML=meses.map(m=>{const [a,mm]=m.split('-');return `<option value="${m}">${MESES[+mm-1]} ${a}</option>`;}).join('');
   const ps=[...new Set(DESPACHOS.map(d=>d.cod_proyec).filter(Boolean))].sort();
