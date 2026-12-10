@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -237,7 +237,19 @@ input.fill::placeholder{color:#c9b98a;-webkit-text-fill-color:#c9b98a;opacity:1;
 .inoc .acc{display:flex;gap:6px;margin-top:9px}.inoc .acc .btn{margin-top:0;font-size:15px;padding:11px 12px;width:auto}
 .btn.b-v{background:#15803d;color:#fff;flex:1}
 .dlgc.hoja{border-top:2px solid #166534;max-height:88vh;overflow:auto}
-.eqlab{text-transform:none!important;font-size:14.5px;line-height:1.35}.eqlab b{color:#fff}.eqlab span{color:var(--mu);font-size:13.5px}
+select{pointer-events:none}
+#lsWrap{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+.lscard{background:#1d2228;border-top:2px solid var(--am);border-radius:16px 16px 0 0;width:100%;max-height:75vh;display:flex;flex-direction:column}
+.lst{padding:12px 16px 8px;color:var(--am);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.lsl{overflow:auto;padding:0 8px 14px}
+.lso{padding:13px 12px;font-size:15px;color:#e9ecef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #2a3038;cursor:pointer}
+.lso.ph{color:var(--mu)}.lso.on{color:var(--am);font-weight:800;background:#2a2614;border-radius:10px}
+#camWrap{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column}
+#camVid{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+.cambar{display:flex;justify-content:space-around;align-items:center;padding:18px 0 28px}
+.camdisp{width:70px;height:70px;border-radius:50%;background:#fff;border:5px solid var(--am);cursor:pointer}
+.camx{color:#fff;font-size:26px;width:48px;text-align:center;cursor:pointer}
+.eqlab{text-transform:none!important;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eqlab b{color:#fff}.eqlab span{color:var(--mu);font-size:13px}
 .eqin{color:var(--am)!important;letter-spacing:.03em}
 .eqin::placeholder{color:#c9b98a;font-weight:500;text-transform:none}.eqcb.ab .eqin{border-color:var(--am)!important;border-radius:10px 10px 0 0}
 .eqcb>i{position:absolute;right:12px;top:13px;font-style:normal;color:var(--am);font-size:15px;cursor:pointer;padding:2px 4px}
@@ -611,6 +623,7 @@ function pintar(){
   $('main').innerHTML=(P[S.pant]||(()=>''))();
   if(AFTER[S.pant])AFTER[S.pant]();
   initUpper();
+  document.querySelectorAll('.eqlab').forEach(l=>{let f=13.5;while(l.scrollWidth>l.clientWidth&&f>10){f-=.5;l.style.fontSize=f+'px';l.querySelectorAll('span').forEach(x=>x.style.fontSize=f+'px');}});
 }
 function marcarVacios(){document.querySelectorAll('select.fill').forEach(x=>{const f=()=>x.classList.toggle('sinval',!x.value);f();x.addEventListener('change',f);});}
 function initUpper(){document.querySelectorAll('input.up,textarea.up').forEach(i=>i.addEventListener('input',()=>{const p=i.selectionStart;i.value=i.value.toUpperCase();try{i.setSelectionRange(p,p);}catch(_){}}));}
@@ -632,12 +645,12 @@ function cabecera(conHr){
   const e=eqDe(S.F.eq), ahora=new Date(), hh=ahora.toTimeString().slice(0,5);
   if(S.F.ch.turno==null)S.F.ch.turno=(ahora.getHours()>=7&&ahora.getHours()<19)?'DIA':'NOCHE';
   return `<div class="c"><div class="sec">Equipo y tiempo</div>
-   ${e?`<label class="eqlab">${e&&e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':e?`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')}<br><span>último ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`:''}</label>`:''}
+   ${e?`<label class="eqlab">${e&&e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':e?`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')} <span>· ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`:''}</label>`:''}
    ${conHr?'':`<label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div>`}
    ${e&&e.otro?`<label>Descripción del equipo (tipo, marca, modelo, placa)</label><input class="up" data-k="otroDesc" value="${esc(vF('otroDesc'))}" placeholder="Ej.: CAMIONETA HILUX PLACA ABC-123">`:''}
    <div id="eqInfo" hidden></div>
    ${conHr?`<div class="eqhr"><div><label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div></div>
-     <div><label>Horómetro / kilometraje${e&&e.otro?' (opcional)':''}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"></div></div><div id="hrMsg" class="dim"></div>`:''}<div id="dupAv"></div>
+     <div><label>Hr / Km${e&&e.otro?' (opcional)':''}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"></div></div><div id="hrMsg" class="dim"></div>`:''}<div id="dupAv"></div>
    <div class="r2"><div><label>Fecha</label><input type="date" data-k="fecha" value="${esc(vF('fecha',hoyIso()))}"></div><div><label>Turno</label>${chips('turno',['DIA','NOCHE'])}</div></div>
    <div class="r2"><div><label>Hora inicio</label><select class="hsel" data-k="hini">${horaOpts(vF('hini',media(ahora)),'')}</select></div><div><label>Hora fin</label><select class="hsel" data-k="hfin">${horaOpts(vF('hfin'),'— : —')}</select></div></div>
    <label>Técnicos (un solo trabajo, un registro)</label>
@@ -906,7 +919,7 @@ function insumos(tipo,esp,tit){ const L=M(tipo,esp); const def=L[0];
    <div class="dim">La unidad se pone sola según el insumo; se puede cambiar.</div></div>`;}
 function cambiaIns(i,v,tipo,esp){const m=M(tipo,esp||null).find(x=>x.valor===v);S.F.ins[i].o=v==='OTRO';S.F.ins[i].n=v==='OTRO'?'':v;if(m&&m.unidad)S.F.ins[i].u=m.unidad;else if(v==='NINGUNO')S.F.ins[i].u='';guardarCampos();pintar();}
 function cierre(){return `<div class="c nb"><div class="sec">Foto (opcional, máx. 3)</div>
-   <div class="fotos">${S.F.fotos.map((f,i)=>`<div style="background-image:url(${f.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i></div>`).join('')}${S.F.fotos.length<3?`<div class="fbt" style="background-image:url(${ICO.CAM})" onclick="guardarCampos();$('inFoto').click()" title="Tomar foto"></div><div class="fbt" style="background-image:url(${ICO.GAL})" onclick="guardarCampos();$('inFotoG').click()" title="Elegir de la galería del celular"></div>`:''}</div><div class="dim" style="font-size:11.5px;margin-top:4px">${icm('CAM',16)} Tomar foto · ${icm('GAL',16)} Elegir de la galería</div>
+   <div class="fotos">${S.F.fotos.map((f,i)=>`<div style="background-image:url(${f.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i></div>`).join('')}${S.F.fotos.length<3?`<div class="fbt" style="background-image:url(${ICO.CAM})" onclick="guardarCampos();abrirCamara()" title="Tomar foto"></div><div class="fbt" style="background-image:url(${ICO.GAL})" onclick="guardarCampos();$('inFotoG').click()" title="Elegir de la galería del celular"></div>`:''}</div><div class="dim" style="font-size:11.5px;margin-top:4px">${icm('CAM',16)} Tomar foto · ${icm('GAL',16)} Elegir de la galería</div>
    <div class="dim" style="margin-top:12px">✍ La firma para Guardar.</div>
 </div>`;}
 /* fotos: se comprimen en el celular (máx. 1280 px, JPEG ~70%) */
@@ -914,6 +927,27 @@ async function agregarFotos(files){let n=0;
   for(const f of files){if(S.F.fotos.length>=3){toast('Máximo 3 fotos');break;}
     try{const b=await comprimir(f);S.F.fotos.push({blob:b,url:URL.createObjectURL(b)});n++;}catch(e){toast('No se pudo leer una foto');}}
   if(n){pintar();toast(`📷 ${n} foto${n>1?'s':''} lista${n>1?'s':''}`);}}
+/* ── Cámara dentro de la app: abre siempre la cámara POSTERIOR (si falla, usa la del celular) ── */
+let CAMS=null;
+async function abrirCamara(){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return $('inFoto').click();
+  try{CAMS=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});}
+  catch(e){CAMS=null;return $('inFoto').click();}
+  const w=document.createElement('div');w.id='camWrap';
+  w.innerHTML=`<video id="camVid" autoplay playsinline muted></video><div class="cambar"><span class="camx" onclick="cerrarCamara()">✕</span><span class="camdisp" onclick="disparar()"></span><span class="camx" style="visibility:hidden">✕</span></div>`;
+  document.body.appendChild(w);$('camVid').srcObject=CAMS;}
+function cerrarCamara(){if(CAMS)CAMS.getTracks().forEach(t=>t.stop());CAMS=null;const w=$('camWrap');if(w)w.remove();}
+function disparar(){const v=$('camVid');if(!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);c.toBlob(async b=>{cerrarCamara();if(b)await agregarFotos([new File([b],'foto.jpg',{type:'image/jpeg'})]);},'image/jpeg',.9);}
+/* ── Listas desplegables con el estilo de la app: cada opción en una sola fila ── */
+function abrirLista(sel){if(sel.disabled)return;const lab=sel.closest('div,.c')&&(sel.previousElementSibling&&sel.previousElementSibling.tagName==='LABEL'?sel.previousElementSibling.textContent:'');
+  const w=document.createElement('div');w.id='lsWrap';
+  w.innerHTML=`<div class="lscard">${lab?`<div class="lst">${esc(lab)}</div>`:''}<div class="lsl">${[...sel.options].map((o,i)=>`<div class="lso ${o.value===''?'ph':''} ${i===sel.selectedIndex?'on':''}" data-i="${i}">${esc(o.textContent)}</div>`).join('')}</div></div>`;
+  w.onclick=ev=>{const o=ev.target.closest('.lso');if(o){sel.selectedIndex=+o.dataset.i;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));}w.remove();};
+  document.body.appendChild(w);const on=w.querySelector('.lso.on');if(on)on.scrollIntoView({block:'center'});}
+document.addEventListener('click',ev=>{if(document.getElementById('lsWrap')||document.getElementById('camWrap'))return;
+  const x=ev.clientX,y=ev.clientY;for(const sel of document.querySelectorAll('select')){const r=sel.getBoundingClientRect();
+    if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ev.preventDefault();ev.stopPropagation();abrirLista(sel);return;}}},true);
 $('inFoto').onchange=async()=>{const fs=[...$('inFoto').files];$('inFoto').value='';await agregarFotos(fs);};
 $('inFotoG').onchange=async()=>{const fs=[...$('inFotoG').files];$('inFotoG').value='';await agregarFotos(fs);};
 function comprimir(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height));
@@ -1012,7 +1046,7 @@ const P={
    <label>Descripción de la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
    ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
    <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
-   <label>Trabajo realizado <span class="dim">(acción sobre el sub-sistema)</span></label>${chips('acc',[...ACC(),'OTRO'])}
+   <label>Trabajo realizado <span class="dim">(acción sobre el sub-sistema)</span></label><select class="${S.F.ch.acc?'':'sinval'}" onchange="S.F.ch.acc=this.value||null;guardarCampos();pintar()"><option value="">— elegir trabajo —</option>${[...ACC(),'OTRO'].map(v=>`<option value="${esc(v)}" ${S.F.ch.acc===v?'selected':''}>${esc(v==='OTRO'?'OTRO (escribir)':v)}</option>`).join('')}</select>
    ${S.F.ch.acc==='OTRO'?`<input class="up fill otro" data-k="acc_o" value="${esc(vF('acc_o'))}" placeholder="Escribe el trabajo">`:''}
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}">
