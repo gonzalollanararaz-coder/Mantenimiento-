@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.101226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.101226-3" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -249,6 +249,8 @@ select{pointer-events:none}
 .cambar{display:flex;justify-content:space-around;align-items:center;padding:18px 0 28px}
 .camdisp{width:70px;height:70px;border-radius:50%;background:#fff;border:5px solid var(--am);cursor:pointer}
 .camx{color:#fff;font-size:26px;width:48px;text-align:center;cursor:pointer}
+ #updBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#FFC20E;color:#1a1a1a;font-weight:700;font-size:14px;padding:8px 12px}
+#updBar button{background:#1a1a1a;color:#FFC20E;border:0;border-radius:8px;padding:7px 14px;font-weight:800;font-size:14px}
 .eqlab{text-transform:none!important;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eqlab b{color:#fff}.eqlab span{color:var(--mu);font-size:13px}
 .eqin{color:var(--am)!important;letter-spacing:.03em}
 .eqin::placeholder{color:#c9b98a;font-weight:500;text-transform:none}.eqcb.ab .eqin{border-color:var(--am)!important;border-radius:10px 10px 0 0}
@@ -349,6 +351,7 @@ select.hsel{font-size:19px;font-weight:700;text-align:center}
   <span class="net on" id="net">● En línea</span>
   <span class="hico" id="hRef" title="Actualizar" onclick="actualizar()"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></span>
 </header>
+<div id="updBar" class="hide"><span>🔄 Nueva versión de la app</span><button onclick="recargarApp(true)">Actualizar</button></div>
 <main id="main"></main>
 <nav id="tabs" class="hide"></nav>
 <div id="nav2" class="hide"><button onclick="volver()">‹ Atrás</button><button onclick="ir('home',true)">⌂ Inicio</button></div>
@@ -365,6 +368,23 @@ const VERSION=document.querySelector('meta[name="gllr-version"]').content;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 try{localStorage.setItem('gllr_sbcfg',JSON.stringify({url:SUPABASE_URL,key:SUPABASE_KEY}));}catch(_){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ── Actualización automática: si hay una versión nueva publicada, la app se recarga sola en una pantalla segura
+   (Inicio / Consultar). Dentro de un formulario solo muestra la franja "Actualizar" (guarda el borrador y vuelve a él). ── */
+let NUEVA=null;
+const _updIntento=()=>sessionStorage.getItem('campo_upd')===NUEVA;   // ya se recargó por esta versión y sigue la antigua: no insistir
+function enSeguro(){return !!S.col&&!FORMS.includes(S.pant)&&!['hecho','login','alta','clave','perfil','espera','cargando'].includes(S.pant)&&!_sync&&!$('camWrap')&&!$('lsWrap')&&!document.querySelector('.dlg:not(.hide)');}
+async function chkVersion(){if(!navigator.onLine)return;
+  try{const r=await fetch('campo.html?_v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=(await r.text()).match(/name="gllr-version" content="([^"]+)"/);if(!m||m[1]===VERSION)return;
+    NUEVA=m[1];if(enSeguro()&&!_updIntento())recargarApp();else $('updBar').classList.remove('hide');}catch(_){}}
+async function recargarApp(manual){if(!NUEVA)return;if(!manual&&_updIntento())return;
+  sessionStorage.setItem('campo_upd',NUEVA);
+  if(FORMS.includes(S.pant)&&S.F&&!S.F._guardado&&!S.F._edit){await salvarBorrador();sessionStorage.setItem('campo_volver',S.pant);}
+  try{const rg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(rg)await rg.update();}catch(_){}
+  location.reload();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chkVersion();});
+window.addEventListener('online',()=>chkVersion());
+setInterval(chkVersion,15*60*1000);
 
 /* ═══════════════════════ UTILIDADES ═══════════════════════ */
 const $=id=>document.getElementById(id);
@@ -481,6 +501,7 @@ async function arrancar(){
   // la obra elegida o la obra principal; si no tiene equipos (ej. UDE = oficina) se usa la primera obra con equipos
   {const ob=obras(),pref=localStorage.getItem('campo_obra')||S.col.obra||'';S.obra=!ob.length||ob.includes(pref)?(pref||ob[0]||''):ob[0];}
   ir('home',true); sincronizar();
+  {const v=sessionStorage.getItem('campo_volver');sessionStorage.removeItem('campo_volver');if(v&&FORMS.includes(v))ir(v);}
 }
 // pide clave nueva si ingresó con 123456789 (marca local) o si el admin le puso una clave temporal (profiles.debe_cambiar_clave)
 async function debeCambiarClave(){const t=localStorage.getItem('gllr_clave_tmp'),tmp=t===S.user.id||t==='?';
@@ -541,7 +562,7 @@ const TABS=[];
 const FORMS=['MECANICO','LUBRICACION','LLANTAS','GETS','MNTTO_PREV','PENDIENTE'];
 function li(av,ic,t,sub,der,on){return `<div class="li" ${on?`onclick="${on}"`:''}><div class="av ${ICO[ic]?'im':av}">${ICO[ic]?`<img src="${ICO[ic]}" alt="">`:svg(ic)}</div><div class="tx"><b>${t}</b><small>${sub}</small></div>${der||''}<span class="chev">${svg('chev')}</span></div>`;}
 /* ═══════════════════════ NAVEGACIÓN ═══════════════════════ */
-function ir(p,raiz){salvarBorrador();S.eqAb=null;S.eqf='';if(p==='consulta'){S.cq=null;S.cqVer=null;}if(p==='ino'){S.inoSel=null;S.inoMsg='';}if(!raiz){S.pila.push(S.pant);hPush();}else S.pila=[];S.pant=p;if(!['hecho'].includes(p))S.F=nuevoF();pintar();$('main').scrollTop=0;if(FORMS.includes(p)){try{guardarCampos();}catch(_){}S.F._base=huella(S.F);recuperarBorrador(p);}}
+function ir(p,raiz){if(p==='home'&&NUEVA&&!_updIntento()){recargarApp();return;}salvarBorrador();S.eqAb=null;S.eqf='';if(p==='consulta'){S.cq=null;S.cqVer=null;}if(p==='ino'){S.inoSel=null;S.inoMsg='';}if(!raiz){S.pila.push(S.pant);hPush();}else S.pila=[];S.pant=p;if(!['hecho'].includes(p))S.F=nuevoF();pintar();$('main').scrollTop=0;if(FORMS.includes(p)){try{guardarCampos();}catch(_){}S.F._base=huella(S.F);recuperarBorrador(p);}}
 function atras(){if(S.pila.length){salvarBorrador();S.pant=S.pila.pop();pintar();if(FORMS.includes(S.pant))recuperarBorrador(S.pant);}}
 /* ── registro en curso: se guarda en el celular al salir, al cerrar la app y mientras se escribe ── */
 S.BOR={};
@@ -552,7 +573,7 @@ function huella(F){const o={};Object.keys(F||{}).sort().forEach(k=>{if(['_rec','
 function tieneDatos(F){return !!F&&F._base!=null&&huella(F)!==F._base;}
 function salvarBorrador(){if(!FORMS.includes(S.pant)||!S.F||S.F._guardado||S.F._edit)return;try{guardarCampos();}catch(_){}
   const k='bor_'+S.pant;if(!tieneDatos(S.F)){DB.set(k,null).catch(()=>{});delete S.BOR[S.pant];return;}
-  const b=borradorDe();S.BOR[S.pant]=b.t;DB.set(k,b).catch(()=>{});}
+  const b=borradorDe();S.BOR[S.pant]=b.t;return DB.set(k,b).catch(()=>{});}
 async function recuperarBorrador(mod){const b=await DB.get('bor_'+mod).catch(()=>null);if(!b||S.pant!==mod||S.F._edit)return;
   if(!tieneDatos(b)){borrarBorrador(mod);return;}             // vacío o de una versión anterior
   if(S.F.eq&&b.eq&&S.F.eq!==b.eq)return;            // vino desde la ficha con otro equipo
