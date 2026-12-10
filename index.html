@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.101226-1" data-pagina="Equipos">
+<meta name="gllr-version" content="V.101226-2" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -3650,11 +3650,29 @@ OFF.vigilar(()=>{ offPintarEstado(); if(navigator.onLine)OFF.sincronizar(sb).the
 }); });
 setTimeout(revisarPendientesViejos,1500);
 offPintarEstado();
+/* ── Aviso de versión nueva: compara la gllr-version de esta página y de las pestañas abiertas con la publicada.
+   No recarga sola (se perdería una edición en curso): muestra la franja "Actualizar". ── */
+let _verNueva=false;
+async function chkVersionWeb(){if(!navigator.onLine||_verNueva||document.hidden)return;
+  const L=[['index.html',document]];
+  Object.keys(_iframes).forEach(k=>{try{const d=_iframes[k].contentDocument;if(d)L.push([IFRAME_PAGINAS[k],d]);}catch(_){}});
+  for(const [a,d] of L){const m=d.querySelector('meta[name="gllr-version"]');if(!m)continue;
+    try{const r=await fetch(a+'?_v='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-1500'}});if(!r.ok)continue;
+      const x=/name="gllr-version" content="([^"]+)"/.exec(await r.text());
+      if(x&&x[1]!==m.content){_verNueva=true;
+        const b=document.createElement('div');b.id='updWeb';
+        b.innerHTML='<span>🔄 Hay una versión nueva de la web</span><button onclick="location.reload()">Actualizar</button><button class="x" onclick="this.parentNode.remove()" title="Más tarde">✕</button>';
+        document.body.appendChild(b);return;}}catch(_){}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVersionWeb();});
+window.addEventListener('online',chkVersionWeb);
+setInterval(chkVersionWeb,15*60*1000);
 setInterval(()=>{ if(navigator.onLine)OFF.sincronizar(sb).then(r=>{if(r.ok)offPintarEstado();}); },30000);
 
 init();
 </script>
-<style>.ver-pag{position:fixed;right:8px;bottom:4px;font:600 10px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#8a939c;
+<style>#updWeb{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:10px;background:#FFC20E;color:#1a1a1a;font:700 14px/1.2 -apple-system,"Segoe UI",Roboto,sans-serif;padding:8px 10px 8px 16px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#updWeb button{background:#1a1a1a;color:#FFC20E;border:0;border-radius:7px;padding:6px 14px;font-weight:800;cursor:pointer}#updWeb button.x{background:none;color:#1a1a1a;padding:4px 6px}
+.ver-pag{position:fixed;right:8px;bottom:4px;font:600 10px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#8a939c;
   background:rgba(255,255,255,.88);border:1px solid #e3e6e9;padding:1px 7px;border-radius:6px;z-index:9000;pointer-events:none;letter-spacing:.3px}
   @media print{.ver-pag{display:none!important}}</style>
 <script>/* versión de esta pestaña (formato V.ddmmaa-#), siempre en la esquina inferior derecha */
