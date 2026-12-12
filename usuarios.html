@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.071226-3" data-pagina="Usuarios">
+<meta name="gllr-version" content="V.121226-1" data-pagina="Usuarios">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Usuarios &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -134,7 +134,7 @@ let yo=null, USR=[], PRO={}, COL=[], OBRAS=[], REP={}, R=[], selKey=null, errSql
 const UDE='UDE', UDE_NOM='UNIDAD DE EQUIPOS', SIN_OBRA='—';
 /* clave temporal: toda clave que pone el administrador (alta o "Nueva clave") obliga al usuario a crear
    la suya al ingresar (columna profiles.debe_cambiar_clave; ver clave_temporal.sql) */
-let HAY_CLAVE_TMP=true;
+let HAY_CLAVE_TMP=true,HAY_VALIDA=false;
 async function marcarClaveTemporal(uid){try{const {error}=await sb.from('profiles').update({debe_cambiar_clave:true}).eq('id',uid);if(!error)PRO[uid]={...(PRO[uid]||{}),debe_cambiar_clave:true};}catch(_){}}
 const avisoTmp='\n\nEs una clave TEMPORAL: al ingresar por primera vez deberá crear su propia clave.';
 const obrasPrin=()=>[UDE,...OBRAS];
@@ -154,6 +154,7 @@ async function cargar(){
   COL=c.data||[];OBRAS=[...new Set((m.data||[]).map(x=>x.cod_proyec).filter(Boolean))].sort();
   REP={};(g.data||[]).forEach(r=>(r.tecnicos||[]).forEach(t=>REP[t]=(REP[t]||0)+1));
   try{const {data:ex,error:ee}=await sb.from('profiles').select('id,superadmin,demo,demo_hasta');if(!ee)(ex||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),...x};});}catch(_){}
+  try{const {data:vl,error:ev}=await sb.from('profiles').select('id,valida,firma');HAY_VALIDA=!ev;if(!ev)(vl||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),valida:x.valida,firma_ok:!!x.firma};});}catch(_){HAY_VALIDA=false;}
   try{const {data:cl,error:ec}=await sb.from('profiles').select('id,debe_cambiar_clave');HAY_CLAVE_TMP=!ec;if(!ec)(cl||[]).forEach(x=>{PRO[x.id]={...(PRO[x.id]||{}),...x};});}catch(_){HAY_CLAVE_TMP=false;}
   armar();pintar();if(selKey)abrir(selKey,true);}
 const SUPER=()=>!!(yo&&PRO[yo.id]&&PRO[yo.id].superadmin);
@@ -282,10 +283,13 @@ function abrir(key,quieto){selKey=key;const r=R.find(x=>x.key===key);if(!r){cerr
      <div class="tg"><span class="${px.demo?'on':''}" id="dmTg">${px.demo?'Es cuenta DEMO':'Convertir en cuenta DEMO'}</span></div>
      ${px.demo?`<div class="fr" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Vence el<input type="date" id="dmHasta" value="${esc(px.demo_hasta||'')}"></label></div>`:''}
      <div class="msg" style="margin-top:6px">Ve los datos reales de las pestañas y obras marcadas abajo, pero <b>nada de lo que haga se guarda</b> (la base se lo impide). Al vencer, ya no puede ingresar.</div></div>`:'';
-  $('dB').innerHTML=colSec+ingSec+demoSec+permSec;
+  const valSec=r.u&&HAY_VALIDA?`<div class="sec"><h4>Valida reportes como</h4><div class="tg">${[['','No valida'],['SUPERVISOR','Supervisor de equipos'],['JEFE','Jefe de equipos']].map(([k,l])=>`<span class="${(px.valida||'')===k?'on':''}" data-val="${k}">${l}</span>`).join('')}</div>
+     <div class="msg" style="margin-top:6px">${px.valida?`En la app REPORTE le aparece <b>Por validar</b> con los reportes de las obras que ve (abajo). ${px.valida==='JEFE'?'Aprueba los reportes validados por el supervisor (o directamente).':'Da el V°B° o devuelve el reporte con una observación.'} Nadie valida sus propios reportes. Firma: ${px.firma_ok?'✓ dibujada':'<b style="color:#B45309">aún no la dibuja</b> (se le pide al validar por primera vez)'}.${pg.includes('campo')||esAdm(r)?'':' <b style="color:#B45309">Necesita la App REPORTE.</b>'}`:'El supervisor da el V°B° a los reportes de la app y el jefe de equipos los aprueba (opcional).'}</div></div>`:'';
+  $('dB').innerHTML=colSec+ingSec+demoSec+valSec+permSec;
   if($('dmTg'))$('dmTg').onclick=()=>{const on=!px.demo;if(on&&esAdm(r))return alert('Un administrador no puede ser cuenta DEMO. Cámbiale primero el perfil.');
     const h=new Date(Date.now()+30*864e5).toISOString().slice(0,10);guardarPerfil(r,on?{demo:true,demo_hasta:px.demo_hasta||h}:{demo:false,demo_hasta:null});};
   if($('dmHasta'))$('dmHasta').onchange=e=>guardarPerfil(r,{demo_hasta:e.target.value||null});
+  $('dB').querySelectorAll('[data-val]').forEach(x=>x.onclick=()=>guardarPerfil(r,{valida:x.dataset.val||null}));
   $('dF').innerHTML=(e==='pend'?`<button class="btn pri" data-a="ok">✓ Aprobar</button><button class="btn r" data-a="del">Rechazar</button>`:'')+`<span class="okm" id="okm"></span><span class="sp"></span>${!r.u&&r.c?'<button class="btn r" id="delC">Eliminar colaborador</button>':''}<button class="btn" id="cerrar2">Cerrar</button>`;
   conectar(r);if(!quieto){$('dB').scrollTop=0;$('dr').classList.add('on');$('veil').classList.add('on');}pintar();}
 function ok(t){const m=$('okm');if(m){m.textContent=t||'✓ Guardado';clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',1800);}}
