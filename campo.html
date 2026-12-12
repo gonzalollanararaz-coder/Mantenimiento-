@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-7" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-8" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1511,9 +1511,9 @@ function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo=
   if(mec){
     P.push(r.descripcion?`${cuando}, se atendió al ${quien} por la siguiente falla: ${lw(r.descripcion)}.`:`${cuando}, se realizó una intervención correctiva en el ${quien}${sis[0]?', en '+enSis(sis[0]):''}.`);
     if(r.descripcion&&sis[0])P.push(`La revisión ubicó la falla en ${enSis(sis[0])}${sis[1]?', sub-sistema '+sis[1]:''}.`);
-    if(d.modo_falla&&d.causa_raiz)P.push(`La falla se manifestó como ${lw(d.modo_falla)}, debido probablemente a ${lw(d.causa_raiz)}.`);
+    if(d.modo_falla&&d.causa_raiz)P.push(`La falla se manifestó como ${lw(d.modo_falla)}, debido a ${lw(d.causa_raiz)}.`);
     else if(d.modo_falla)P.push(`La falla se manifestó como ${lw(d.modo_falla)}.`);
-    else if(d.causa_raiz)P.push(`La falla se debió probablemente a ${lw(d.causa_raiz)}.`);
+    else if(d.causa_raiz)P.push(`La falla se debió a ${lw(d.causa_raiz)}.`);
     if(r.trabajo){const t=lw(r.trabajo);P.push(/^se\s/i.test(t)?`Como acción correctiva, ${t}.`:`Como acción correctiva se realizó lo siguiente: ${t}.`);}
   }else{
     const serv={LUBRICACION:'la lubricación',LLANTAS:'el servicio de neumáticos',GETS:'el servicio de herramientas de corte (GETs)',MNTTO_PREV:'el mantenimiento preventivo',PENDIENTE:'la inspección'}[r.modulo]||'el servicio';
