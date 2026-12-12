@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-3" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-4" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1076,7 +1076,7 @@ const P={
    <div class="lblc">Registrar</div>
    ${gridReg()}
    <div class="lblc">Consultar</div>
-   ${S.perfil&&S.perfil.valida?`<div class="lin" onclick="ir('val')"><span class="li-ic" style="color:#4ade80;font-size:22px;font-weight:900">✔</span><div><b>Por validar</b><small>${S.perfil.valida==='JEFE'?'Jefe de equipos · aprobar reportes':'Supervisor · V°B° de reportes'}</small></div><span class="badge" id="valBadge" ${S.nVal?'':'style="display:none"'}>${S.nVal||0}</span><span class="chev">${svg('chev')}</span></div>`:''}
+   ${miVal()?`<div class="lin" onclick="ir('val')"><span class="li-ic" style="color:#4ade80;font-size:22px;font-weight:900">✔</span><div><b>Por validar</b><small>${miVal()==='JEFE'?'Jefe de equipos · aprobar reportes':'Supervisor · V°B° de reportes'}</small></div><span class="badge" id="valBadge" ${S.nVal?'':'style="display:none"'}>${S.nVal||0}</span><span class="chev">${svg('chev')}</span></div>`:''}
    <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>Horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
    ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
    <div class="lin" onclick="ir('pend')"><span class="li-ic im"><img src="${ICO.PENDS}" alt=""></span><div><b>Pendientes</b></div><span class="badge" id="pendBadge" ${np?'':'style="display:none"'}>${np}</span><span class="chev">${svg('chev')}</span></div>
@@ -1092,7 +1092,7 @@ const P={
   return `<div class="li" style="cursor:default"><div class="av a1" style="width:56px;height:56px">${svg('yo')}</div><div class="tx"><b>${esc(S.col.codigo)}</b><small>${esc(S.col.nombres)} ${esc(S.col.ap_paterno)} ${esc(S.col.ap_materno||'')}</small><small>${esc(S.obra||'sin obra')} · ${esc(S.col.especialidad||'')}</small></div></div>
    <div class="gh">Opciones</div>
    ${li('a3','edit','Mis datos','nombres, obra, puesto','',`ir('perfil')`)}
-   ${S.perfil&&S.perfil.valida?li('a3','edit','Mi firma de validación',S.perfil.firma?'guardada · toca para cambiarla':'falta dibujarla (se usa al validar)','',`miFirma()`):''}
+   ${miVal()?li('a3','edit','Mi firma de validación',S.perfil.firma?'guardada · toca para cambiarla':'falta dibujarla (se usa al validar)','',`miFirma()`):''}
    ${li('a2','ENV','Envíos',nq?nq+' por enviar':'todo enviado',nq?`<span class="badge" style="background:#E0B000;color:#3B2E00">${nq}</span>`:'',`ir('envios')`)}
    ${li('a5','ref','Actualizar listas',`${S.EQ.length} equipos · ${S.COL.length} colaboradores`,'',`actualizar()`)}
    ${li('a4','out','Cerrar sesión','','',`salir()`)}
@@ -1185,12 +1185,12 @@ const P={
      <div style="text-align:right"><span class="pill ${x.enviado?'p-ok':x.error?'p-b':'p-w'}">${x.enviado?'✓ Enviado':x.error?'Error':'⏳ En cola'}</span>${ve?`<br><span class="pill ${VALC[ve]||'p-w'}" style="display:inline-block;margin-top:4px">${VALN[ve]||ve}</span>`:''}<br><span class="add" onclick="whatsappId('${x.id}')">${icm('WA',22)}</span> <span class="add" onclick="pdfId('${x.id}')" title="Informe PDF">${icm('PDF',22)}</span>${cerrado(x.id)?'':` <span class="add" onclick="editarReg('${x.id}')">${icm('EDIT',22)}</span>`}</div></div>`;}).join(''):'<div class="dim">Sin registros en este celular.</div>'}</div>
    <button class="btn b-n" onclick="sincronizar(true)" ${S.online?'':'disabled'}>Enviar ahora</button>
    <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp o como informe PDF.</div>`;},
- val:()=>{const jefe=S.perfil&&S.perfil.valida==='JEFE',tab=S.vtab||'POR_VALIDAR';
+ val:()=>{const jefe=miVal()==='JEFE',tab=S.vtab||'POR_VALIDAR';
   return `${jefe?`<div class="inofil">${[['POR_VALIDAR','Por validar'],['VALIDADO','Validados · por aprobar']].map(([v,t])=>`<span class="${v===tab?'on':''}" onclick="S.vtab='${v}';S.vsel=new Set();pintar()">${t}</span>`).join('')}</div>`:''}
    <div class="dim" style="margin:-2px 0 8px;font-size:12.5px">${esc(S.obra||'Todas tus obras')} · los más antiguos primero · <span style="color:#f87171">en rojo: más de 24 h sin validar</span>. Toca un reporte para revisarlo o márcalos para validar varios a la vez.</div>
    <div class="c"><div id="vRes" class="dim">${S.online?'Cargando…':'Sin señal: necesitas conexión para validar.'}</div></div>
    <div id="vBar"></div>`;},
- vdet:()=>{const r=S.vdet;if(!r)return '<div class="c dim">Sin datos.</div>';const cr=crDe(r),jefe=S.perfil&&S.perfil.valida==='JEFE',nf=(r.fotos||[]).length;
+ vdet:()=>{const r=S.vdet;if(!r)return '<div class="c dim">Sin datos.</div>';const cr=crDe(r),jefe=miVal()==='JEFE',nf=(r.fotos||[]).length;
   return `<div class="c"><div class="sec">${esc(r.cod_sap)} · ${esc(modN(r))} <span class="pill ${VALC[r.val_estado]||'p-w'}">${VALN[r.val_estado]||'—'}</span></div>
     <div class="resumen">${esc(textoWA(r,nf?(nf===1?'adjunta':nf+' adjuntas'):''))}</div><div class="fotos" id="vFot" style="margin-top:8px"></div></div>
    <div class="c"><div class="sec">Conclusión</div><div class="resumen">${esc(cr.c)}</div><div class="sec" style="margin-top:8px">Recomendación</div><div class="resumen">${esc(cr.r)}</div></div>
@@ -1675,6 +1675,8 @@ function pdfId(id){const it=S.COLA.find(x=>x.id===id);if(it)informePDF(it.reg);}
 /* ═══════════════════════ VALIDACIÓN (supervisor → jefe de equipos) ═══════════════════════
    El técnico guarda y firma (POR_VALIDAR) · el supervisor da su V°B° (VALIDADO) o lo devuelve con un motivo (OBSERVADO) ·
    el jefe aprueba (APROBADO, opcional). La base solo deja validar con pdm_guardar_validacion (validacion.sql). */
+/* quién valida: profiles.valida; el administrador valida como supervisor aunque no lo tenga marcado */
+const miVal=()=>S.perfil?(S.perfil.valida||(S.perfil.rol==='admin'?'SUPERVISOR':null)):null;
 const VALN={POR_VALIDAR:'Por validar',OBSERVADO:'Observado',VALIDADO:'✓ Validado',APROBADO:'✓ Aprobado'},VALC={POR_VALIDAR:'p-w',OBSERVADO:'p-b',VALIDADO:'p-ok',APROBADO:'p-ok'};
 const tcN=s=>String(s||'').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
 const valDe=id=>(S.VAL&&S.VAL[id])||((S.COLA.find(x=>x.id===id)||{}).reg)||{};
@@ -1694,8 +1696,8 @@ async function cargarVal(){if(!S.VAL){S.VAL=(await DB.get('val').catch(()=>null)
   if(error)return;const N={};(data||[]).forEach(x=>N[x.id]=x);const cambio=JSON.stringify(N)!==JSON.stringify(S.VAL);S.VAL=N;DB.set('val',N);
   if(!cambio)return;if(S.pant==='home'){const b=$('valAviso');if(b)b.innerHTML=avisoObs();}else if(S.pant==='envios')pintar();}
 /* reportes por validar (validadores): contador de Inicio y lista */
-async function cargarValPend(lista){if(!S.perfil||!S.perfil.valida||!S.online)return;
-  const jefe=S.perfil.valida==='JEFE';
+async function cargarValPend(lista){if(!miVal()||!S.online)return;
+  const jefe=miVal()==='JEFE';
   let q=sb.from('pdm_registros').select('*').eq('anulado',false).in('val_estado',jefe?['POR_VALIDAR','VALIDADO']:['POR_VALIDAR']).order('created_at',{ascending:true}).limit(300);
   if(S.obra)q=q.eq('obra',S.obra);
   const {data,error}=await q;
@@ -1705,7 +1707,7 @@ async function cargarValPend(lista){if(!S.perfil||!S.perfil.valida||!S.online)re
   const b=$('valBadge');if(b){b.textContent=S.nVal;b.style.display=S.nVal?'':'none';}
   if(!lista)return;S.VQ=L;pintarVQ();}
 const edad=h=>h<1?Math.max(1,Math.round(h*60))+' min':h<48?Math.floor(h)+' h':Math.floor(h/24)+' días';
-function pintarVQ(){const box=$('vRes');if(!box)return;const jefe=S.perfil.valida==='JEFE',tab=S.vtab||'POR_VALIDAR',L=(S.VQ||[]).filter(x=>x.val_estado===tab);
+function pintarVQ(){const box=$('vRes');if(!box)return;const jefe=miVal()==='JEFE',tab=S.vtab||'POR_VALIDAR',L=(S.VQ||[]).filter(x=>x.val_estado===tab);
   S.vsel=S.vsel||new Set();[...S.vsel].forEach(id=>{if(!L.some(x=>x.id===id))S.vsel.delete(id);});
   box.className='';
   box.innerHTML=L.length?`<label class="row" style="justify-content:flex-start;gap:10px;font-size:14px;cursor:pointer"><input type="checkbox" style="width:22px;height:22px" ${S.vsel.size===L.length?'checked':''} onchange="vTodos(this.checked)"> Marcar todos <span class="dim" style="margin-left:auto">${L.length} reporte${L.length>1?'s':''}</span></label>`+
@@ -1715,7 +1717,7 @@ function pintarVQ(){const box=$('vRes');if(!box)return;const jefe=S.perfil.valid
      <span style="font-size:12.5px;color:${tarde?'#f87171':'#9aa4ae'}">${tarde?'⚠ ':''}hace ${edad(h)}${x.val_sup&&x.val_sup.estado==='VALIDADO'?' · V°B° '+esc(x.val_sup.codigo||x.val_sup.nombre||''):''}${x.val_obs?' · corregido tras observación':''}</span></div><span class="chev" style="cursor:pointer" onclick="abrirVal('${x.id}')">›</span></div>`;}).join('')
    :`<span class="dim">${tab==='VALIDADO'?'No hay reportes validados por aprobar.':'No hay reportes por validar.'} ✓</span>`;
   pintarVBar();}
-function pintarVBar(){const b=$('vBar');if(!b)return;const n=(S.vsel||new Set()).size,jefe=S.perfil.valida==='JEFE';
+function pintarVBar(){const b=$('vBar');if(!b)return;const n=(S.vsel||new Set()).size,jefe=miVal()==='JEFE';
   b.innerHTML=(S.VQ||[]).length?`<div class="r2"><button class="btn b-r" ${n?'':'disabled'} onclick="accionVal('OBSERVAR')">✗ Observar${n?' ('+n+')':''}</button><button class="btn b-v" ${n?'':'disabled'} onclick="accionVal('${jefe?'APROBAR':'VALIDAR'}')">✓ ${jefe?'Aprobar':'Validar'}${n?' ('+n+')':''}</button></div>`:'';}
 function vSel(id,on){S.vsel=S.vsel||new Set();on?S.vsel.add(id):S.vsel.delete(id);pintarVBar();}
 function vTodos(on){const tab=S.vtab||'POR_VALIDAR';S.vsel=new Set(on?(S.VQ||[]).filter(x=>x.val_estado===tab).map(x=>x.id):[]);pintarVQ();}
@@ -1732,13 +1734,14 @@ function pedirMotivo(n){return new Promise(fin=>{const d=document.createElement(
   $('vmSi').onclick=()=>{const t=$('vMot').value.trim();if(t.length<5)return toast('Escribe el motivo de la observación');d.remove();fin(t.toUpperCase());};});}
 /* firma del validador: se dibuja una vez y queda en su perfil */
 async function miFirma(){const bak=S.F.firma;S.F.firma=[];
-  const ok=await pedirFirma(S.perfil.valida==='JEFE'?'Firma del jefe de equipos':'Firma del supervisor'),t=ok?firmaTxt():'';S.F.firma=bak;
+  const ok=await pedirFirma(miVal()==='JEFE'?'Firma del jefe de equipos':'Firma del supervisor'),t=ok?firmaTxt():'';S.F.firma=bak;
   if(!ok)return false;if(!t){toast('No dibujaste la firma');return false;}
   if(!S.online){toast('Necesitas señal para guardar tu firma');return false;}
   const {error}=await sb.rpc('pdm_guardar_firma',{p_firma:t});if(error){toast('No se pudo guardar la firma: '+error.message,6000);return false;}
   S.perfil.firma=t;DB.set('perfil',S.perfil);toast('✓ Firma de validación guardada');if(S.pant==='mas')pintar();return true;}
 async function accionVal(acc,ids){ids=ids||[...(S.vsel||[])];if(!ids.length)return toast('Marca al menos un reporte');
   if(!S.online)return toast('Necesitas señal para validar');
+  if(window.GLLR_DEMO&&GLLR_DEMO.activo()&&!confirm('Estás en MODO PRUEBA: la validación no se guardará.\n\nSal del modo prueba para validar de verdad. ¿Probar igual?'))return;
   let com=null;const n=ids.length,vb=acc==='APROBAR'?'Aprobar':'Validar';
   if(acc==='OBSERVAR'){com=await pedirMotivo(n);if(!com)return;}
   else{if(!S.perfil.firma){toast('Primero dibuja tu firma de validación (una sola vez)',4000);if(!(await miFirma()))return;}

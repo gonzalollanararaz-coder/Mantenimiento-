@@ -8,7 +8,7 @@
 --   OBSERVADO     = el supervisor o el jefe lo devolvió con un comentario (val_obs)
 --   VALIDADO      = V°B° del supervisor (el reporte queda cerrado)
 --   APROBADO      = aprobación del jefe de equipos (opcional)
--- Quién valida: profiles.valida = 'SUPERVISOR' o 'JEFE' (se marca en Usuarios).
+-- Quién valida: profiles.valida = 'SUPERVISOR' o 'JEFE' (se marca en Usuarios); un administrador valida como SUPERVISOR.
 -- La firma del validador se guarda una vez en profiles.firma.
 -- ════════════════════════════════════════════════════════════════════════════
 
@@ -74,15 +74,17 @@ create or replace function public.pdm_guardar_validacion(p_ids uuid[], p_accion 
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   pr record; col record; r record; v_nivel text; v_obj jsonb; v_ok int := 0; v_err jsonb := '[]'::jsonb;
-  v_nombre text; v_codigo text; v_fh text; v_acc text := upper(coalesce(p_accion, ''));
+  v_nombre text; v_codigo text; v_fh text; v_val text; v_acc text := upper(coalesce(p_accion, ''));
 begin
   select p.rol, p.valida, p.proyectos, p.firma, p.nombre, coalesce(p.demo, false) as demo into pr
     from public.profiles p where p.id = auth.uid();
-  if pr is null or pr.valida is null then raise exception 'NO_VALIDADOR: tu usuario no está habilitado para validar reportes'; end if;
+  -- el administrador valida como supervisor aunque no tenga marcado 'Valida reportes como'
+  v_val := coalesce(pr.valida, case when pr.rol = 'admin' then 'SUPERVISOR' end);
+  if pr is null or v_val is null then raise exception 'NO_VALIDADOR: tu usuario no está habilitado para validar reportes'; end if;
   if pr.demo then raise exception 'DEMO: las cuentas de prueba no validan reportes'; end if;
   if v_acc not in ('VALIDAR','APROBAR','OBSERVAR') then raise exception 'ACCION_INVALIDA'; end if;
   if v_acc = 'OBSERVAR' and coalesce(trim(p_comentario), '') = '' then raise exception 'FALTA_MOTIVO: escribe el motivo de la observación'; end if;
-  if v_acc = 'APROBAR' and pr.valida <> 'JEFE' then raise exception 'SOLO_JEFE: solo el jefe de equipos aprueba'; end if;
+  if v_acc = 'APROBAR' and v_val <> 'JEFE' then raise exception 'SOLO_JEFE: solo el jefe de equipos aprueba'; end if;
 
   select c.codigo, trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)) as nom into col
     from public.pdm_colaboradores c where c.user_id = auth.uid() limit 1;
@@ -105,7 +107,7 @@ begin
         v_nivel := 'SUPERVISOR';
       else -- OBSERVAR
         if r.val_estado = 'POR_VALIDAR' then v_nivel := 'SUPERVISOR';
-        elsif r.val_estado = 'VALIDADO' and pr.valida = 'JEFE' then v_nivel := 'JEFE';
+        elsif r.val_estado = 'VALIDADO' and v_val = 'JEFE' then v_nivel := 'JEFE';
         else raise exception 'no se puede observar en este estado'; end if;
       end if;
       v_obj := jsonb_build_object('estado', case v_acc when 'VALIDAR' then 'VALIDADO' when 'APROBAR' then 'APROBADO' else 'OBSERVADO' end,
