@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-3" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -623,6 +623,13 @@ let _saliendo=false,_D=0;
 function hPush(){try{history.pushState({r:1},'');_D++;}catch(_){}}
 try{history.replaceState({r:0},'');}catch(_){} hPush();
 window.addEventListener('popstate',()=>{_D=Math.max(0,_D-1);if(_saliendo)return;
+  // «Atrás» del celular: primero cierra lo que esté abierto encima (lista, calendario, cámara, firma, diálogo, lista de equipos o técnicos)
+  if($('lsWrap')){$('lsWrap').remove();hPush();return;}
+  if($('camWrap')){cerrarCamara();hPush();return;}
+  if($('pantFirma')){const v=$('pfVol');if(v)v.click();hPush();return;}
+  const dl=document.querySelector('.dlg:not(#dlgSalir)');if(dl){const no=dl.querySelector('#vmNo');no?no.click():dl.remove();hPush();return;}
+  if(S.eqAb&&!(S.eqAb==='cq'&&!S.cq)&&$('eqCb')){abrirEq(S.eqAb,false);hPush();return;}
+  if($('tecCb')&&$('tecCb').classList.contains('ab')){tglTecLst(false);hPush();return;}
   if(document.getElementById('dlgSalir')){cerrarSalir();hPush();return;}
   if(S.pila.length){atras();return;}
   hPush(); pedirSalir();});
@@ -989,11 +996,13 @@ function abrirFecha(inp){if(inp.disabled)return;const iso=d=>`${d.getFullYear()}
     if(t.dataset.d){inp.value=t.dataset.d;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));w.remove();return;}
     if(t===w)w.remove();};
   dib();document.body.appendChild(w);}
+/* selects y fechas no reciben toques (pointer-events:none): el toque llega a su contenedor. Se abre la hoja propia solo si el
+   elemento tocado contiene la casilla, es decir, si no hay otra cosa encima (p. ej. la lista de equipos abierta) */
 document.addEventListener('click',ev=>{if(document.getElementById('lsWrap')||document.getElementById('camWrap'))return;
-  const x=ev.clientX,y=ev.clientY;
-  for(const inp of document.querySelectorAll('input[type=date]')){const r=inp.getBoundingClientRect();
-    if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ev.preventDefault();ev.stopPropagation();abrirFecha(inp);return;}}for(const sel of document.querySelectorAll('select')){const r=sel.getBoundingClientRect();
-    if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ev.preventDefault();ev.stopPropagation();abrirLista(sel);return;}}},true);
+  const x=ev.clientX,y=ev.clientY,t0=ev.target,den=(el,r)=>r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  const t={contains:el=>!!t0&&!!t0.contains&&(t0.contains(el)||!!(t0.parentElement&&t0.parentElement.contains(el)))};
+  for(const inp of document.querySelectorAll('input[type=date]'))if(den(inp,inp.getBoundingClientRect())&&t&&t.contains&&t.contains(inp)){ev.preventDefault();ev.stopPropagation();abrirFecha(inp);return;}
+  for(const sel of document.querySelectorAll('select'))if(den(sel,sel.getBoundingClientRect())&&t&&t.contains&&t.contains(sel)){ev.preventDefault();ev.stopPropagation();abrirLista(sel);return;}},true);
 $('inFoto').onchange=async()=>{const fs=[...$('inFoto').files];$('inFoto').value='';await agregarFotos(fs);};
 $('inFotoG').onchange=async()=>{const fs=[...$('inFotoG').files];$('inFotoG').value='';await agregarFotos(fs);};
 function comprimir(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height));
