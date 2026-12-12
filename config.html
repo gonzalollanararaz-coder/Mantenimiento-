@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-4" data-pagina="Configuración">
+<meta name="gllr-version" content="V.121226-1" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -94,6 +94,8 @@ const C_ESP={k:'especialidad',l:'Especialidad',t:'sel',o:ESPS}, C_UND={k:'unidad
 const pdm=(tipo,l,u,cols,d)=>({id:'pdm_'+tipo,l,u,tb:'pdm_maestros',key:'id',filtro:{tipo},cols:cols||[C_VAL,C_ORD,C_ACT],d:d||'Lista de la app REPORTE. Desactivar oculta el valor en la app y lo conserva en los registros antiguos.'});
 const G=[
  {g:'Generales',it:[
+  {id:'logo',l:'Logo de la empresa',u:['pdm','app'],tb:'gllr_ajustes',custom:'logo',cols:[{k:'clave',l:'Clave'}],
+   d:'Logo que sale en el encabezado del Informe PDF del reporte (app y web) y que usarán los demás formatos. Sube un PNG o JPG: se recortan solos los bordes vacíos y se guarda reducido (máx. 600 px), conservando la transparencia.'},
   pdm('ESPECIALIDAD','Puestos de trabajo',['pdm','app'],[C_VAL,C_ORD,C_ACT,C_SEG],'Lista «Puesto de trabajo» del registro de la app REPORTE (y especialidades del parte diario). Desactivar oculta el valor y lo conserva en los registros antiguos. «En seguimiento»: marca los puestos cuyos colaboradores aparecen en Seguimiento de reportes (web y app).'),
   pdm('UNIDAD','Unidades de medida',['pdm','app']),
   pdm('FRENTE','Frentes de trabajo',['pdm','app']),
@@ -148,7 +150,7 @@ async function cargarDatos(){const tbs=[...new Set(L_ALL.map(x=>x.tb))];
 function q(){return nrm($('q').value);}
 const coincide=(x,t)=>!t||nrm(x.l+' '+x.d).includes(t)||filasDe(x).some(r=>nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t));
 function pintarSide(){const t=q();
-  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>!x.oculto&&coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel||(x.id==='falla'&&sel==='fallat')?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
+  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>!x.oculto&&coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel||(x.id==='falla'&&sel==='fallat')?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.custom==='logo'?(logoFila()&&logoFila().valor?'✓':'—'):x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
   $('side').querySelectorAll('.it').forEach(e=>{e.onclick=()=>abrirLista(e.dataset.id);e.onkeydown=ev=>{if(ev.key==='Enter')e.click();};});}
 /* ═════ editor ═════ */
 function ctl(c,v,attr){
@@ -159,6 +161,7 @@ function ctl(c,v,attr){
   return `<input class="${c.up?'up':''}" ${attr} value="${esc(v??'')}">`;}
 function leer(c,el){if(c.t==='bool')return el.checked;const v=el.value.trim();if(v==='')return null;if(c.t==='num')return Number(v);return c.up?v.toUpperCase():v;}
 function pintarEd(){const x=L_ALL.find(i=>i.id===sel);if(!x){$('ed').innerHTML='<div class="vacio">Elige una lista a la izquierda.</div>';return;}
+  if(x.custom==='logo')return logoPintar(x);
   if(x.custom)return falPintar(x);
   const t=q(), R=filasDe(x).filter(r=>!t||nrm(x.l).includes(t)||nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t)), ro=!x.key;
   const head=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div><span class="sp"></span>${x.accion?`<button class="btn u" id="acc">${x.accion.t}</button>`:''}<button class="btn" id="xOne">⬇ Excel</button>${ro||x.single?'':'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls,.csv" class="hide"></label>'}</div>
@@ -194,6 +197,40 @@ function conectar(x){
     const {data,error}=await sb.from(x.tb).insert(o).select().single();if(error)return alert(/duplicate|unique/i.test(error.message)?'Ese valor ya existe.':/check/i.test(error.message)?'Revisa los valores: '+error.message:'No se pudo agregar: '+error.message);
     (D[x.tb]=D[x.tb]||[]).push(data);pintarEd();pintarSide();};}
 function abrirLista(id){if(!L_ALL.find(i=>i.id===id))return;sel=id;vista('ed');pintarSide();pintarEd();try{history.replaceState(null,'','#'+id);}catch(_){}}
+/* ═════ Logo de la empresa (gllr_ajustes, clave LOGO) ═════ */
+const logoFila=()=>(D.gllr_ajustes||[]).find(o=>o.clave==='LOGO')||null;
+function logoPintar(x){const r=logoFila(),v=r&&r.valor;
+  $('ed').innerHTML=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div></div>
+   <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12px;color:#6b747d">Lo usan: <div class="uses">${x.u.map(k=>`<span${k==='app'?' class="k"':''}>${P[k]}</span>`).join('')}</div></div>
+   ${E[x.tb]?`<div class="err">No se pudo leer la tabla <b>${x.tb}</b>: ${esc(E[x.tb])}<br>Ejecuta <b>ajustes.sql</b> en Supabase → SQL Editor.</div>`:''}
+   <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start">
+    <div><div style="font-size:10.5px;font-weight:800;color:#6b747d;text-transform:uppercase;margin-bottom:4px">Así se ve en el encabezado del informe</div>
+     <div style="width:304px;height:144px;border:1px solid #969fac;display:flex;align-items:center;justify-content:center;background:#fff">
+      ${v?`<img src="${v}" alt="Logo" style="max-width:288px;max-height:128px">`:'<span style="color:#6b7580;font-size:12px;text-align:center">ESPACIO PARA<br>LOGO</span>'}</div>
+     <div class="meta">${v?`<span>Actualizado: ${esc(String(r.actualizado||'').slice(0,16).replace('T',' '))}${r.actualizado_por?' · '+esc(r.actualizado_por):''}</span><span>${Math.round(v.length*0.75/1024)} KB</span>`:'<span>Sin logo: el informe muestra «Espacio para logo».</span>'}</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:220px">
+     <label class="btn pri" style="cursor:pointer;height:34px">⬆ ${v?'Cambiar logo':'Subir logo'}<input type="file" id="lgF" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hide"></label>
+     ${v?'<button class="btn" id="lgX" style="height:34px;color:#B91C1C;border-color:#f3b0b0">✕ Quitar logo</button>':''}
+     <small style="color:#6b747d;max-width:34ch">Recomendado: logo horizontal con fondo transparente (PNG). El recuadro del informe mide 38 × 18 mm.</small></div></div>`;
+  $('lgF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    let u;try{u=await logoPreparar(f);}catch(er){return alert('No se pudo leer la imagen: '+(er.message||er));}
+    const fila={clave:'LOGO',valor:u,actualizado:new Date().toISOString(),actualizado_por:YO.nombre||null};
+    const {error}=await sb.from('gllr_ajustes').upsert(fila);if(error)return alert('No se pudo guardar el logo: '+error.message+(/relation|does not exist|schema cache/i.test(error.message)?'\n\nEjecuta ajustes.sql en Supabase → SQL Editor.':''));
+    D.gllr_ajustes=(D.gllr_ajustes||[]).filter(o=>o.clave!=='LOGO').concat([fila]);delete E.gllr_ajustes;logoPintar(x);pintarSide();};
+  if($('lgX'))$('lgX').onclick=async()=>{if(!confirm('¿Quitar el logo? Los informes volverán a mostrar «Espacio para logo».'))return;
+    const {error}=await sb.from('gllr_ajustes').delete().eq('clave','LOGO');if(error)return alert('No se pudo quitar: '+error.message);
+    D.gllr_ajustes=(D.gllr_ajustes||[]).filter(o=>o.clave!=='LOGO');logoPintar(x);pintarSide();};}
+/* imagen → PNG sin bordes vacíos (blancos o transparentes), máx. 600 px */
+function logoPreparar(f){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('formato no reconocido'));};
+  im.onload=()=>{URL.revokeObjectURL(u);let w=im.naturalWidth||im.width||600,h=im.naturalHeight||im.height||300;const k0=Math.min(1,1600/Math.max(w,h));w=Math.round(w*k0);h=Math.round(h*k0);
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data,vacio=i=>d[i+3]<16||(d[i]>245&&d[i+1]>245&&d[i+2]>245);
+    let x0=w,y0=h,x1=-1,y1=-1;for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){if(!vacio((yy*w+xx)*4)){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;}}
+    if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(1,600/Math.max(cw,ch));
+    const o=document.createElement('canvas');o.width=Math.max(1,Math.round(cw*k));o.height=Math.max(1,Math.round(ch*k));
+    o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);ok(o.toDataURL('image/png'));};
+  im.src=u;});}
 function abrirEnSos(){try{parent.irPestana('sos','eqAbrir');}catch(_){alert('Abre esta página desde la web principal.');}}
 /* ═════ Modos de falla: árbol Sistema → Subsistema → Modo → Causa (pdm_falla) y tipos de equipo (pdm_falla_tipo) ═════ */
 const NIV=['SISTEMA','SUBSISTEMA','MODO','CAUSA'], NIVL=['Sistemas','Subsistemas','Modos de falla','Causas raíz probables'];
@@ -319,7 +356,8 @@ async function falImportar(f){if(!window.XLSX)return alert('No se cargó la libr
     if(r.cat&&c.categoria!==r.cat){const {error}=await sb.from('pdm_falla').update({categoria:r.cat}).eq('id',c.id);if(error)err.push(error.message);else c.categoria=r.cat;}}
   await cargarDatos();pintarSide();pintarEd();alert(err.length?`Importado con ${err.length} error(es):\n${[...new Set(err)].slice(0,3).join('\n')}`:'✓ Modos de falla importados.');}
 /* ═════ Excel ═════ */
-function hoja(x){if(x.custom)return falHoja(x);const R=x.single?(D[x.tb]||[]).filter(o=>o.id===1):filasDe(x);
+function hoja(x){if(x.custom==='logo'){const r=logoFila();return [{CLAVE:'LOGO',CARGADO:r&&r.valor?'SI':'NO',ACTUALIZADO:r?String(r.actualizado||'').slice(0,16).replace('T',' '):'',POR:r?r.actualizado_por||'':''}];}
+  if(x.custom)return falHoja(x);const R=x.single?(D[x.tb]||[]).filter(o=>o.id===1):filasDe(x);
   return R.map(r=>{const o={};if(x.key&&!x.single)o.ID=r[x.key];x.cols.forEach(c=>o[c.l]=c.t==='bool'?(r[c.k]?'SI':'NO'):(r[c.k]??''));return o;});}
 function exportar(L){if(!window.XLSX)return alert('No se cargó la librería de Excel.');const wb=XLSX.utils.book_new();
   L.forEach(x=>{const f=hoja(x);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(f.length?f:[Object.fromEntries(x.cols.map(c=>[c.l,'']))]),x.l.replace(/[\\/?*[\]:]/g,' ').slice(0,31));});

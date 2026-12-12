@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-9" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-10" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -437,7 +437,7 @@ addEventListener('offline',()=>{S.online=false;pintarNet();});
 async function cargarCache(){
   const [eq,co,ma,df,pe,rc]=await Promise.all(['eq','col','mae','dsf','perfil','rec'].map(k=>DB.get(k).catch(()=>null)));
   S.EQ=eqActivos(eq||[]);S.COL=co||[];S.MAE=ma||[];S.REC=rc||[];if(df&&window.GLLR_DSF)GLLR_DSF.lista=df;if(pe)S.perfil=pe;
-  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.REPH=(await DB.get('reph').catch(()=>null))||{};S.PARS=(await DB.get('par').catch(()=>null))||[];
+  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.REPH=(await DB.get('reph').catch(()=>null))||{};S.LOGO=(await DB.get('logo').catch(()=>null))||null;S.PARS=(await DB.get('par').catch(()=>null))||[];
   S.COLA=await DB.cola().catch(()=>[]);
 }
 /* solo equipos MOVILIZADOS o EN TRÁNSITO (por movilizar); los desmovilizados y por desmovilizar no aparecen en ninguna lista */
@@ -464,10 +464,14 @@ async function refrescarDatos(){
     try{const {data,error}=await sb.from('pdm_registros').select('insumos,sub:detalle->>subsistema').eq('modulo','MECANICO').eq('anulado',false).not('insumos','is',null).order('fecha',{ascending:false}).limit(1000);
       if(!error){const H={'':{}};(data||[]).forEach(r=>(Array.isArray(r.insumos)?r.insumos:[]).forEach(x=>{const n=up(x&&x.n||'');if(!n||n==='NINGUNO')return;
         H[''][n]=(H[''][n]||0)+1;if(r.sub){const k=up(r.sub);(H[k]=H[k]||{})[n]=(H[k][n]||0)+1;}}));S.REPH=H;DB.set('reph',H);}}catch(_){}
+    await cargarLogo();
     if(window.GLLR_DSF){await GLLR_DSF.cargar(sb);DB.set('dsf',GLLR_DSF.lista);}
     if(co.error&&/relation|does not exist|schema cache/i.test(co.error.message))toast('Falta crear las tablas: ejecuta pdm_tablas.sql en Supabase',6000);
   }catch(e){console.warn(e);}
 }
+/* logo de la empresa (Configuración → Logo de la empresa, tabla gllr_ajustes): encabezado del informe PDF */
+async function cargarLogo(){try{const {data,error}=await sb.from('gllr_ajustes').select('valor').eq('clave','LOGO').maybeSingle();
+  if(!error){S.LOGO=data&&data.valor||null;DB.set('logo',S.LOGO);}}catch(_){}}
 const obras=()=>[...new Set(S.EQ.map(e=>e.cod_proyec).filter(Boolean))].sort();
 /* obras activas (con equipos no desmovilizados) + nombre de la obra (Configuración → Obras) */
 const obrasAlta=(sel)=>{const m=new Map();(S.OBRAS||[]).forEach(o=>{if(typeof o==='string')o={c:o,n:''};if(o&&o.c)m.set(o.c,o);});
@@ -1576,7 +1580,10 @@ async function armarPDF(r){
   const fuente=(t,sz,c)=>{doc.setFont('helvetica',t);doc.setFontSize(sz);doc.setTextColor(...(c||TX));};
   const borde=()=>{doc.setDrawColor(...GR);doc.setLineWidth(0.3);};
   const titulo=r.modulo==='MECANICO'?'REPORTE MECÁNICO':'REPORTE · '+(TIT_WA[r.modulo]||'MANTENIMIENTO');
-  const encabezado=()=>{borde();doc.rect(M,10,38,18);fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});
+  const LG=S.LOGO&&/^data:image\/(png|jpe?g)/.test(S.LOGO)?await new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok(null);im.src=S.LOGO;}):null;
+  const encabezado=()=>{borde();doc.rect(M,10,38,18);
+    if(LG&&LG.w&&LG.h){const k=Math.min(35/LG.w,15/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M+(38-lw)/2,10+(18-lh)/2,lw,lh,'LOGO');}catch(_){}}
+    else{fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});}
     let fs=15;fuente('bold',fs,NV);const tt=T(`${titulo} N° ${id8}`);while(doc.getTextWidth(tt)>90&&fs>10){fs-=.5;doc.setFontSize(fs);}
     doc.text(tt,M+38+(CW-38-52)/2,18,{align:'center'});fuente('normal',8,[107,117,128]);doc.text('Parte diario de Equipos',M+38+(CW-38-52)/2,23,{align:'center'});
     const X=W-M-52;[['CÓDIGO','UDE-FO-PDM-001'],['REVISIÓN','01'],['N° REG.',`RM-${r.obra||''}-${id8}`],['PÁGINA','']].forEach((q,i)=>{const Y=10+i*4.5;borde();doc.rect(X,Y,17,4.5);doc.rect(X+17,Y,35,4.5);
@@ -1609,7 +1616,7 @@ async function armarPDF(r){
   y=Math.max(ya,yb);
   /* 2. Personal */
   sec('2. PERSONAL');
-  const va=d.validacion||{},vs=r.val_sup||va.supervisor||null,vj=r.val_jefe||va.jefe||null,antes=!r.val_estado&&!d.validacion&&!!r.created_at;
+  const va=d.validacion||{},vs=r.val_sup||va.supervisor||null,vj=r.val_jefe||va.jefe||null;
   y=kv(M,CW,34,[['SUPERVISOR',vs&&vs.nombre?tcN(vs.nombre)+(vs.codigo?' ('+vs.codigo+')':''):'']])+1.6;
   const tec=(r.tecnicos||[]).map(nomPers);
   if(tec.length)enCols(tec,3,[['#',7],['CÓDIGO',20],['NOMBRE'],['CARGO',27]],(t,i)=>[String(i+1),t[0],t[1],t[2]]);
@@ -1650,7 +1657,7 @@ async function armarPDF(r){
   const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',cr.r.split('\n').filter(Boolean).map(t=>'• '+t).join('\n')]]);
   /* 4. Firmas y validación al pie de cada hoja + número de página */
   const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?(x=>{const z=n=>String(n).padStart(2,'0');return isNaN(x)?'':`${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;})(new Date(fc)):'';
-  const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:antes?'NO APLICA':'PENDIENTE'},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
+  const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:''},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
   const V=[['TÉCNICO RESPONSABLE',{estado:fi?'FIRMADO':'SIN FIRMA',nombre:reg[1]||r.registrado_por||'',codigo:r.registrado_por||'',fh:fhR},fi],
     ['V°B° SUPERVISOR DE EQUIPOS',vv(vs),vf(vs)],['JEFE DE EQUIPOS',vv(vj),vf(vj)]];
   const n=doc.getNumberOfPages();
@@ -1658,7 +1665,8 @@ async function armarPDF(r){
     const cw=CW/3,Y=Y0+7.5;V.forEach(([rol,v,img],j)=>{const X=M+j*cw;doc.setFillColor(...FO);doc.rect(X,Y,cw,6,'F');borde();doc.rect(X,Y,cw,6);doc.rect(X,Y+6,cw,23);
       fuente('bold',7.2,NV);doc.text(T(rol),X+cw/2,Y+4.1,{align:'center'});
       if(img){const fw=36,fh=Math.min(12,fw*img.h/img.w);doc.addImage(img.url,'PNG',X+(cw-fw)/2,Y+7,fw,fh);}
-      const est=v.estado||'PENDIENTE',ok=/FIRMADO|VALIDADO/.test(est),col=ok?[21,128,61]:est==='OBSERVADO'?[185,28,28]:[194,65,12];
+      /* sin validación (pendiente o reporte anterior): recuadro en blanco, sin sello, para firmar a mano si se imprime */
+      const est=v.estado||'';if(!est)return;const ok=/FIRMADO|VALIDADO/.test(est),col=ok?[21,128,61]:est==='OBSERVADO'?[185,28,28]:[194,65,12];
       fuente('bold',7.2,col);const sw=doc.getTextWidth(est)+5;doc.setDrawColor(...col);doc.setLineWidth(0.4);doc.roundedRect(X+(cw-sw)/2,Y+19.2,sw,4.4,0.8,0.8,'S');doc.text(T(est),X+cw/2,Y+22.4,{align:'center'});
       fuente('normal',6.6,[75,85,99]);doc.text(T([v.nombre,v.codigo].filter(Boolean).join(' · ')||'—'),X+cw/2,Y+25.8,{align:'center'});doc.text(T(v.fh||''),X+cw/2,Y+28.2,{align:'center'});});
     fuente('normal',6.6,[90,100,112]);doc.text(`${i} de ${n}`,W-M-52+18.5,10+3*4.5+3.2);
@@ -1666,7 +1674,7 @@ async function armarPDF(r){
   return new File([doc.output('blob')],nomPDF(r),{type:'application/pdf'});}
 /* el PDF se prepara por adelantado (al abrir el registro) para que el menú Compartir se abra al instante */
 const _pdf=new Map(),_pdfOk=new Map();
-const llavePDF=r=>{const it=S.COLA.find(x=>x.id===r.id),t=JSON.stringify(r)+'|'+((it&&it.fotos||[]).length)+'|'+JSON.stringify(S.VAL&&S.VAL[r.id]||'');let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.id+':'+h;};
+const llavePDF=r=>{const it=S.COLA.find(x=>x.id===r.id),t=JSON.stringify(r)+'|'+((it&&it.fotos||[]).length)+'|'+JSON.stringify(S.VAL&&S.VAL[r.id]||'')+'|'+String(S.LOGO||'').length;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.id+':'+h;};
 function prepararPDF(r){const k=llavePDF(r);if(_pdf.has(k))return _pdf.get(k);
   const p=armarPDF(r).then(f=>{_pdfOk.set(k,f);return f;}).catch(e=>{_pdf.delete(k);S.pdfErr=String(e&&e.message||e);return null;});_pdf.set(k,p);return p;}
 async function informePDF(r){const k=llavePDF(r);let f=_pdfOk.get(k)||null;
@@ -1985,7 +1993,7 @@ async function modoPDFWeb(id){const resp=m=>{try{parent.postMessage({gllrPdf:id,
     const E=eq.data||[];S.EQ=eqActivos(E);if(!S.EQ.length&&E.length)S.EQ=[E[0]];S.COL=co.data||[];S.MAE=ma.data||[];
     try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
       if(!fa.error)S.FAL=fa.data;if(!ft.error)S.FALT=ft.data;}catch(_){}
-    const f=await armarPDF(r);resp({file:f,name:f.name});}
+    await cargarLogo();const f=await armarPDF(r);resp({file:f,name:f.name});}
   catch(e){resp({error:String(e&&e.message||e)});}}
 if(PDF_WEB)modoPDFWeb(PDF_WEB);else{
 pintar(); arrancar().catch(e=>{console.error(e);toast('Error al iniciar: '+e.message,6000);ir('login',true);});}
