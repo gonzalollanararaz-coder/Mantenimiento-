@@ -8,7 +8,8 @@
 --   OBSERVADO     = el supervisor o el jefe lo devolvió con un comentario (val_obs)
 --   VALIDADO      = V°B° del supervisor (el reporte queda cerrado)
 --   APROBADO      = aprobación del jefe de equipos (opcional)
--- Quién valida: profiles.valida = 'SUPERVISOR' o 'JEFE' (se marca en Usuarios); un administrador valida como SUPERVISOR.
+-- Quién valida: profiles.valida = 'SUPERVISOR' o 'JEFE' (se marca en Usuarios); un administrador valida como SUPERVISOR;
+-- el superadministrador puede validar a nombre del supervisor y/o del jefe del proyecto (queda registrado quién lo hizo).
 -- La firma del validador se guarda una vez en profiles.firma.
 -- ════════════════════════════════════════════════════════════════════════════
 
@@ -69,58 +70,89 @@ drop trigger if exists pdm_val_proteger on public.pdm_registros;
 create trigger pdm_val_proteger before insert or update on public.pdm_registros
   for each row execute function public.pdm_val_proteger();
 
--- 4) validar / aprobar / observar (uno o varios reportes a la vez)
-create or replace function public.pdm_guardar_validacion(p_ids uuid[], p_accion text, p_comentario text default null)
+-- 4) validar / observar (uno o varios reportes a la vez)
+--    Reglas (12/12/2026):
+--    · SUPERVISOR: da el V°B° de supervisor; si marca p_jefe, valida también como jefe de equipos (opcional).
+--    · JEFE: si el reporte está por validar, valida ambos (supervisor y jefe); si ya tiene el V°B° del supervisor,
+--      solo pone el de jefe (sin borrar el del supervisor).
+--    · ADMINISTRADOR: valida como supervisor (y como jefe si marca p_jefe).
+--    · SUPERADMINISTRADOR: además puede validar a nombre del supervisor (p_como_sup) y/o del jefe (p_como_jefe)
+--      del proyecto; queda registrado quién lo hizo ("por").
+--    p_accion: VALIDAR | APROBAR (= VALIDAR como jefe) | OBSERVAR
+drop function if exists public.pdm_guardar_validacion(uuid[], text, text);
+alter table public.pdm_validaciones add column if not exists por text;   -- quién lo hizo cuando fue a nombre de otro
+create or replace function public.pdm_guardar_validacion(p_ids uuid[], p_accion text, p_comentario text default null,
+  p_jefe boolean default false, p_como_sup uuid default null, p_como_jefe uuid default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  pr record; col record; r record; v_nivel text; v_obj jsonb; v_ok int := 0; v_err jsonb := '[]'::jsonb;
-  v_nombre text; v_codigo text; v_fh text; v_val text; v_acc text := upper(coalesce(p_accion, ''));
+  pr record; r record; v_ok int := 0; v_err jsonb := '[]'::jsonb; v_fh text; v_val text; v_super boolean;
+  v_acc text := upper(coalesce(p_accion, '')); v_jefe boolean; v_com text := nullif(trim(coalesce(p_comentario, '')), '');
+  yo jsonb; s_id jsonb; j_id jsonb; v_sup jsonb; v_jf jsonb; v_est text; v_nivel text;
 begin
-  select p.rol, p.valida, p.proyectos, p.firma, p.nombre, coalesce(p.demo, false) as demo into pr
+  select p.id, p.rol, p.valida, p.proyectos, p.firma, p.nombre, coalesce(p.demo, false) as demo, coalesce(p.superadmin, false) as superadmin into pr
     from public.profiles p where p.id = auth.uid();
-  -- el administrador valida como supervisor aunque no tenga marcado 'Valida reportes como'
+  if pr is null then raise exception 'NO_VALIDADOR: tu usuario no está habilitado para validar reportes'; end if;
+  v_super := pr.superadmin;
   v_val := coalesce(pr.valida, case when pr.rol = 'admin' then 'SUPERVISOR' end);
-  if pr is null or v_val is null then raise exception 'NO_VALIDADOR: tu usuario no está habilitado para validar reportes'; end if;
+  if v_val is null then raise exception 'NO_VALIDADOR: tu usuario no está habilitado para validar reportes'; end if;
   if pr.demo then raise exception 'DEMO: las cuentas de prueba no validan reportes'; end if;
-  if v_acc not in ('VALIDAR','APROBAR','OBSERVAR') then raise exception 'ACCION_INVALIDA'; end if;
-  if v_acc = 'OBSERVAR' and coalesce(trim(p_comentario), '') = '' then raise exception 'FALTA_MOTIVO: escribe el motivo de la observación'; end if;
-  if v_acc = 'APROBAR' and v_val <> 'JEFE' then raise exception 'SOLO_JEFE: solo el jefe de equipos aprueba'; end if;
-
-  select c.codigo, trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)) as nom into col
-    from public.pdm_colaboradores c where c.user_id = auth.uid() limit 1;
-  v_codigo := coalesce(col.codigo, '');
-  v_nombre := coalesce(nullif(col.nom, ''), pr.nombre, '');
+  if v_acc = 'APROBAR' then v_acc := 'VALIDAR'; p_jefe := true; end if;
+  if v_acc not in ('VALIDAR','OBSERVAR') then raise exception 'ACCION_INVALIDA'; end if;
+  if v_acc = 'OBSERVAR' and v_com is null then raise exception 'FALTA_MOTIVO: escribe el motivo de la observación'; end if;
+  if (p_como_sup is not null or p_como_jefe is not null) and not v_super then raise exception 'SOLO_SUPERADMIN: solo el superadministrador valida a nombre de otro'; end if;
+  v_jefe := coalesce(p_jefe, false) or v_val = 'JEFE' or p_como_jefe is not null;
   v_fh := to_char(now() at time zone 'America/Lima', 'DD/MM/YYYY HH24:MI');
+
+  -- identidad de una persona (nombre y código de colaborador, firma de su perfil)
+  yo := (select jsonb_build_object('uid', p.id, 'codigo', coalesce(c.codigo, ''), 'nombre', coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), 'firma', p.firma)
+           from public.profiles p left join public.pdm_colaboradores c on c.user_id = p.id where p.id = auth.uid() limit 1);
+  s_id := yo; j_id := yo;
+  if p_como_sup is not null then
+    s_id := (select jsonb_build_object('uid', p.id, 'codigo', coalesce(c.codigo, ''), 'nombre', coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), 'firma', p.firma)
+               from public.profiles p left join public.pdm_colaboradores c on c.user_id = p.id where p.id = p_como_sup and p.valida is not null limit 1);
+    if s_id is null then raise exception 'COMO_INVALIDO: esa persona no valida reportes'; end if;
+  end if;
+  if p_como_jefe is not null then
+    j_id := (select jsonb_build_object('uid', p.id, 'codigo', coalesce(c.codigo, ''), 'nombre', coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), 'firma', p.firma)
+               from public.profiles p left join public.pdm_colaboradores c on c.user_id = p.id where p.id = p_como_jefe and p.valida = 'JEFE' limit 1);
+    if j_id is null then raise exception 'COMO_INVALIDO: esa persona no es jefe de equipos'; end if;
+  end if;
   perform set_config('pdm.val', '1', true);
 
   for r in select * from public.pdm_registros where id = any(p_ids) for update loop
     begin
       if coalesce(r.anulado, false) then raise exception 'anulado'; end if;
       if pr.rol <> 'admin' and r.obra is not null and not (r.obra = any(coalesce(pr.proyectos, '{}'::text[]))) then raise exception 'otra obra'; end if;
-      if v_codigo <> '' and r.registrado_por = v_codigo then raise exception 'es tu propio reporte'; end if;
-      -- nivel según la acción y el estado del reporte
-      if v_acc = 'APROBAR' then
-        if coalesce(r.val_estado, '') not in ('VALIDADO','POR_VALIDAR') then raise exception 'no está por aprobar'; end if;
-        v_nivel := 'JEFE';
-      elsif v_acc = 'VALIDAR' then
-        if coalesce(r.val_estado, '') <> 'POR_VALIDAR' then raise exception 'no está por validar'; end if;
-        v_nivel := 'SUPERVISOR';
+      if (yo->>'codigo') <> '' and r.registrado_por = yo->>'codigo' then raise exception 'es tu propio reporte'; end if;
+      if (s_id->>'codigo') <> '' and r.registrado_por = s_id->>'codigo' and p_como_sup is not null then raise exception 'el supervisor elegido registró el reporte'; end if;
+      v_sup := r.val_sup; v_jf := r.val_jefe;
+      if v_acc = 'VALIDAR' then
+        if r.val_estado = 'POR_VALIDAR' then
+          v_sup := (s_id - 'uid') || jsonb_build_object('estado', 'VALIDADO', 'fh', v_fh, 'comentario', v_com, 'por', case when p_como_sup is not null then yo->>'codigo' end);
+          if v_jefe then
+            v_jf := (j_id - 'uid') || jsonb_build_object('estado', 'APROBADO', 'fh', v_fh, 'comentario', v_com, 'por', case when p_como_jefe is not null then yo->>'codigo' end);
+            v_est := 'APROBADO'; v_nivel := 'SUPERVISOR+JEFE';
+          else v_est := 'VALIDADO'; v_nivel := 'SUPERVISOR'; end if;
+        elsif r.val_estado = 'VALIDADO' and v_jefe then
+          v_jf := (j_id - 'uid') || jsonb_build_object('estado', 'APROBADO', 'fh', v_fh, 'comentario', v_com, 'por', case when p_como_jefe is not null then yo->>'codigo' end);
+          v_est := 'APROBADO'; v_nivel := 'JEFE';
+        elsif r.val_estado = 'VALIDADO' then raise exception 'ya tiene el V°B° del supervisor';
+        else raise exception 'no está por validar'; end if;
       else -- OBSERVAR
-        if r.val_estado = 'POR_VALIDAR' then v_nivel := 'SUPERVISOR';
-        elsif r.val_estado = 'VALIDADO' and v_val = 'JEFE' then v_nivel := 'JEFE';
+        if r.val_estado = 'POR_VALIDAR' then
+          v_sup := (yo - 'uid') || jsonb_build_object('estado', 'OBSERVADO', 'fh', v_fh, 'comentario', v_com); v_nivel := 'SUPERVISOR';
+        elsif r.val_estado = 'VALIDADO' then
+          v_jf := (yo - 'uid') || jsonb_build_object('estado', 'OBSERVADO', 'fh', v_fh, 'comentario', v_com); v_nivel := 'JEFE';
         else raise exception 'no se puede observar en este estado'; end if;
+        v_est := 'OBSERVADO';
       end if;
-      v_obj := jsonb_build_object('estado', case v_acc when 'VALIDAR' then 'VALIDADO' when 'APROBAR' then 'APROBADO' else 'OBSERVADO' end,
-                                  'nombre', v_nombre, 'codigo', v_codigo, 'fh', v_fh, 'firma', pr.firma,
-                                  'comentario', nullif(trim(coalesce(p_comentario, '')), ''));
-      update public.pdm_registros set
-        val_estado = case v_acc when 'VALIDAR' then 'VALIDADO' when 'APROBAR' then 'APROBADO' else 'OBSERVADO' end,
-        val_sup  = case when v_nivel = 'SUPERVISOR' then v_obj else val_sup end,
-        val_jefe = case when v_nivel = 'JEFE' then v_obj else val_jefe end,
-        val_obs  = case when v_acc = 'OBSERVAR' then trim(p_comentario) else val_obs end
+      update public.pdm_registros set val_estado = v_est, val_sup = v_sup, val_jefe = v_jf,
+        val_obs = case when v_acc = 'OBSERVAR' then v_com else val_obs end
       where id = r.id;
-      insert into public.pdm_validaciones (registro, nivel, accion, comentario, codigo, nombre)
-        values (r.id, v_nivel, v_acc, nullif(trim(coalesce(p_comentario, '')), ''), v_codigo, v_nombre);
+      insert into public.pdm_validaciones (registro, nivel, accion, comentario, codigo, nombre, por)
+        values (r.id, v_nivel, case when v_est = 'APROBADO' then 'APROBAR' else v_acc end, v_com,
+                coalesce(case when v_nivel = 'JEFE' then j_id else s_id end->>'codigo', ''), coalesce(case when v_nivel = 'JEFE' then j_id else s_id end->>'nombre', ''),
+                case when p_como_sup is not null or p_como_jefe is not null then concat_ws(' · ', yo->>'codigo', yo->>'nombre') end);
       v_ok := v_ok + 1;
     exception when others then
       v_err := v_err || jsonb_build_object('id', r.id, 'cod_sap', r.cod_sap, 'motivo', sqlerrm);
@@ -129,7 +161,19 @@ begin
   perform set_config('pdm.val', '', true);
   return jsonb_build_object('ok', v_ok, 'errores', v_err);
 end $$;
-grant execute on function public.pdm_guardar_validacion(uuid[], text, text) to authenticated;
+grant execute on function public.pdm_guardar_validacion(uuid[], text, text, boolean, uuid, uuid) to authenticated;
+
+-- 4b) validadores (para que el superadministrador elija a nombre de quién valida)
+create or replace function public.pdm_validadores()
+returns table (id uuid, nombre text, codigo text, valida text, proyectos text[], tiene_firma boolean)
+language sql security definer set search_path = public stable as $$
+  select p.id, coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), c.codigo, p.valida, p.proyectos, p.firma is not null
+    from public.profiles p left join public.pdm_colaboradores c on c.user_id = p.id
+   where p.valida is not null and coalesce(p.demo, false) = false
+     and exists (select 1 from public.profiles q where q.id = auth.uid() and coalesce(q.superadmin, false))
+   order by p.valida, 2;
+$$;
+grant execute on function public.pdm_validadores() to authenticated;
 
 -- 5) el validador guarda su propia firma
 create or replace function public.pdm_guardar_firma(p_firma text)
