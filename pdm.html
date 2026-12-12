@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-1" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.121226-2" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -145,6 +145,7 @@
     <div class="spacer"></div>
     <button class="kpi k-b" id="kInop" title="Filtrar solo registros inoperativos">Inoperativos <b id="nInop">0</b></button>
     <button class="kpi k-w" id="kPen" title="Filtrar solo registros con pendiente abierto">Pendientes <b id="nPen">0</b></button>
+    <button class="kpi k-w hide" id="kVal" title="Ver los reportes por validar (clic en un registro para validarlo)">Por validar <b id="nVal">0</b></button>
   </div>
   <div class="fr">
     <span class="lb">Intervención</span><span class="chs" id="chTipo"></span>
@@ -258,6 +259,7 @@ function iniciarUI(){
   fTxt.oninput=()=>{FIL.txt=fTxt.value.trim();pintarFil();buscarD();};
   kInop.onclick=()=>{FIL.kInop=!FIL.kInop;pintarFil();buscar(0);};
   kPen.onclick=()=>{FIL.kPen=!FIL.kPen;pintarFil();buscar(0);};
+  kVal.onclick=()=>{const on=!(FIL.val.size&&[...FIL.val].every(v=>valTabs().includes(v)));FIL.val.clear();if(on)valTabs().forEach(v=>FIL.val.add(v));pintarFil();buscar(0);};
   btnLimp.onclick=()=>{MSD.forEach(([id])=>FIL[id].clear());FIL.tipos.clear();FIL.kInop=FIL.kPen=false;FIL.txt='';fTxt.value='';periodo('7');};
   document.querySelectorAll('[data-vr]').forEach(b=>b.onclick=()=>{VREG=b.dataset.vr;document.querySelectorAll('[data-vr]').forEach(x=>x.classList.toggle('on',x===b));gbBox.classList.toggle('hide',VREG!=='agr');pintarReg();});
   gbSel.onchange=()=>{GB=gbSel.value;AGMODE=null;SEC={};pintarReg();};
@@ -279,7 +281,7 @@ function aplicarFiltros(q,sinKpi){
     if(FIL.kPen)q=q.not('backlog','is',null).or('backlog_estado.is.null,backlog_estado.neq.CERRADO');}
   return q;}
 const consultaBase=()=>aplicarFiltros(sb.from('pdm_registros').select('*').eq('anulado',false)).order('fecha',{ascending:false}).order('hora_ini',{ascending:false});
-async function buscar(p){pagina=p||0;pie.textContent='Buscando…';
+async function buscar(p){pagina=p||0;pie.textContent='Buscando…';contarVal();
   const {data,error}=await consultaBase().range(pagina*PASO,pagina*PASO+PASO-1);
   if(error){v_reg_err(error);return;} REG=data||[]; await cargarParadas(); pintarReg(); conteos();}
 async function conteos(){
@@ -298,6 +300,46 @@ function fila(r,PM){const x=(PM||PARX)[r.id],p=x?x.p:null,e=eqDeR(r)||{};let hrs
   if(p){if(p.fin){hrs=hhmm(p.horas!=null?+p.horas:(new Date(p.fin)-new Date(p.inicio))/3600000);}else{hrs=hhmm((Date.now()-new Date(p.inicio))/3600000);curso=true;}}
   return {r,e,p,hrs,curso};}
 /* validación del reporte (supervisor → jefe de equipos), ver validacion.sql */
+/* quién valida en la web: profiles.valida (SUPERVISOR / JEFE); el administrador valida como supervisor; el superadministrador elige a nombre de quién */
+const miVal=()=>perfil&&(perfil.valida||(perfil.rol==='admin'?'SUPERVISOR':null));
+const esSuperV=()=>!!(perfil&&perfil.superadmin);
+const valTabs=()=>miVal()==='JEFE'||esSuperV()?['POR_VALIDAR','VALIDADO']:['POR_VALIDAR'];
+async function contarVal(){if(!miVal())return;kVal.classList.remove('hide');
+  let q=sb.from('pdm_registros').select('id',{count:'exact',head:true}).eq('anulado',false).in('val_estado',valTabs());if(FIL.obra.size)q=q.in('obra',[...FIL.obra]);
+  const {count,error}=await q;if(error){kVal.classList.add('hide');return;}nVal.textContent=count||0;
+  kVal.classList.toggle('on',!!FIL.val.size&&[...FIL.val].every(v=>valTabs().includes(v)));}
+const tcV=s=>String(s||'').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
+function valBloque(r){const v=r.val_estado;if(!v)return '';const s=r.val_sup||{},j=r.val_jefe||{},pv=miVal();
+  const lin=(t,o)=>o&&o.nombre?`<div><b>${t}:</b> ${esc(o.estado||'')} · ${esc(tcV(o.nombre))}${o.codigo?' ('+esc(o.codigo)+')':''} · ${esc(o.fh||'')}${o.por?' <span class="dim">· registrado por '+esc(o.por)+'</span>':''}${o.comentario?' · «'+esc(o.comentario)+'»':''}</div>`:'';
+  const puede=!!pv&&['POR_VALIDAR','VALIDADO'].includes(v)&&r.registrado_por!==perfil.codigo;
+  return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fafbfc">
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="color:var(--navy)">Validación</b>${pillVal(r)}<div class="spacer"></div>
+   ${puede?`<button class="act rojo" data-va="OBSERVAR">✗ Observar</button><button class="act" style="background:#15803d;color:#fff;border-color:#15803d" data-va="${v==='VALIDADO'?'APROBAR':'VALIDAR'}">✓ ${v==='VALIDADO'?'Aprobar como jefe':'Validar'}</button>`:''}</div>
+   <div style="font-size:12.5px;margin-top:6px">${lin('Supervisor',s)}${lin('Jefe de equipos',j)}${r.val_obs?`<div style="color:#B91C1C"><b>Última observación:</b> ${esc(r.val_obs)}</div>`:''}
+   ${pv&&r.registrado_por===perfil.codigo&&v==='POR_VALIDAR'?'<div class="dim">Es tu propio reporte: lo valida otro supervisor.</div>':''}</div></div>`;}
+/* diálogo de validación (mismas reglas que la app) */
+async function validarWeb(r,acc,cerrarDet){const ap=acc==='APROBAR',pv=miVal(),sup=esSuperV();let com=null,op={jefe:false,sup:null,jf:null};
+  if(acc==='OBSERVAR'){com=(prompt('Motivo de la observación (vuelve al técnico para que lo corrija):')||'').trim().toUpperCase();if(com.length<5)return com?alert('Escribe un motivo más claro.'):null;}
+  else{op=await new Promise(fin=>{let V=[];const abrir=async()=>{if(sup){const {data}=await sb.rpc('pdm_validadores').catch(()=>({data:null}));V=data||[];}
+      const deO=v=>!r.obra||!v.proyectos||v.proyectos.includes(r.obra);
+      const opV=t=>V.filter(v=>t==='JEFE'?v.valida==='JEFE':true).sort((a,b)=>deO(b)-deO(a)).map(v=>`<option value="${v.id}">${esc(tcV(v.nombre))}${v.codigo?' · '+esc(v.codigo):''}${deO(v)?'':' · otra obra'}${v.tiene_firma?'':' · sin firma'}</option>`).join('');
+      const cuerpo=sup?`${ap?'':`<label style="display:block;margin:6px 0">V°B° Supervisor de equipos<br><select id="vwS" class="fld"><option value="">Yo mismo</option>${opV('SUP')}</select></label>`}
+          <label style="display:block;margin:6px 0">Jefe de equipos<br><select id="vwJ" class="fld">${ap?'':'<option value="NO">No validar como jefe</option>'}<option value="">Yo mismo</option>${opV('JEFE')}</select></label>
+          <p class="dim">Si eliges a otra persona, en el informe salen su nombre y su firma; queda registrado que lo hiciste tú.</p>`
+        :pv==='JEFE'||ap?`<p>${ap?'Se agrega tu aprobación como <b>jefe de equipos</b>; se mantiene el V°B° del supervisor.':'Como jefe de equipos, el reporte queda con tu V°B° de <b>supervisor y de jefe</b>.'}</p>`
+        :`<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="vwX"> Validar también como Jefe de equipos</label><p class="dim">Opcional: si lo marcas, el reporte queda aprobado con tu nombre como supervisor y como jefe.</p>`;
+      document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="vw" style="z-index:120;align-items:center"><div class="mc" style="max-width:460px"><div class="mh"><h3>${ap?'Aprobar':'Validar'} · ${esc(r.cod_sap)} · ${fd(r.fecha)}</h3></div><div class="mb">${cuerpo}
+        ${!perfil.firma&&!sup?'<p style="color:#B45309">Aún no tienes firma de validación (se dibuja en la app REPORTE → Mi cuenta): el informe saldrá con el sello, sin tu firma.</p>':''}
+        <p class="dim">El nombre y la firma quedan en el informe PDF y el reporte ya no se podrá modificar.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="act" id="vwNo">Cancelar</button><button class="act" id="vwSi" style="background:#15803d;color:#fff;border-color:#15803d">✓ ${ap?'Aprobar':'Validar'}</button></div></div></div></div>`);
+      const m=document.getElementById('vw');document.getElementById('vwNo').onclick=()=>{m.remove();fin(null);};
+      document.getElementById('vwSi').onclick=()=>{let o;if(sup){const sv=document.getElementById('vwS'),j=document.getElementById('vwJ').value;o={jefe:j!=='NO',sup:sv&&sv.value||null,jf:j&&j!=='NO'?j:null};}
+        else o={jefe:ap||pv==='JEFE'||!!(document.getElementById('vwX')||{}).checked,sup:null,jf:null};m.remove();fin(o);};};abrir();});
+    if(!op)return;}
+  const {data,error}=await sb.rpc('pdm_guardar_validacion',{p_ids:[r.id],p_accion:acc,p_comentario:com,p_jefe:!!op.jefe,p_como_sup:op.sup||null,p_como_jefe:op.jf||null});
+  if(error)return alert('No se pudo: '+String(error.message||'').replace(/^[A-Z_]+: /,''));
+  const er=(data&&data.errores)||[];if(er.length)return alert('No se pudo: '+er.map(e=>e.motivo).join(', '));
+  cerrarDet();buscar(pagina);}
 const VALN={POR_VALIDAR:'Por validar',OBSERVADO:'Observado',VALIDADO:'Validado',APROBADO:'Aprobado',SIN:'Sin validación (anterior)'};
 const pillVal=r=>{const v=r.val_estado;if(!v)return '<span class="pill p-g" title="Reporte anterior al sistema de validación">—</span>';
   const s=r.val_sup||{},j=r.val_jefe||{},h=Math.round((Date.now()-new Date(r.created_at||0).getTime())/3600000),tarde=v==='POR_VALIDAR'&&h>24;
@@ -611,6 +653,7 @@ function detTxt(r){const d=r.detalle||{};
 async function detalle(r){const e=eqDeR(r);
   document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="md"><div class="mc"><div class="mh"><h3>${esc(MODN[r.modulo]||r.modulo)} · ${esc(r.cod_sap)} · ${fd(r.fecha)}</h3><div class="spacer"></div>
    ${esAdmin()?'<button class="act" id="mdEd">✎ Editar</button><button class="act rojo" id="mdAnu">Eliminar</button>':''}<button class="act" id="mdX">Cerrar</button></div><div class="mb">
+   ${valBloque(r)}
    <div class="kv"><b>Equipo</b><span>${esc(r.cod_sap)} · ${esc(e?e.equipo+' '+(e.modelo||''):'')}</span><b>Obra · turno</b><span>${esc(r.obra||'')} · ${esc(r.turno||'')}</span>
    <b>Hora</b><span>${esc(String(r.hora_ini||'').slice(0,5))}${r.hora_fin?' – '+esc(String(r.hora_fin).slice(0,5)):''}</span>
    <b>HR/KM</b><span>${r.hrkm!=null?f0(r.hrkm):'—'}${r.hrkm_panel!=null?' (panel '+f0(r.hrkm_panel)+')':''}</span>
@@ -627,6 +670,7 @@ async function detalle(r){const e=eqDeR(r);
   mdX.onclick=cerrar; md.addEventListener('click',ev=>{if(ev.target.id==='md')cerrar();});
   if(document.getElementById('mdAnu'))mdAnu.onclick=async()=>{cerrar();await borrarReg(r);};
   if(document.getElementById('mdEd'))mdEd.onclick=()=>{cerrar();editarReg(r);};
+  md.querySelectorAll('[data-va]').forEach(b=>b.onclick=()=>validarWeb(r,b.dataset.va,cerrar));
   if((r.fotos||[]).length){const urls=await Promise.all(r.fotos.map(p=>sb.storage.from('pdm-fotos').createSignedUrl(p,3600).then(x=>x.data&&x.data.signedUrl).catch(()=>null)));
     const box=document.getElementById('mdF');if(box)box.innerHTML=urls.map(u=>u?`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}"></a>`:'<span class="dim">no disponible</span>').join('');}
 }
@@ -888,7 +932,9 @@ async function cargarListas(){const [e,c,m]=await Promise.all([sb.from('maestro'
   const {data:{session}}=await sb.auth.getSession();
   if(!session){document.body.innerHTML='<div style="padding:60px;text-align:center"><h2 style="font-size:18px">Sesión no iniciada</h2><p style="color:#6b747d">Ingresa en la página principal.</p></div>';return;}
   const {data:p}=await sb.from('profiles').select('id,nombre,rol,estado,paginas').eq('id',session.user.id).single();
-  perfil=p||{};who.textContent=(perfil.nombre||session.user.email)+' · '+(perfil.rol||'');
+  perfil=p||{};try{const {data:v,error:ev}=await sb.from('profiles').select('valida,firma,superadmin').eq('id',session.user.id).single();if(!ev&&v)Object.assign(perfil,v);}catch(_){}
+  try{const {data:c}=await sb.from('pdm_colaboradores').select('codigo').eq('user_id',session.user.id).limit(1);perfil.codigo=c&&c[0]&&c[0].codigo||'';}catch(_){}
+  who.textContent=(perfil.nombre||session.user.email)+' · '+(perfil.rol||'');
   if(perfil.estado!=='aprobado'||(perfil.rol!=='admin'&&!(Array.isArray(perfil.paginas)&&perfil.paginas.includes('pdm')))){
     document.body.innerHTML='<div style="padding:60px;text-align:center;font-family:sans-serif"><h2 style="font-size:18px;margin-bottom:10px">Sin acceso a Parte diario mecánico</h2><p style="color:#6b747d">Un administrador debe habilitarte esta pestaña desde Usuarios.</p></div>';return;}
   iniciarUI(); periodo('7'); clearTimeout(_bt);
