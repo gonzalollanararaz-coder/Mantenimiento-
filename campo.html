@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-8" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-9" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -642,7 +642,7 @@ function salirApp(){cerrarSalir();_saliendo=true;try{window.close();}catch(_){}h
 function nuevoF(){const yo=S.col&&!/SUPERV/.test(String(S.col.especialidad||'').toUpperCase())?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
 const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',clave:'Crea tu clave',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
   MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',
-  pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta',val:'Por validar',vdet:'Validar reporte'};
+  pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta',val:'Validación',vdet:'Reporte'};
 TIT.home='REPORTE MECÁNICO';TIT.reporte='Nuevo reporte';
 function pintar(){
   $('tit').textContent=TIT[S.pant]||'REPORTE';
@@ -1076,7 +1076,7 @@ const P={
    <div class="lblc">Registrar</div>
    ${gridReg()}
    <div class="lblc">Consultar</div>
-   ${miVal()?`<div class="lin" onclick="ir('val')"><span class="li-ic" style="color:#4ade80;font-size:22px;font-weight:900">✔</span><div><b>Por validar</b><small>${miVal()==='JEFE'?'Jefe de equipos · aprobar reportes':'Supervisor · V°B° de reportes'}</small></div><span class="badge" id="valBadge" ${S.nVal?'':'style="display:none"'}>${S.nVal||0}</span><span class="chev">${svg('chev')}</span></div>`:''}
+   ${miVal()?`<div class="lin" onclick="S.vtab='POR_VALIDAR';ir('val')"><span class="li-ic" style="color:#4ade80;font-size:22px;font-weight:900">✔</span><div><b>Por validar</b><small>${miVal()==='JEFE'?'Jefe de equipos · aprobar reportes':'Supervisor · V°B° de reportes'} · validados en PDF</small></div><span class="badge" id="valBadge" ${S.nVal?'':'style="display:none"'}>${S.nVal||0}</span><span class="chev">${svg('chev')}</span></div>`:''}
    <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>Horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
    ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
    <div class="lin" onclick="ir('pend')"><span class="li-ic im"><img src="${ICO.PENDS}" alt=""></span><div><b>Pendientes</b></div><span class="badge" id="pendBadge" ${np?'':'style="display:none"'}>${np}</span><span class="chev">${svg('chev')}</span></div>
@@ -1187,8 +1187,9 @@ const P={
    <button class="btn b-n" onclick="sincronizar(true)" ${S.online?'':'disabled'}>Enviar ahora</button>
    <div class="dim" style="margin-top:6px">Los enviados se quedan aquí 7 días para reenviarlos por WhatsApp o como informe PDF.</div>`;},
  val:()=>{const jefe=veJefe(),tab=S.vtab||'POR_VALIDAR';
-  return `${jefe?`<div class="inofil">${[['POR_VALIDAR','Por validar'],['VALIDADO','Validados · por aprobar']].map(([v,t])=>`<span class="${v===tab?'on':''}" onclick="S.vtab='${v}';S.vsel=new Set();pintar()">${t}</span>`).join('')}</div>`:''}
-   <div class="dim" style="margin:-2px 0 8px;font-size:12.5px">${esc(S.obra||'Todas tus obras')} · los más antiguos primero · <span style="color:#f87171">en rojo: más de 24 h sin validar</span>. Toca un reporte para revisarlo o márcalos para validar varios a la vez.</div>
+  const tabs=jefe?[['POR_VALIDAR','Por validar'],['VALIDADO','Por aprobar'],['HIST','Validados']]:[['POR_VALIDAR','Por validar'],['HIST','Validados']];
+  return `<div class="inofil">${tabs.map(([v,t])=>`<span class="${v===tab?'on':''}" onclick="S.vtab='${v}';S.vsel=new Set();pintar()">${t}</span>`).join('')}</div>
+   <div class="dim" style="margin:-2px 0 8px;font-size:12.5px">${tab==='HIST'?`${esc(S.obra||'Todas tus obras')} · validados y aprobados de los últimos 30 días, los más recientes primero. Toca ${icm('PDF',16)} para ver el informe PDF con las firmas.`:`${esc(S.obra||'Todas tus obras')} · los más antiguos primero · <span style="color:#f87171">en rojo: más de 24 h sin validar</span>. Toca un reporte para revisarlo o márcalos para validar varios a la vez.`}</div>
    <div class="c"><div id="vRes" class="dim">${S.online?'Cargando…':'Sin señal: necesitas conexión para validar.'}</div></div>
    <div id="vBar"></div>`;},
  vdet:()=>{const r=S.vdet;if(!r)return '<div class="c dim">Sin datos.</div>';const cr=crDe(r),jefe=miVal()==='JEFE',nf=(r.fotos||[]).length;
@@ -1196,9 +1197,10 @@ const P={
     <div class="resumen">${esc(textoWA(r,nf?(nf===1?'adjunta':nf+' adjuntas'):''))}</div><div class="fotos" id="vFot" style="margin-top:8px"></div></div>
    <div class="c"><div class="sec">Conclusión</div><div class="resumen">${esc(cr.c)}</div><div class="sec" style="margin-top:8px">Recomendación</div><div class="resumen">${esc(cr.r)}</div></div>
    ${r.val_sup&&r.val_sup.estado==='VALIDADO'?`<div class="c"><div class="sec">V°B° supervisor</div>${esc(r.val_sup.nombre||'')} · ${esc(r.val_sup.codigo||'')} · ${esc(r.val_sup.fh||'')}</div>`:''}
+   ${r.val_jefe&&r.val_jefe.estado==='VALIDADO'?`<div class="c"><div class="sec">Aprobado por el jefe de equipos</div>${esc(r.val_jefe.nombre||'')} · ${esc(r.val_jefe.codigo||'')} · ${esc(r.val_jefe.fh||'')}</div>`:''}
    ${r.val_obs?`<div class="c" style="border-color:#7f1d1d"><div class="sec">Observación anterior (ya corregida)</div>${esc(r.val_obs)}</div>`:''}
    <button class="btn b-g" onclick="informePDF(S.vdet)">${icm('PDF',18)} Ver informe PDF</button>
-   <div class="r2" style="margin-top:8px"><button class="btn b-r" onclick="accionVal('OBSERVAR',[S.vdet.id])">✗ Observar</button><button class="btn b-v" onclick="accionVal('${r.val_estado==='VALIDADO'?'APROBAR':'VALIDAR'}',[S.vdet.id])">✓ ${r.val_estado==='VALIDADO'?'Aprobar':'Validar'}</button></div>`;},
+   ${r.val_estado==='POR_VALIDAR'||(r.val_estado==='VALIDADO'&&veJefe()&&!(r.val_jefe&&r.val_jefe.estado==='VALIDADO'))?`<div class="r2" style="margin-top:8px"><button class="btn b-r" onclick="accionVal('OBSERVAR',[S.vdet.id])">✗ Observar</button><button class="btn b-v" onclick="accionVal('${r.val_estado==='VALIDADO'?'APROBAR':'VALIDAR'}',[S.vdet.id])">✓ ${r.val_estado==='VALIDADO'?'Aprobar':'Validar'}</button></div>`:''}`;},
  consulta:()=>`<div class="c" style="position:relative;z-index:5"><label>Equipo</label>${eqCombo('cq')}</div><div id="cqRes"></div>`,
  ino:()=>pantallaIno(),
  pdet:()=>`<div id="pdBox"><div class="c dim">${S.online?'Cargando…':'Sin señal'}</div></div>`,
@@ -1210,7 +1212,7 @@ const P={
  perfil:()=>{if(S.col&&S.F.nombres==null){Object.assign(S.F,{nombres:S.col.nombres,ap_paterno:S.col.ap_paterno,ap_materno:S.col.ap_materno||'',obra:S.col.obra||'',especialidad:S.col.especialidad||'MECANICO'});}
   return P.alta();}
 };
-const AFTER={hecho:()=>{if(S.ult&&S.ult.reg)setTimeout(()=>prepararPDF(S.ult.reg),400);},home:()=>{cargarPend();cargarVal();cargarValPend();},envios:()=>cargarVal(),val:()=>cargarValPend(true),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
+const AFTER={hecho:()=>{if(S.ult&&S.ult.reg)setTimeout(()=>prepararPDF(S.ult.reg),400);},home:()=>{cargarPend();cargarVal();cargarValPend();},envios:()=>cargarVal(),val:()=>(S.vtab==='HIST'?cargarValHist():cargarValPend(true)),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
   MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup()};
 function fx(){chkHr();avisoDup();}
 const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
@@ -1713,8 +1715,26 @@ async function cargarValPend(lista){if(!miVal()||!S.online)return;
   S.nVal=L.filter(x=>x.val_estado===(jefe?'VALIDADO':'POR_VALIDAR')).length+(jefe?L.filter(x=>x.val_estado==='POR_VALIDAR').length:0);
   const b=$('valBadge');if(b){b.textContent=S.nVal;b.style.display=S.nVal?'':'none';}
   if(!lista)return;S.VQ=L;pintarVQ();}
+/* reportes ya validados / aprobados (últimos 30 días): solo para ver el informe PDF con las firmas */
+async function cargarValHist(){const box=$('vRes');if(!miVal()||!S.online)return;
+  const desde=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+  let q=sb.from('pdm_registros').select('*').eq('anulado',false).in('val_estado',['VALIDADO','APROBADO']).gte('fecha',desde).order('fecha',{ascending:false}).order('created_at',{ascending:false}).limit(300);
+  if(S.obra)q=q.eq('obra',S.obra);
+  const {data,error}=await q;
+  if(error){if(box)box.innerHTML='No se pudo cargar: '+esc(error.message);return;}
+  const OB=obras();S.VH=(data||[]).filter(x=>S.perfil.rol==='admin'||!x.obra||!OB.length||OB.includes(x.obra));pintarVQ();}
 const edad=h=>h<1?Math.max(1,Math.round(h*60))+' min':h<48?Math.floor(h)+' h':Math.floor(h/24)+' días';
-function pintarVQ(){const box=$('vRes');if(!box)return;const jefe=veJefe(),tab=S.vtab||'POR_VALIDAR',L=(S.VQ||[]).filter(x=>x.val_estado===tab);
+function pintarVQ(){const box=$('vRes');if(!box)return;const jefe=veJefe(),tab=S.vtab||'POR_VALIDAR';
+  if(tab==='HIST'){const L=S.VH||[],$b=$('vBar');if($b)$b.innerHTML='';box.className='';
+    const vb=v=>v&&v.estado==='VALIDADO'?esc(v.codigo||tcN(v.nombre)||''):'';
+    box.innerHTML=L.length?`<div class="dim" style="font-size:13px;margin-bottom:4px">${L.length} reporte${L.length>1?'s':''}</div>`+L.map(x=>`<div class="row" style="justify-content:flex-start;gap:10px">
+      <div style="flex:1;min-width:0;cursor:pointer" onclick="abrirVal('${x.id}')"><b>${esc(x.cod_sap)}</b> · ${esc(modN(x))}${x.sistema?' · '+esc(capWA(x.sistema)):''} <span class="pill ${VALC[x.val_estado]||'p-ok'}">${VALN[x.val_estado]||x.val_estado}</span><br>
+      <span class="dim" style="font-size:13px">${fd(x.fecha)} ${esc(String(x.hora_ini||'').slice(0,5))} · ${esc((x.tecnicos||[]).join(', '))}${x.obra&&!S.obra?' · '+esc(x.obra):''}</span><br>
+      <span style="font-size:12.5px;color:#9aa4ae">${vb(x.val_sup)?'V°B° '+vb(x.val_sup):''}${vb(x.val_jefe)?' · Jefe '+vb(x.val_jefe):''}</span></div>
+      <span class="add" onclick="pdfVal('${x.id}')" title="Informe PDF">${icm('PDF',26)}</span></div>`).join('')
+     :'<span class="dim">No hay reportes validados en los últimos 30 días.</span>';
+    return;}
+  const L=(S.VQ||[]).filter(x=>x.val_estado===tab);
   S.vsel=S.vsel||new Set();[...S.vsel].forEach(id=>{if(!L.some(x=>x.id===id))S.vsel.delete(id);});
   box.className='';
   box.innerHTML=L.length?`<label class="row" style="justify-content:flex-start;gap:10px;font-size:14px;cursor:pointer"><input type="checkbox" style="width:22px;height:22px" ${S.vsel.size===L.length?'checked':''} onchange="vTodos(this.checked)"> Marcar todos <span class="dim" style="margin-left:auto">${L.length} reporte${L.length>1?'s':''}</span></label>`+
@@ -1728,7 +1748,8 @@ function pintarVBar(){const b=$('vBar');if(!b)return;const n=(S.vsel||new Set())
   b.innerHTML=(S.VQ||[]).length?`<div class="r2"><button class="btn b-r" ${n?'':'disabled'} onclick="accionVal('OBSERVAR')">✗ Observar${n?' ('+n+')':''}</button><button class="btn b-v" ${n?'':'disabled'} onclick="accionVal('${ap?'APROBAR':'VALIDAR'}')">✓ ${ap?'Aprobar':'Validar'}${n?' ('+n+')':''}</button></div>`:'';}
 function vSel(id,on){S.vsel=S.vsel||new Set();on?S.vsel.add(id):S.vsel.delete(id);pintarVBar();}
 function vTodos(on){const tab=S.vtab||'POR_VALIDAR';S.vsel=new Set(on?(S.VQ||[]).filter(x=>x.val_estado===tab).map(x=>x.id):[]);pintarVQ();}
-function abrirVal(id){S.vdet=(S.VQ||[]).find(x=>x.id===id)||null;if(S.vdet)ir('vdet');}
+function abrirVal(id){S.vdet=(S.VQ||[]).find(x=>x.id===id)||(S.VH||[]).find(x=>x.id===id)||null;if(S.vdet)ir('vdet');}
+function pdfVal(id){const r=(S.VH||[]).find(x=>x.id===id)||(S.VQ||[]).find(x=>x.id===id);if(r)informePDF(r);}
 async function fotosVal(){const r=S.vdet,b=$('vFot');if(!r||!b||!(r.fotos||[]).length||!S.online)return;
   const {data}=await sb.storage.from('pdm-fotos').createSignedUrls(r.fotos,3600).catch(()=>({data:null}));
   b.innerHTML=(data||[]).filter(x=>x.signedUrl).map(x=>`<a href="${x.signedUrl}" target="_blank" rel="noopener"><img src="${x.signedUrl}" alt=""></a>`).join('');}
@@ -1953,7 +1974,21 @@ async function verCq(t,refresco){if(!refresco)S.cqVer=S.cqVer===t?null:t;documen
     <button class="btn b-g" onclick="regEn('PENDIENTE','${esc(e.cod_sap)}')">+ Nuevo pendiente para ${esc(e.cod_sap)}</button>`;}
 
 /* ═══════════════════════ INICIO ═══════════════════════ */
-pintar(); arrancar().catch(e=>{console.error(e);toast('Error al iniciar: '+e.message,6000);ir('login',true);});
+/* ── Modo informe para la web (pdm.html): campo.html?pdf=<id> dentro de un iframe oculto arma el mismo informe PDF
+   (con la sesión de la web, sin abrir la app) y se lo devuelve a la página que lo pidió ── */
+const PDF_WEB=new URLSearchParams(location.search).get('pdf');
+async function modoPDFWeb(id){const resp=m=>{try{parent.postMessage({gllrPdf:id,...m},location.origin);}catch(_){}};
+  try{const {data:{session}}=await sb.auth.getSession();if(!session)return resp({error:'Inicia sesión en la web'});S.user=session.user;S.online=true;S.COLA=[];
+    const {data:r,error}=await sb.from('pdm_registros').select('*').eq('id',id).single();if(error||!r)return resp({error:error?error.message:'Reporte no encontrado'});
+    const [eq,co,ma]=await Promise.all([sb.from('maestro').select('cod_sap,equipo,marca,modelo,cod_proyec,familia,status,contador').eq('cod_sap',r.cod_sap),
+      sb.from('pdm_colaboradores').select('*').order('ap_paterno'),sb.from('pdm_maestros').select('*').eq('activo',true)]);
+    const E=eq.data||[];S.EQ=eqActivos(E);if(!S.EQ.length&&E.length)S.EQ=[E[0]];S.COL=co.data||[];S.MAE=ma.data||[];
+    try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
+      if(!fa.error)S.FAL=fa.data;if(!ft.error)S.FALT=ft.data;}catch(_){}
+    const f=await armarPDF(r);resp({file:f,name:f.name});}
+  catch(e){resp({error:String(e&&e.message||e)});}}
+if(PDF_WEB)modoPDFWeb(PDF_WEB);else{
+pintar(); arrancar().catch(e=>{console.error(e);toast('Error al iniciar: '+e.message,6000);ir('login',true);});}
 </script>
 <script>
 /* ojo para ver la contraseña: se agrega solo a cada casillero de clave (también a los que aparecen después) */
