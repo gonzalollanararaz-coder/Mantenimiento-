@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-6" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-7" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1172,7 +1172,8 @@ const P={
  hecho:()=>`<div class="c okmin">${S.ult&&S.ult.enviado?'✅ Registro enviado':'💾 Guardado en el celular <small>· se enviará con señal</small>'}</div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
    <div class="hecho2 t3"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',20)} WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',18)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',18)} Editar</button></div></div>
-   <div class="c"><div class="sec">Conclusión y recomendación <span class="dim">(informe PDF)</span></div>
+   <label class="c" style="display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;text-transform:none;letter-spacing:0;color:#e9ecef"><input type="checkbox" style="width:24px;height:24px;flex-shrink:0" ${pdfOn()?'checked':''} onchange="S.ult.pdf=this.checked;$('crBox').style.display=this.checked?'':'none'"><b style="font-size:16px">¿Va a generar informe en PDF?</b></label>
+   <div class="c" id="crBox" ${pdfOn()?'':'style="display:none"'}><div class="sec">Conclusión y recomendación <span class="dim">(informe PDF)</span></div>
     <div class="dim" style="font-size:12px;margin:-2px 0 6px">Se arman solas con los datos del reporte. Puedes cambiar o agregar texto y tocar Guardar.</div>
     <label>Conclusión</label><textarea id="crC" rows="5">${esc(crDe(S.ult.reg).c)}</textarea>
     <label>Recomendación <span class="dim">(una por línea)</span></label><textarea id="crR" rows="4">${esc(crDe(S.ult.reg).r)}</textarea>
@@ -1506,12 +1507,13 @@ function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo=
   const cuando=`El ${fd(r.fecha)}${r.turno?', durante el turno '+(r.turno==='NOCHE'?'noche':'día'):''}`;
   const quien=`equipo ${r.cod_sap}${eq?' ('+eq+')':''}`;
   const sis=[r.sistema?lw(r.sistema):'',d.subsistema?lw(d.subsistema):''];
+  const enSis=x=>/^sistema\b/i.test(x)?'el '+x:'el sistema '+x;
   if(mec){
-    P.push(r.descripcion?`${cuando}, se atendió al ${quien} por la siguiente falla: ${lw(r.descripcion)}.`:`${cuando}, se realizó una intervención correctiva en el ${quien}${sis[0]?', en el sistema de '+sis[0]:''}.`);
-    if(r.descripcion&&sis[0])P.push(`La revisión ubicó la falla en el sistema de ${sis[0]}${sis[1]?', sub-sistema '+sis[1]:''}.`);
-    if(d.modo_falla&&d.causa_raiz)P.push(`El modo de falla identificado fue ${lw(d.modo_falla)}, y la causa más probable, ${lw(d.causa_raiz)}.`);
-    else if(d.modo_falla)P.push(`El modo de falla identificado fue ${lw(d.modo_falla)}.`);
-    else if(d.causa_raiz)P.push(`La causa más probable fue ${lw(d.causa_raiz)}.`);
+    P.push(r.descripcion?`${cuando}, se atendió al ${quien} por la siguiente falla: ${lw(r.descripcion)}.`:`${cuando}, se realizó una intervención correctiva en el ${quien}${sis[0]?', en '+enSis(sis[0]):''}.`);
+    if(r.descripcion&&sis[0])P.push(`La revisión ubicó la falla en ${enSis(sis[0])}${sis[1]?', sub-sistema '+sis[1]:''}.`);
+    if(d.modo_falla&&d.causa_raiz)P.push(`La falla se manifestó como ${lw(d.modo_falla)}, debido probablemente a ${lw(d.causa_raiz)}.`);
+    else if(d.modo_falla)P.push(`La falla se manifestó como ${lw(d.modo_falla)}.`);
+    else if(d.causa_raiz)P.push(`La falla se debió probablemente a ${lw(d.causa_raiz)}.`);
     if(r.trabajo){const t=lw(r.trabajo);P.push(/^se\s/i.test(t)?`Como acción correctiva, ${t}.`:`Como acción correctiva se realizó lo siguiente: ${t}.`);}
   }else{
     const serv={LUBRICACION:'la lubricación',LLANTAS:'el servicio de neumáticos',GETS:'el servicio de herramientas de corte (GETs)',MNTTO_PREV:'el mantenimiento preventivo',PENDIENTE:'la inspección'}[r.modulo]||'el servicio';
@@ -1528,7 +1530,7 @@ function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo=
   const ori={'TIEMPO DE SERVICIO':'La falla se asocia al desgaste propio del tiempo de servicio del componente.','FALLA DE OPERACIÓN':'La falla se atribuye a la forma de operación del equipo.','SIN PARADA':'La intervención se hizo sin detener la operación del equipo.'}[r.origen_falla];
   if(mec&&ori)P.push(ori);
   if(r.estado_equipo==='INOPERATIVO')P.push(`Al cierre del reporte, el equipo continúa inoperativo${r.backlog?' hasta completar el trabajo pendiente':''}.`);
-  else P.push(mec?'Al término de los trabajos, el equipo quedó operativo y disponible para la operación.':'El equipo quedó operativo.');
+  else P.push(mec?'Al término de los trabajos, el equipo quedó operativo y disponible.':'El equipo quedó operativo.');
   return oracion(P.join(' '));}
 function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
   if(r.backlog)L.push(`Completar el trabajo pendiente: ${lw(r.backlog)}.`);
@@ -1540,6 +1542,8 @@ function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
   else if(r.modulo==='MNTTO_PREV')L.push('Programar el siguiente mantenimiento preventivo según el horómetro del equipo.');
   else L.push('Continuar con las inspecciones de rutina del equipo.');
   return L.join('\n');}
+/* la conclusión se muestra solo si va a generar el informe PDF (marcado, o ya tiene conclusión guardada) */
+const pdfOn=()=>{const u=S.ult;if(!u)return false;if(u.pdf==null){const d=(u.reg&&u.reg.detalle)||{};u.pdf=!!(d.conclusion||d.recomendacion);}return u.pdf;};
 const crDe=r=>{const d=r.detalle||{};return {c:d.conclusion||concluAuto(r),r:d.recomendacion||recoAuto(r)};};
 async function guardarCR(){const r=S.ult&&S.ult.reg;if(!r)return;if(cerrado(r.id))return toast('Este reporte ya fue validado: no se puede modificar.',5000);const it=S.COLA.find(x=>x.id===r.id);
   const c=$('crC').value.trim(),rc=$('crR').value.trim();
