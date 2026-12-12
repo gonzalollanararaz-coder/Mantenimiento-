@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.091226-4" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.121226-1" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -204,8 +204,8 @@ const ORIG3=['FALLA DE OPERACIÓN','TIEMPO DE SERVICIO','SIN PARADA'];
 const TIPOSF=[['MEC','Mecánico'],['ELE','Eléctrico'],['SOL','Soldadura'],['LUB','Lubricación'],['LLA','Llantas'],['GET','GETs'],['PM','PM'],['PEN','Pendiente']];
 const TIPOF={MEC:'and(modulo.eq.MECANICO,or(especialidad.is.null,especialidad.not.in.(ELECTRICISTA,SOLDADOR)))',ELE:'and(modulo.eq.MECANICO,especialidad.eq.ELECTRICISTA)',SOL:'and(modulo.eq.MECANICO,especialidad.eq.SOLDADOR)',
   LUB:'modulo.eq.LUBRICACION',LLA:'modulo.eq.LLANTAS',GET:'modulo.eq.GETS',PM:'modulo.eq.MNTTO_PREV',PEN:'modulo.eq.PENDIENTE'};
-const MSD=[['obra','Obra'],['eq','Equipo'],['tec','Técnico'],['est','Estado'],['ori','Origen de la falla']];
-const FIL={obra:new Set(),eq:new Set(),tec:new Set(),est:new Set(),ori:new Set(),tipos:new Set(),kInop:false,kPen:false,txt:''};
+const MSD=[['obra','Obra'],['eq','Equipo'],['tec','Técnico'],['est','Estado'],['ori','Origen de la falla'],['val','Validación']];
+const FIL={obra:new Set(),eq:new Set(),tec:new Set(),est:new Set(),ori:new Set(),val:new Set(),tipos:new Set(),kInop:false,kPen:false,txt:''};
 let CNT={inop:0,pen:0}, PER='7', VREG='tabla', GB='dia', AGMODE=null, SEC={};
 const pad=n=>String(n).padStart(2,'0');
 const nomC2=c=>[c.nombres,c.ap_paterno,c.ap_materno].filter(Boolean).join(' ');
@@ -214,6 +214,7 @@ function msOpts(id){
   if(id==='eq')return [{v:'OTRO',t:'OTRO · equipos no registrados'},...EQ.map(e=>({v:e.cod_sap,t:e.cod_sap+' · '+(e.equipo||'')}))];
   if(id==='tec')return COL.filter(c=>c.activo!==false).map(c=>({v:c.codigo,t:c.codigo+' · '+nomC2(c)}));
   if(id==='est')return [{v:'OPERATIVO',t:'Operativo'},{v:'INOPERATIVO',t:'Inoperativo'}];
+  if(id==='val')return Object.entries(VALN).map(([v,t])=>({v,t}));
   return ORIG3.map(o=>({v:o,t:o}));}
 function armarMS(){
   msBar.innerHTML=MSD.map(([id,l])=>`<span class="ms" data-id="${id}"><button class="act ms-b"><span>${l}</span><b class="ms-n"></b> ▾</button></span>`).join('');
@@ -270,6 +271,7 @@ function aplicarFiltros(q,sinKpi){
   if(FIL.obra.size)q=q.in('obra',[...FIL.obra]);if(FIL.eq.size)q=q.in('cod_sap',[...FIL.eq]);
   if(FIL.tec.size)q=q.overlaps('tecnicos',[...FIL.tec]);
   if(FIL.est.size)q=q.in('estado_equipo',[...FIL.est]);if(FIL.ori.size)q=q.in('origen_falla',[...FIL.ori]);
+  if(FIL.val.size){const v=[...FIL.val].filter(x=>x!=='SIN');q=q.or([FIL.val.has('SIN')?'val_estado.is.null':'',v.length?`val_estado.in.(${v.join(',')})`:''].filter(Boolean).join(','));}
   if(FIL.tipos.size)q=q.or([...FIL.tipos].map(k=>TIPOF[k]).join(','));
   const t=FIL.txt.replace(/[,()*%\\]/g,' ').trim();
   if(t)q=q.or(['cod_sap','descripcion','trabajo','sistema','componente','observacion'].map(c=>`${c}.ilike.*${t}*`).join(','));
@@ -295,6 +297,12 @@ const tipoDe=r=>{const m=r.modulo;if(m==='MECANICO'){const e=nrm(r.especialidad)
 function fila(r,PM){const x=(PM||PARX)[r.id],p=x?x.p:null,e=eqDeR(r)||{};let hrs='',curso=false;
   if(p){if(p.fin){hrs=hhmm(p.horas!=null?+p.horas:(new Date(p.fin)-new Date(p.inicio))/3600000);}else{hrs=hhmm((Date.now()-new Date(p.inicio))/3600000);curso=true;}}
   return {r,e,p,hrs,curso};}
+/* validación del reporte (supervisor → jefe de equipos), ver validacion.sql */
+const VALN={POR_VALIDAR:'Por validar',OBSERVADO:'Observado',VALIDADO:'Validado',APROBADO:'Aprobado',SIN:'Sin validación (anterior)'};
+const pillVal=r=>{const v=r.val_estado;if(!v)return '<span class="pill p-g" title="Reporte anterior al sistema de validación">—</span>';
+  const s=r.val_sup||{},j=r.val_jefe||{},h=Math.round((Date.now()-new Date(r.created_at||0).getTime())/3600000),tarde=v==='POR_VALIDAR'&&h>24;
+  const t=[s.nombre?`Supervisor: ${s.estado||''} · ${s.nombre} · ${s.fh||''}`:'',j.nombre?`Jefe: ${j.estado||''} · ${j.nombre} · ${j.fh||''}`:'',r.val_obs?'Observación: '+r.val_obs:'',tarde?`Sin validar hace ${h} h`:''].filter(Boolean).join('\n');
+  return `<span class="pill ${v==='OBSERVADO'||tarde?'p-b':v==='POR_VALIDAR'?'p-w':'p-ok'}" title="${esc(t)}">${tarde?'⚠ ':''}${VALN[v]||esc(v)}</span>`;};
 const pillEst=r=>r.estado_equipo?`<span class="pill ${r.estado_equipo==='INOPERATIVO'?'p-b':'p-ok'}">${esc(r.estado_equipo)}</span>`:'';
 const pillPen=r=>r.backlog?`<span class="pill ${r.backlog_estado==='CERRADO'?'p-g':'p-w'}">${r.backlog_estado==='CERRADO'?'cerrado':'abierto'}</span> ${esc(r.backlog)}`:'';
 const GORDR=['reg','eq','int','par','det','com'];
@@ -314,6 +322,7 @@ const COLS=[
  {k:'modo',g:'int',l:'Modo de falla',w:136,v:f=>(f.r.detalle||{}).modo_falla||''},
  {k:'causa',g:'int',l:'Causa raíz',w:170,v:f=>(f.r.detalle||{}).causa_raiz||''},
  {k:'est',g:'int',l:'Estado',w:92,c:1,h:f=>pillEst(f.r)},
+ {k:'val',g:'int',l:'Validación',w:100,c:1,key:1,h:f=>pillVal(f.r)},
  {k:'tur',g:'par',l:'Turno parada',w:104,v:f=>f.p?(f.p.turnos||''):''},
  {k:'fi',g:'par',l:'F. inicio',w:66,v:f=>f.p?dtF(f.p.inicio):''},
  {k:'hi',g:'par',l:'Hora ini.',w:56,c:1,v:f=>f.p?dtH(f.p.inicio):''},
