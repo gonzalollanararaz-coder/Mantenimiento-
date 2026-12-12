@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -243,7 +243,13 @@ select{pointer-events:none}
 .lst{padding:12px 16px 8px;color:var(--am);font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
 .lsl{overflow:auto;padding:0 8px 14px}
 .lso{padding:13px 12px;font-size:15px;color:#e9ecef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #2a3038;cursor:pointer}
-.lso.ph{color:var(--mu)}.lso.on{color:var(--am);font-weight:800;background:#2a2614;border-radius:10px}
+.lso.ph{color:var(--mu)}
+input[type=date]{pointer-events:none}
+.calh{display:flex;align-items:center;justify-content:space-between;padding:2px 14px 8px;color:#fff;font-size:17px;font-weight:800}
+.calh b{width:44px;height:40px;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--am);cursor:pointer;border-radius:10px;background:#262c33}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 10px}.calg span{text-align:center;padding:10px 0;font-size:16px;color:#e9ecef;border-radius:10px}
+.cals span{color:var(--mu);font-size:12.5px;font-weight:700;padding:4px 0}.calg .cd{cursor:pointer}.calg .cd.hoy{box-shadow:inset 0 0 0 1px var(--am)}.calg .cd.on{background:var(--am);color:#1c1500;font-weight:800}
+.calp{display:flex;justify-content:center;padding:10px 0 16px}.calp span{color:var(--am);font-weight:800;padding:8px 22px;border:1px solid var(--am);border-radius:99px;cursor:pointer}.lso.on{color:var(--am);font-weight:800;background:#2a2614;border-radius:10px}
 #camWrap{position:fixed;inset:0;z-index:95;background:#000;display:flex;flex-direction:column}
 #camVid{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
 .cambar{display:flex;justify-content:space-around;align-items:center;padding:18px 0 28px}
@@ -667,13 +673,13 @@ function cabecera(conHr){
   if(S.F.ch.turno==null)S.F.ch.turno=(ahora.getHours()>=7&&ahora.getHours()<19)?'DIA':'NOCHE';
   return `<div class="c"><div class="sec">Equipo y tiempo</div>
    ${e?`<label class="eqlab">${e&&e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':e?`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')} <span>· ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`:''}</label>`:''}
-   ${conHr?'':`<label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div>`}
+   ${conHr?'':`<label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','')}</div>`}
    ${e&&e.otro?`<label>Descripción del equipo (tipo, marca, modelo, placa)</label><input class="up" data-k="otroDesc" value="${esc(vF('otroDesc'))}" placeholder="Ej.: CAMIONETA HILUX PLACA ABC-123">`:''}
    <div id="eqInfo" hidden></div>
-   ${conHr?`<div class="eqhr"><div><label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','Buscar Cód. Equipo o nombre')}</div></div>
+   ${conHr?`<div class="eqhr"><div><label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','')}</div></div>
      <div><label>Hr / Km${e&&e.otro?' (opcional)':''}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"></div></div><div id="hrMsg" class="dim"></div>`:''}<div id="dupAv"></div>
    <div class="r2"><div><label>Fecha</label><input type="date" data-k="fecha" value="${esc(vF('fecha',hoyIso()))}"></div><div><label>Turno</label>${chips('turno',['DIA','NOCHE'])}</div></div>
-   <div class="r2"><div><label>Hora inicio</label><select class="hsel" data-k="hini">${horaOpts(vF('hini',media(ahora)),'')}</select></div><div><label>Hora fin</label><select class="hsel" data-k="hfin">${horaOpts(vF('hfin'),'— : —')}</select></div></div>
+   <div class="r2"><div><label>Hora inicio</label><select class="hsel" data-k="hini">${horaOpts(vF('hini',media(ahora)),'')}</select></div><div><label>Hora fin</label><select class="hsel" data-k="hfin">${horaOpts(vF('hfin'),'')}</select></div></div>
    <label>Técnicos (un solo trabajo, un registro)</label>
    <div class="eqcb" id="tecCb" style="position:relative;z-index:4"><div class="eqin tecin" onclick="tglTecLst()"><span id="tecSel">${tecSelTxt()}</span></div><i onclick="event.stopPropagation();tglTecLst()">▼</i>
     <div class="eqdrop" id="tecLst" style="display:none"></div></div>
@@ -685,7 +691,7 @@ function horaOpts(sel,ph){sel=String(sel||'').slice(0,5);const L=[];for(let h=0;
 /* técnicos: solo personal de la obra, sin supervisores */
 const esSup=c=>/SUPERV/.test(String(c.especialidad||'').toUpperCase());
 function tecsObra(){return S.COL.filter(c=>!esSup(c)&&(!S.obra||String(c.obra||'').toUpperCase()===String(S.obra).toUpperCase())).sort((a,b)=>String(a.ap_paterno).localeCompare(String(b.ap_paterno)));}
-function tecSelTxt(){return S.F.tec.length?S.F.tec.map(c=>`<b class="tg">${esc(c)}</b>`).join(' '):'<span style="color:#c9b98a;font-weight:500">— elegir técnicos —</span>';}
+function tecSelTxt(){return S.F.tec.length?S.F.tec.map(c=>`<b class="tg">${esc(c)}</b>`).join(' '):'&nbsp;';}
 /* OTRO: personal que no está en Colaboradores (taller tercero, representante de la marca). Se guarda como «OTRO: NOMBRE». */
 const esOtroTec=c=>/^OTRO:/.test(String(c));
 const nombreOtro=c=>String(c).replace(/^OTRO:\s*/,'');
@@ -859,7 +865,7 @@ function celCambio(i,f,v){guardarCampos();const t=S.F.tp[i];t.x=t.x||{};if(v==='
 function copiarFila1(){guardarCampos();const a=S.F.tp[0];S.F.tp.forEach((t,i)=>{if(!i)return;['m','b','o'].forEach(f=>{if(!t[f]){t[f]=a[f];t.x=t.x||{};t.x[f]=!!(a.x&&a.x[f]);}});});pintar();}
 /* lista con opción OTRO: al elegirla aparece un casillero para escribir */
 function selOtro(k,arr,ph){const v=vF(k),cust=v&&v!=='OTRO'&&!arr.includes(v);const sv=cust?'OTRO':v;
-  return `<select data-k="${k}" onchange="guardarCampos();if(this.value!=='OTRO')S.F['${k}_o']='';pintar()">${opts([...arr,'OTRO'],sv,'— elegir —')}</select>`
+  return `<select data-k="${k}" onchange="guardarCampos();if(this.value!=='OTRO')S.F['${k}_o']='';pintar()">${opts([...arr,'OTRO'],sv,'')}</select>`
    +(sv==='OTRO'?`<input class="up fill otro" data-k="${k}_o" value="${esc(cust?v:vF(k+'_o'))}" placeholder="${ph}">`:'');}
 const valOtro=k=>{const v=val(k);return v==='OTRO'?(up(val(k+'_o'))||''):(v||'');};
 const ORIG3=['FALLA DE OPERACIÓN','TIEMPO DE SERVICIO','SIN PARADA'];
@@ -883,7 +889,7 @@ function falEstado(e){const SIS=falSis(e);let libre=false,par=null;
     if(hab&&v==='OTRO'){libre=true;par=null;return {k,i,L,hab,otro:true};}
     const n=hab?L.find(x=>x.id===v)||null:null;par=n;return {k,i,L,hab,n};});}
 const FAL_L=['Sistema','Sub-sistema','Cómo falló <span class="dim">(Modo de falla)</span>','Por qué falló <span class="dim">(Causa raíz probable)</span>'];
-const FAL_PH=['— elegir sistema —','— elegir sub-sistema —','— elegir modo de falla —','— elegir causa —'];
+const FAL_PH=['','','',''];
 const FAL_TX=['Escribe el sistema','Escribe el sub-sistema (opcional)','Escribe el modo de falla (opcional)','Escribe la causa raíz (opcional)'];
 function falNivel(st){const {k,i}=st;let h=`<label>${FAL_L[i]}</label>`;
   if(st.libre)return h+`<input class="up" data-k="${k}_o" value="${esc(vF(k+'_o'))}" placeholder="${FAL_TX[i]}">`;
@@ -932,7 +938,7 @@ function repUnd(i,el){const v=up(el.value.trim());S.F.ins[i].n=v;const m=M('REPU
 function insumos(tipo,esp,tit){ const L=M(tipo,esp); const def=L[0];
   if(!S.F.ins.length&&def)S.F.ins=[{n:'',q:'',u:''}];
   return `<div class="c"><div class="sec">${tit}</div>
-   ${S.F.ins.map((x,i)=>`<div class="it"><select onchange="cambiaIns(${i},this.value,'${tipo}','${esp||''}')"><option value="">— elegir —</option>${L.map(m=>`<option ${!x.o&&m.valor===x.n?'selected':''}>${esc(m.valor)}</option>`).join('')}<option ${x.n==='NINGUNO'?'selected':''}>NINGUNO</option><option value="OTRO" ${x.o?'selected':''}>OTRO</option></select>
+   ${S.F.ins.map((x,i)=>`<div class="it"><select onchange="cambiaIns(${i},this.value,'${tipo}','${esp||''}')"><option value=""></option>${L.map(m=>`<option ${!x.o&&m.valor===x.n?'selected':''}>${esc(m.valor)}</option>`).join('')}<option ${x.n==='NINGUNO'?'selected':''}>NINGUNO</option><option value="OTRO" ${x.o?'selected':''}>OTRO</option></select>
      <input type="number" inputmode="decimal" placeholder="Cant." value="${esc(x.q)}" oninput="S.F.ins[${i}].q=this.value"><select onchange="S.F.ins[${i}].u=this.value">${opts(MV('UNIDAD'),x.u,'')}</select><span class="x" onclick="guardarCampos();S.F.ins.splice(${i},1);pintar()">✕</span></div>${x.o?`<input class="up fill otro" style="margin:-2px 0 8px" placeholder="Escribe el repuesto o insumo" value="${esc(x.n)}" oninput="S.F.ins[${i}].n=this.value.toUpperCase()">`:''}`).join('')}
    <span class="add" onclick="guardarCampos();S.F.ins.push({n:'',q:'',u:''});pintar()">+ agregar otro</span>
    <div class="dim">La unidad se pone sola según el insumo; se puede cambiar.</div></div>`;}
@@ -959,13 +965,34 @@ function cerrarCamara(){if(CAMS)CAMS.getTracks().forEach(t=>t.stop());CAMS=null;
 function disparar(){const v=$('camVid');if(!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
   c.getContext('2d').drawImage(v,0,0);c.toBlob(async b=>{cerrarCamara();if(b)await agregarFotos([new File([b],'foto.jpg',{type:'image/jpeg'})]);},'image/jpeg',.9);}
 /* ── Listas desplegables con el estilo de la app: cada opción en una sola fila ── */
-function abrirLista(sel){if(sel.disabled)return;const lab=sel.closest('div,.c')&&(sel.previousElementSibling&&sel.previousElementSibling.tagName==='LABEL'?sel.previousElementSibling.textContent:'');
+function abrirLista(sel){if(sel.disabled)return;
+  /* hora fin: por defecto, la hora de inicio + 30 min */
+  if(sel.dataset.k==='hfin'&&!sel.value){const hi=document.querySelector('select[data-k="hini"]');if(hi&&/^\d\d:\d\d$/.test(hi.value)){const t=(+hi.value.slice(0,2)*60+ +hi.value.slice(3)+30)%1440,v=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+    const k=[...sel.options].findIndex(o=>o.value===v);if(k>=0){sel.selectedIndex=k;sel.dispatchEvent(new Event('change',{bubbles:true}));}}}const lab=sel.closest('div,.c')&&(sel.previousElementSibling&&sel.previousElementSibling.tagName==='LABEL'?sel.previousElementSibling.textContent:'');
   const w=document.createElement('div');w.id='lsWrap';
-  w.innerHTML=`<div class="lscard">${lab?`<div class="lst">${esc(lab)}</div>`:''}<div class="lsl">${[...sel.options].map((o,i)=>`<div class="lso ${o.value===''?'ph':''} ${i===sel.selectedIndex?'on':''}" data-i="${i}">${esc(o.textContent)}</div>`).join('')}</div></div>`;
+  w.innerHTML=`<div class="lscard">${lab?`<div class="lst">${esc(lab)}</div>`:''}<div class="lsl">${[...sel.options].map((o,i)=>`<div class="lso ${o.value===''?'ph':''} ${i===sel.selectedIndex?'on':''}" data-i="${i}">${esc(o.textContent)||'—'}</div>`).join('')}</div></div>`;
   w.onclick=ev=>{const o=ev.target.closest('.lso');if(o){sel.selectedIndex=+o.dataset.i;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));}w.remove();};
   document.body.appendChild(w);const on=w.querySelector('.lso.on');if(on)on.scrollIntoView({block:'center'});}
+/* calendario propio: un toque en el día lo elige y se cierra (el del celular pide además «Aceptar») */
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function abrirFecha(inp){if(inp.disabled)return;const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const hoy=iso(new Date()),lab=inp.previousElementSibling&&inp.previousElementSibling.tagName==='LABEL'?inp.previousElementSibling.textContent:'Fecha';
+  let v=/^\d{4}-\d\d-\d\d$/.test(inp.value)?inp.value:hoy,a=+v.slice(0,4),m=+v.slice(5,7)-1;
+  const w=document.createElement('div');w.id='lsWrap';
+  const dib=()=>{const pri=(new Date(a,m,1).getDay()+6)%7,n=new Date(a,m+1,0).getDate();let c='';
+    for(let i=0;i<pri;i++)c+='<span></span>';
+    for(let d=1;d<=n;d++){const k=iso(new Date(a,m,d));c+=`<span class="cd ${k===inp.value?'on':''} ${k===hoy?'hoy':''}" data-d="${k}">${d}</span>`;}
+    w.innerHTML=`<div class="lscard"><div class="lst">${esc(lab)}</div><div class="calh"><b data-m="-1">‹</b><span>${MESES[m]} ${a}</span><b data-m="1">›</b></div>
+     <div class="calg cals">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="calg">${c}</div>
+     <div class="calp"><span data-d="${hoy}">Hoy</span></div></div>`;};
+  w.onclick=ev=>{const t=ev.target;if(t.dataset.m){m+=+t.dataset.m;if(m<0){m=11;a--;}if(m>11){m=0;a++;}dib();return;}
+    if(t.dataset.d){inp.value=t.dataset.d;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));w.remove();return;}
+    if(t===w)w.remove();};
+  dib();document.body.appendChild(w);}
 document.addEventListener('click',ev=>{if(document.getElementById('lsWrap')||document.getElementById('camWrap'))return;
-  const x=ev.clientX,y=ev.clientY;for(const sel of document.querySelectorAll('select')){const r=sel.getBoundingClientRect();
+  const x=ev.clientX,y=ev.clientY;
+  for(const inp of document.querySelectorAll('input[type=date]')){const r=inp.getBoundingClientRect();
+    if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ev.preventDefault();ev.stopPropagation();abrirFecha(inp);return;}}for(const sel of document.querySelectorAll('select')){const r=sel.getBoundingClientRect();
     if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ev.preventDefault();ev.stopPropagation();abrirLista(sel);return;}}},true);
 $('inFoto').onchange=async()=>{const fs=[...$('inFoto').files];$('inFoto').value='';await agregarFotos(fs);};
 $('inFotoG').onchange=async()=>{const fs=[...$('inFotoG').files];$('inFotoG').value='';await agregarFotos(fs);};
@@ -1019,8 +1046,8 @@ const P={
    <div class="r2"><div><label>Apellido paterno</label><input class="up fill" data-k="ap_paterno" value="${esc(vF('ap_paterno'))}" placeholder=" " oninput="prevCod()"></div>
    <div><label>Apellido materno</label><input class="up fill" data-k="ap_materno" value="${esc(vF('ap_materno'))}" placeholder=" "></div></div>
    <div class="hint" id="prevCod">En los reportes figurarás como: <b>—</b></div>
-   <label>Puesto de trabajo</label><select class="fill" data-k="especialidad">${opts(puestos(vF('especialidad')),vF('especialidad'),'— elegir —')}</select>
-   <label>Obra</label><select class="fill" data-k="obra"><option value="">— elegir obra —</option>${obrasAlta(up(vF('obra'))).map(o=>`<option value="${esc(o.c)}" ${o.c===up(vF('obra'))?'selected':''}>${esc(o.n?o.c+' / '+o.n:o.c)}</option>`).join('')}</select>
+   <label>Puesto de trabajo</label><select class="fill" data-k="especialidad">${opts(puestos(vF('especialidad')),vF('especialidad'),'')}</select>
+   <label>Obra</label><select class="fill" data-k="obra"><option value=""></option>${obrasAlta(up(vF('obra'))).map(o=>`<option value="${esc(o.c)}" ${o.c===up(vF('obra'))?'selected':''}>${esc(o.n?o.c+' / '+o.n:o.c)}</option>`).join('')}</select>
    ${S.pant==='alta'?`<label>Correo (opcional)</label><input type="email" data-k="email" value="${esc(vF('email'))}" placeholder="Si no tienes, déjalo vacío">
    <label>Crea tu clave (mín. 6)</label><input class="fill" type="password" data-k="pass" placeholder=" ">`:''}
    <button class="btn b-y" onclick="${S.pant==='alta'?'registrarme()':'guardarPerfil()'}">${S.pant==='alta'?'Registrarme':'Guardar mis datos'}</button>
@@ -1068,14 +1095,14 @@ const P={
    <label>Descripción de la falla</label><textarea class="up" rows="2" data-k="desc">${esc(vF('desc'))}</textarea>
    ${S.FAL.length?falNivel(FE[2])+falNivel(FE[3]):`<label>Modo de falla <span class="dim">(cómo falló)</span></label>${selOtro('modo',listaM('MODO_FALLA',MODOS_F),'Escribe el modo de falla')}
    <label>Causa raíz <span class="dim">(por qué falló)</span></label>${selOtro('causa',listaM('CAUSA_RAIZ',CAUSAS_R),'Escribe la causa raíz')}`}
-   <label>Trabajo realizado</label><textarea class="up" rows="2" data-k="trabajo" placeholder="Describe el trabajo que se hizo">${esc(vF('trabajo'))}</textarea>
+   <label>Trabajo realizado</label><textarea class="up" rows="2" data-k="trabajo">${esc(vF('trabajo'))}</textarea>
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}">
    <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
   </div>`+repuestos()+cierre();},
  LUBRICACION:()=>cabecera(true)+`<div class="c"><div class="sec">Lubricación</div>
    <label>Trabajo realizado</label>${chips('trabLub',MV('TRABAJO_LUB'),MV('TRABAJO_LUB')[0])}
-   <label>Punto / compartimiento</label><select data-k="punto">${opts(MV('PUNTO_LUB'),vF('punto'),'— elegir —')}</select>
+   <label>Punto / compartimiento</label><select data-k="punto">${opts(MV('PUNTO_LUB'),vF('punto'),'')}</select>
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+insumos('INSUMO',null,'Insumo y cantidad')+cierre(),
@@ -1460,21 +1487,50 @@ const RECO_CAT={'DESGASTE':'Programar el reemplazo preventivo del componente seg
   'REPUESTO':'Reportar el repuesto al proveedor (garantía) y verificar la calidad del lote de repuestos.'};
 const durTxt=r=>{const a=String(r.hora_ini||'').slice(0,5),b=String(r.hora_fin||'').slice(0,5);if(!/^\d\d:\d\d$/.test(a)||!/^\d\d:\d\d$/.test(b))return '';
   let m=(+b.slice(0,2)*60+ +b.slice(3))-(+a.slice(0,2)*60+ +a.slice(3));if(m<0)m+=1440;return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} h`;};
-function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},eq=[capWA(e.equipo),e.marca,e.modelo].filter(Boolean).join(' ');
-  const ca=[r.sistema,d.subsistema].filter(Boolean).map(capWA).join(' » ');
-  let t=`El equipo ${r.cod_sap}${eq?' ('+eq+')':''}`;
-  if(r.modulo==='MECANICO')t+=ca?` presentó una falla en ${ca}`:' fue intervenido';else t+=` recibió el servicio de ${capWA(TIT_WA[r.modulo]||'mantenimiento').toLowerCase()}`;
-  if(d.modo_falla)t+=`, con modo de falla "${capWA(d.modo_falla)}"`;
-  if(d.causa_raiz)t+=` y causa raíz probable "${capWA(d.causa_raiz)}"`;
-  t+='.';if(r.trabajo&&r.modulo==='MECANICO')t+=` Trabajo realizado: ${capWA(r.trabajo).replace(/\.?$/,'.')}`;
-  const n=(r.tecnicos||[]).length,q=(r.insumos||[]).length,du=durTxt(r);
-  if(du||n)t+=` La intervención${du?' tomó '+du:''}${n?' con '+n+' técnico'+(n>1?'s':''):''}${q?' y '+q+' repuesto'+(q>1?'s':''):''}.`;
-  return oracion(t+` El equipo queda ${r.estado_equipo||'OPERATIVO'}.`);}
-function recoAuto(r){const d=r.detalle||{},L=[];if(r.backlog)L.push(capWA(r.backlog).replace(/\.?$/,'.'));
-  const c=String(d.categoria_causa||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const k=Object.keys(RECO_CAT).find(x=>c.startsWith(x.normalize('NFD').replace(/[\u0300-\u036f]/g,'')));if(k)L.push(RECO_CAT[k]);
-  if(r.estado_equipo==='INOPERATIVO')L.push('Mantener el equipo fuera de servicio hasta completar la reparación.');
-  L.push('Hacer seguimiento al equipo en las próximas 50 horas de operación.');return L.join('\n');}
+/* texto del reporte dentro de una frase: tipo oración, sin punto final y con minúscula inicial (salvo siglas o códigos) */
+const lw=t=>{const c=capWA(t).replace(/[.\s]+$/,'');return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(c)?c.charAt(0).toLowerCase()+c.slice(1):c;};
+const yLista=L=>L.length<2?(L[0]||''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
+const durHum=r=>{const t=durTxt(r);if(!t)return '';const [h,m]=t.replace(' h','').split(':').map(Number);return [h?h+(h===1?' hora':' horas'):'',m?m+' minutos':''].filter(Boolean).join(' y ');};
+/* conclusión redactada a partir de los datos del reporte (reglas, sin costo) */
+function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo==='MECANICO',P=[];
+  const eq=[lw(e.equipo),e.marca?capWA(e.marca):'',e.modelo||''].filter(Boolean).join(' ');
+  const cuando=`El ${fd(r.fecha)}${r.turno?', durante el turno '+(r.turno==='NOCHE'?'noche':'día'):''}`;
+  const quien=`equipo ${r.cod_sap}${eq?' ('+eq+')':''}`;
+  const sis=[r.sistema?lw(r.sistema):'',d.subsistema?lw(d.subsistema):''];
+  if(mec){
+    P.push(r.descripcion?`${cuando}, se atendió al ${quien} por la siguiente falla: ${lw(r.descripcion)}.`:`${cuando}, se realizó una intervención correctiva en el ${quien}${sis[0]?', en el sistema de '+sis[0]:''}.`);
+    if(r.descripcion&&sis[0])P.push(`La revisión ubicó la falla en el sistema de ${sis[0]}${sis[1]?', sub-sistema '+sis[1]:''}.`);
+    if(d.modo_falla&&d.causa_raiz)P.push(`El modo de falla identificado fue ${lw(d.modo_falla)}, y la causa más probable, ${lw(d.causa_raiz)}.`);
+    else if(d.modo_falla)P.push(`El modo de falla identificado fue ${lw(d.modo_falla)}.`);
+    else if(d.causa_raiz)P.push(`La causa más probable fue ${lw(d.causa_raiz)}.`);
+    if(r.trabajo){const t=lw(r.trabajo);P.push(/^se\s/i.test(t)?`Como acción correctiva, ${t}.`:`Como acción correctiva se realizó lo siguiente: ${t}.`);}
+  }else{
+    const serv={LUBRICACION:'la lubricación',LLANTAS:'el servicio de neumáticos',GETS:'el servicio de herramientas de corte (GETs)',MNTTO_PREV:'el mantenimiento preventivo',PENDIENTE:'la inspección'}[r.modulo]||'el servicio';
+    let t=`${cuando}, se realizó ${serv}${r.modulo==='MNTTO_PREV'&&r.trabajo?' '+r.trabajo:''} ${r.modulo==='PENDIENTE'?'del':'al'} ${quien}`;
+    if(r.modulo==='LUBRICACION'){if(d.punto)t+=` en ${lw(d.punto)}`;if(r.trabajo)t+=` (${lw(r.trabajo)})`;}
+    if(r.modulo==='LLANTAS'){if(r.trabajo)t+=` (${lw(r.trabajo)})`;const n=(d.posiciones||[]).length;if(n)t+=`, con registro de ${n} posicion${n>1?'es':''}`;}
+    if(r.modulo==='GETS'){if(d.implemento)t+=` en ${lw(d.implemento)}`;const n=(d.componentes||[]).length;if(n)t+=`, con ${n} componente${n>1?'s':''} atendido${n>1?'s':''}`;}
+    if(r.modulo==='MNTTO_PREV'){const n=(d.tareas||[]).length;if(n)t+=`, completando ${n} tarea${n>1?'s':''} del plan`;}
+    P.push(t+'.');}
+  const rep=(r.insumos||[]).map(x=>lw(x.n)).filter(Boolean);
+  if(rep.length)P.push(rep.length===1?`Se utilizó ${rep[0]}.`:rep.length<=3?`Se utilizaron ${yLista(rep)}.`:`Se utilizaron ${rep.length} repuestos o insumos, entre ellos ${yLista(rep.slice(0,3))}.`);
+  const n=(r.tecnicos||[]).length,du=durHum(r),hh=v=>String(v||'').slice(0,5);
+  if(n||du)P.push(`${n?`El trabajo estuvo a cargo de ${n===1?'un técnico':n+' técnicos'}`:'El trabajo'}${du?`${n?' y':''} tomó ${du} (de ${hh(r.hora_ini)} a ${hh(r.hora_fin)})`:''}.`);
+  const ori={'TIEMPO DE SERVICIO':'La falla se asocia al desgaste propio del tiempo de servicio del componente.','FALLA DE OPERACIÓN':'La falla se atribuye a la forma de operación del equipo.','SIN PARADA':'La intervención se hizo sin detener la operación del equipo.'}[r.origen_falla];
+  if(mec&&ori)P.push(ori);
+  if(r.estado_equipo==='INOPERATIVO')P.push(`Al cierre del reporte, el equipo continúa inoperativo${r.backlog?' hasta completar el trabajo pendiente':''}.`);
+  else P.push(mec?'Al término de los trabajos, el equipo quedó operativo y disponible para la operación.':'El equipo quedó operativo.');
+  return oracion(P.join(' '));}
+function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
+  if(r.backlog)L.push(`Completar el trabajo pendiente: ${lw(r.backlog)}.`);
+  const c=String(d.categoria_causa||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const k=Object.keys(RECO_CAT).find(x=>c.startsWith(x.normalize('NFD').replace(/[̀-ͯ]/g,'')));if(k)L.push(RECO_CAT[k]);
+  if(r.origen_falla==='FALLA DE OPERACIÓN'&&k!=='OPERACI')L.push(RECO_CAT.OPERACI);
+  if(r.estado_equipo==='INOPERATIVO')L.push('Mantener el equipo fuera de servicio hasta completar la reparación y confirmar su funcionamiento con una prueba bajo carga.');
+  else if(mec)L.push(`Verificar en las próximas 50 horas de operación que la falla no se repita${d.subsistema?', con atención al sub-sistema de '+lw(d.subsistema):r.sistema?', con atención al sistema de '+lw(r.sistema):''}.`);
+  else if(r.modulo==='MNTTO_PREV')L.push('Programar el siguiente mantenimiento preventivo según el horómetro del equipo.');
+  else L.push('Continuar con las inspecciones de rutina del equipo.');
+  return L.join('\n');}
 const crDe=r=>{const d=r.detalle||{};return {c:d.conclusion||concluAuto(r),r:d.recomendacion||recoAuto(r)};};
 async function guardarCR(){const r=S.ult&&S.ult.reg;if(!r)return;if(cerrado(r.id))return toast('Este reporte ya fue validado: no se puede modificar.',5000);const it=S.COLA.find(x=>x.id===r.id);
   const c=$('crC').value.trim(),rc=$('crR').value.trim();
@@ -1578,7 +1634,7 @@ async function armarPDF(r){
   sec('6. CONCLUSIÓN Y RECOMENDACIÓN');
   const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',cr.r.split('\n').filter(Boolean).map(t=>'• '+t).join('\n')]]);
   /* 4. Firmas y validación al pie de cada hoja + número de página */
-  const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?new Date(fc).toLocaleString('es-PE',{dateStyle:'short',timeStyle:'short'}):'';
+  const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?(x=>{const z=n=>String(n).padStart(2,'0');return isNaN(x)?'':`${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;})(new Date(fc)):'';
   const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:antes?'NO APLICA':'PENDIENTE'},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
   const V=[['TÉCNICO RESPONSABLE',{estado:fi?'FIRMADO':'SIN FIRMA',nombre:reg[1]||r.registrado_por||'',codigo:r.registrado_por||'',fh:fhR},fi],
     ['V°B° SUPERVISOR DE EQUIPOS',vv(vs),vf(vs)],['JEFE DE EQUIPOS',vv(vj),vf(vj)]];
@@ -1699,7 +1755,7 @@ function tipoEq(e){const s=String(e&&e.equipo||'').normalize('NFD').replace(/[̀
 const eqSel=ctx=>ctx==='cq'?S.cq:S.F.eq;
 function eqCombo(ctx,ph){const sel=eqSel(ctx),e=sel?eqDe(sel):null,ab=S.eqAb===ctx||(ctx==='cq'&&!sel);
   return `<div class="eqcb ${ab?'ab':''} ${ctx==='f'?'fino':''}" id="eqCb" data-ctx="${ctx}">
-   <input id="eqIn" class="eqin up" ${(ctx==='cq'||!(ab&&S.eqf))?'readonly':''} autocomplete="off" placeholder="${ph||'— elegir equipo —'}" value="${ab?esc(S.eqf||''):sel?esc(sel):''}" onclick="tocarEq('${ctx}')" oninput="S.eqf=this.value;$('eqLst').innerHTML=eqGrupos('${ctx}')">
+   <input id="eqIn" class="eqin up" ${(ctx==='cq'||!(ab&&S.eqf))?'readonly':''} autocomplete="off" placeholder="${ph||''}" value="${ab?esc(S.eqf||''):sel?esc(sel):''}" onclick="tocarEq('${ctx}')" oninput="S.eqf=this.value;$('eqLst').innerHTML=eqGrupos('${ctx}')">
    <i onclick="event.stopPropagation();tglEq('${ctx}')">${ab?'▲':'▼'}</i>
    <div class="eqdrop" id="eqLst" style="${ab?'':'display:none'}">${ab?eqGrupos(ctx):''}</div></div>`;}
 function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
@@ -1714,7 +1770,7 @@ function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
 function abrirEq(ctx,si){const cb=$('eqCb'),l=$('eqLst'),i=$('eqIn');if(!cb)return;S.eqf='';
   if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';i.readOnly=true;i.placeholder='toca otra vez para escribir';cb.querySelector('i').textContent='▲';
     setTimeout(()=>{const z=$('eqLst');if(z&&z.scrollIntoView&&S.eqAb===ctx)z.scrollIntoView({block:'nearest',behavior:'smooth'});},350);}   // si el teclado tapa la lista, se desplaza para mostrarla
-  else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=true;i.placeholder='— elegir equipo —';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
+  else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=true;i.placeholder='';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
 function tglEq(ctx){abrirEq(ctx,!$('eqCb').classList.contains('ab'));}
 /* 1er toque: abre la lista (sin teclado) · 2do toque: escribir para filtrar */
 function tocarEq(ctx){const i=$('eqIn');if(!$('eqCb').classList.contains('ab')){abrirEq(ctx,true);return;}
