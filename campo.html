@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-10" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-11" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1507,6 +1507,44 @@ const durTxt=r=>{const a=String(r.hora_ini||'').slice(0,5),b=String(r.hora_fin||
 const lw=t=>{const c=capWA(t).replace(/[.\s]+$/,'');return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(c)?c.charAt(0).toLowerCase()+c.slice(1):c;};
 const yLista=L=>L.length<2?(L[0]||''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
 const durHum=r=>{const t=durTxt(r);if(!t)return '';const [h,m]=t.replace(' h','').split(':').map(Number);return [h?h+(h===1?' hora':' horas'):'',m?m+' minutos':''].filter(Boolean).join(' y ');};
+/* artículo de una frase según su primera palabra (reglas de género y número del castellano; sin artículo si empieza con verbo, sigla o determinante) */
+const ART_M=new Set(['AGUA','SISTEMA','PROBLEMA','ESQUEMA','DIA','MAPA','CLIMA','PROGRAMA','TEMA','INTERCOOLER','SOFTWARE','ADBLUE']);
+function artDe(t){const w0=String(t||'').trim().split(/[\s,:;/(]+/)[0]||'';if(!w0)return '';
+  const w=w0.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+  if(/^(UN|UNA|UNOS|UNAS|OTRO|OTRA|OTROS|OTRAS|NO|SIN|POR|CON|EL|LA|LOS|LAS|SE|SU|SUS|MAS|MUY)$/.test(w))return '';
+  if(w0.length>1&&w0===w0.toUpperCase()&&!/[a-záéíóúñ]/.test(w0)&&/^[A-Z0-9-]{2,5}$/.test(w))return '';   // sigla (PTO, ECM, DPF)
+  if(ART_M.has(w))return 'el';
+  if(/(AR|ER|IR)$/.test(w)&&w.length>3)return '';                                                   // verbo (mover, cambiar)
+  if(/S$/.test(w)&&w.length>3)return /(AS|IONES|DADES)$/.test(w)?'las':'los';
+  return /(A|ION|DAD|TAD|TUD|UMBRE|SIS)$/.test(w)?'la':'el';}
+const conArt=t=>{const a=artDe(t);return a?a+' '+t:t;};
+const deArt=t=>{const a=artDe(t);return a==='el'?'del '+t:a?'de '+a+' '+t:'de '+t;};
+/* sistema dentro de una frase: «del motor», «de los frenos», «del sistema hidráulico» (si el nombre es un adjetivo) */
+const sisFrase=t=>{const x=lw(t);if(!x)return '';if(/^sistema\b/i.test(x))return 'del '+x;if(/^[a-záéíóúñ]+ic[oa]\b/i.test(x))return 'del sistema '+x;return deArt(x);};
+/* ANÁLISIS DE FALLA redactado con los datos del reporte:
+   «Sobrecalentamiento del motor ocasionado por el termostato trabado cerrado, con pérdida de transferencia de calor en el sub-sistema de refrigeración.» */
+function analisisTxt(r){const d=r.detalle||{},modo=d.modo_falla?lw(d.modo_falla):'',causa=d.causa_raiz?lw(d.causa_raiz):'',sub=d.subsistema?lw(d.subsistema):'';
+  const sisN=r.sistema?lw(r.sistema):'',sisP=r.sistema?sisFrase(r.sistema):'';
+  /* mecanismo del modo de falla (Configuración → Sistemas y modos de falla) */
+  let mec='';const cm=String(d.falla_cod||'').split('-').slice(0,3).join('-');
+  const nm=(S.FAL||[]).find(n=>n.nivel==='MODO'&&((cm&&n.codigo===cm)||up(n.nombre)===up(d.modo_falla||'')));if(nm&&nm.mecanismo)mec=lw(nm.mecanismo);
+  /* el modo ya nombra al sistema («Motor se apaga»): no repetirlo */
+  const raiz=x=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/^sistema\s+(de\s+)?/,'').split(/[\s/(]+/)[0].slice(0,5);
+  const yaSis=sisN&&modo&&modo.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(raiz(sisN));
+  const subF=sub?(/^sistemas\b/i.test(sub)?` en los ${sub}`:/^sistema\b/i.test(sub)?` en el ${sub}`:` en el sub-sistema de ${sub}`):'';
+  const ocas=x=>({la:'ocasionada',las:'ocasionadas',los:'ocasionados'}[artDe(x)]||'ocasionado');
+  const aArt=x=>{const c=conArt(x);return /^el\s/.test(c)?'al '+c.slice(3):'a '+c;};
+  /* modo corto («Sobrecalentamiento») → «… del motor ocasionado por …»; modo que es una frase («Luces no funcionan», «Tolva no levanta / …») → el sistema va al final */
+  const frase=/[\/:]|(^|\s)(no|se)\s/i.test(modo)||modo.split(/\s+/).length>4;
+  let t;
+  if(modo){const cab=modo.charAt(0).toUpperCase()+modo.slice(1);
+    if(!frase)t=`${cab}${sisP&&!yaSis?' '+sisP:''}${causa?` ${ocas(modo)} por ${conArt(causa)}`:''}${mec?`, con ${mec}${subF}`:subF?','+subF:''}.`;
+    else{const fin=`${subF}${sisP&&!yaSis?(subF?' ':' en ')+(subF?sisP:sisP.replace(/^del /,'el ').replace(/^de /,'')):''}`;
+      t=`${cab}${causa?`, debido ${aArt(causa)}`:''}${mec?`, con ${mec}${fin}`:fin?','+fin:''}.`;}}
+  else if(causa)t=`Falla${sisP?' '+sisP:''} ocasionada por ${conArt(causa)}${subF?','+subF:''}.`;
+  else if(sisP)t=`Falla${' '+sisP}${subF?','+subF:''}.`;
+  else return '';
+  return t.replace(/\s+/g,' ').replace(/ ,/g,',');}
 /* conclusión redactada a partir de los datos del reporte (reglas, sin costo) */
 function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo==='MECANICO',P=[];
   const eq=[lw(e.equipo),e.marca?capWA(e.marca):'',e.modelo||''].filter(Boolean).join(' ');
@@ -1633,7 +1671,7 @@ async function armarPDF(r){
   sec(mec?'3.1. INFORME DE SERVICIO':'3. INFORME DE SERVICIO');
   const tInt=`${fd(r.fecha)} ${hh(r.hora_ini)}${r.hora_fin?' – '+fd(r.fecha)+' '+hh(r.hora_fin):''}${du?' · '+du:''}`;
   let F=[];
-  if(mec){const an=[`Sistema: ${up(r.sistema||'—')}${d.subsistema?' » Sub-sistema: '+up(d.subsistema):''}`,d.modo_falla?'Modo: '+capWA(d.modo_falla):'',d.causa_raiz?'Causa raíz: '+capWA(d.causa_raiz)+(d.falla_cod?' ('+d.falla_cod+')':''):''].filter(Boolean).join('\n');
+  if(mec){const an=[analisisTxt(r),d.falla_cod?'Código de falla: '+d.falla_cod:''].filter(Boolean).join('\n');
     F=[['DESCRIPCIÓN DE FALLA',oracion(capWA(r.descripcion))],['ANÁLISIS DE FALLA',an],['TRABAJO REALIZADO',oracion(capWA(r.trabajo))],['ORIGEN DE FALLA',capWA(r.origen_falla)],['TIEMPO DE INTERVENCIÓN',tInt],['TRABAJO PENDIENTE',oracion(capWA(r.backlog))||'Ninguno']];}
   else{F=B.filter(x=>x.k!=='Insumos').map(x=>[up(x.k),x.lista?x.lista.map(t=>'• '+t).join('\n'):x.v]);F.push(['TIEMPO DE INTERVENCIÓN',tInt]);if(r.backlog)F.push(['TRABAJO PENDIENTE',capWA(r.backlog)]);}
   const p=d.parada;if(p&&p.inicio)F.push(['PARADA DEL EQUIPO',p.fin?`${fhTxt(p.inicio)} – ${fhTxt(p.fin)}`:'Parado desde '+fhTxt(p.inicio)]);
