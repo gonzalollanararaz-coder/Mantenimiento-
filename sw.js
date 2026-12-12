@@ -1,7 +1,7 @@
 /* Service Worker — Maestro de Equipos UDE
    Guarda la app en el navegador para que abra sin internet.
    Los datos NO se guardan aquí: eso lo maneja IndexedDB en cada página. */
-const CACHE = 'gllr-app-v67';
+const CACHE = 'gllr-app-v68';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -65,6 +65,7 @@ self.addEventListener('fetch', ev => {
   const url = new URL(req.url);
   if (url.hostname.endsWith('.supabase.co')) return;      // la API siempre va a la red
   if (url.searchParams.has('_v')) return;                 // revisión de versión: directo a la red, sin guardar copia
+  if (url.searchParams.has('pdf')) return;                // informe PDF de la web (campo.html?pdf=id): directo a la red, sin guardar copia
 
   // Primero la red (última versión). Con señal débil (obra/mina), a los 5 s se abre la copia
   // guardada DE ESA MISMA PÁGINA. Nunca se reemplaza una página por otra: antes, si config.html

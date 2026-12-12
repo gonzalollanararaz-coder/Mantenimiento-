@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-2" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.121226-3" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -652,6 +652,7 @@ function detTxt(r){const d=r.detalle||{};
   return '';}
 async function detalle(r){const e=eqDeR(r);
   document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="md"><div class="mc"><div class="mh"><h3>${esc(MODN[r.modulo]||r.modulo)} · ${esc(r.cod_sap)} · ${fd(r.fecha)}</h3><div class="spacer"></div>
+   <button class="act" id="mdPdf" title="Mismo informe de 2 hojas de la app, con las firmas y sellos de validación">&#128196; Informe PDF</button>
    ${esAdmin()?'<button class="act" id="mdEd">✎ Editar</button><button class="act rojo" id="mdAnu">Eliminar</button>':''}<button class="act" id="mdX">Cerrar</button></div><div class="mb">
    ${valBloque(r)}
    <div class="kv"><b>Equipo</b><span>${esc(r.cod_sap)} · ${esc(e?e.equipo+' '+(e.modelo||''):'')}</span><b>Obra · turno</b><span>${esc(r.obra||'')} · ${esc(r.turno||'')}</span>
@@ -670,10 +671,26 @@ async function detalle(r){const e=eqDeR(r);
   mdX.onclick=cerrar; md.addEventListener('click',ev=>{if(ev.target.id==='md')cerrar();});
   if(document.getElementById('mdAnu'))mdAnu.onclick=async()=>{cerrar();await borrarReg(r);};
   if(document.getElementById('mdEd'))mdEd.onclick=()=>{cerrar();editarReg(r);};
+  mdPdf.onclick=()=>informeWeb(r,mdPdf);
   md.querySelectorAll('[data-va]').forEach(b=>b.onclick=()=>validarWeb(r,b.dataset.va,cerrar));
   if((r.fotos||[]).length){const urls=await Promise.all(r.fotos.map(p=>sb.storage.from('pdm-fotos').createSignedUrl(p,3600).then(x=>x.data&&x.data.signedUrl).catch(()=>null)));
     const box=document.getElementById('mdF');if(box)box.innerHTML=urls.map(u=>u?`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}"></a>`:'<span class="dim">no disponible</span>').join('');}
 }
+
+/* Informe PDF: lo arma la misma app (campo.html?pdf=<id>) en un marco oculto, con la sesión de la web,
+   para que salga idéntico al de la app (2 hojas, firmas y sellos de validación) */
+function informeWeb(r,btn){const w=window.open('','_blank');
+  if(w){w.document.title='Informe PDF';w.document.body.innerHTML='<p style="font:15px Arial;padding:24px;color:#1F3864">Armando el informe PDF de '+esc(r.cod_sap)+'…</p>';}
+  const t0=btn.innerHTML;btn.disabled=true;btn.innerHTML='Armando PDF…';
+  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0';fr.src='campo.html?pdf='+encodeURIComponent(r.id);
+  let fin=false;const terminar=(err,f)=>{if(fin)return;fin=true;removeEventListener('message',oir);clearTimeout(to);setTimeout(()=>fr.remove(),500);btn.disabled=false;btn.innerHTML=t0;
+    if(err){if(w)w.close();return alert('No se pudo generar el informe PDF: '+err);}
+    const u=URL.createObjectURL(f);
+    if(w&&!w.closed)w.location.href=u;else{const a=document.createElement('a');a.href=u;a.download=f.name||'Informe.pdf';document.body.appendChild(a);a.click();a.remove();}
+    setTimeout(()=>URL.revokeObjectURL(u),300000);};
+  const oir=ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.gllrPdf!==r.id)return;terminar(ev.data.error||null,ev.data.file);};
+  const to=setTimeout(()=>terminar('tardó demasiado (revisa la conexión)'),90000);
+  addEventListener('message',oir);document.body.appendChild(fr);}
 
 /* ═══════════ PENDIENTES ═══════════ */
 async function pintarPen(){const v=document.getElementById('v-pen');v.innerHTML='<div class="card vacio">Cargando…</div>';
