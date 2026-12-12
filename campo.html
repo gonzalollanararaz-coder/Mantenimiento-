@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-5" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.121226-6" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -490,7 +490,7 @@ async function arrancar(){
   S.user=session.user;
   if(S.online){
     const {data:p,error}=await sb.from('profiles').select('id,nombre,rol,estado,paginas,email').eq('id',S.user.id).single();
-    if(!error&&p){try{const {data:v,error:ev}=await sb.from('profiles').select('valida,firma,superadmin').eq('id',S.user.id).single();if(!ev&&v)Object.assign(p,v);}catch(_){}S.perfil=p;DB.set('perfil',p);}
+    if(!error&&p){for(const c of ['valida,firma,superadmin','valida,firma']){try{const {data:v,error:ev}=await sb.from('profiles').select(c).eq('id',S.user.id).single();if(!ev&&v){Object.assign(p,v);break;}}catch(_){}}S.perfil=p;DB.set('perfil',p);}
   }
   if(!S.perfil){ir('login',true);return;}
   if(S.perfil.estado!=='aprobado'||(S.perfil.rol!=='admin'&&!(Array.isArray(S.perfil.paginas)&&S.perfil.paginas.includes('campo')))){ir('espera',true);return;}

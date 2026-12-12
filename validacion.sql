@@ -87,7 +87,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   pr record; r record; v_ok int := 0; v_err jsonb := '[]'::jsonb; v_fh text; v_val text; v_super boolean;
   v_acc text := upper(coalesce(p_accion, '')); v_jefe boolean; v_com text := nullif(trim(coalesce(p_comentario, '')), '');
-  yo jsonb; s_id jsonb; j_id jsonb; v_sup jsonb; v_jf jsonb; v_est text; v_nivel text;
+  v_obra text; yo jsonb; s_id jsonb; j_id jsonb; v_sup jsonb; v_jf jsonb; v_est text; v_nivel text;
 begin
   select p.id, p.rol, p.valida, p.proyectos, p.firma, p.nombre, coalesce(p.demo, false) as demo, coalesce(p.superadmin, false) as superadmin into pr
     from public.profiles p where p.id = auth.uid();
@@ -106,6 +106,7 @@ begin
   -- identidad de una persona (nombre y código de colaborador, firma de su perfil)
   yo := (select jsonb_build_object('uid', p.id, 'codigo', coalesce(c.codigo, ''), 'nombre', coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), 'firma', p.firma)
            from public.profiles p left join public.pdm_colaboradores c on c.user_id = p.id where p.id = auth.uid() limit 1);
+  select c.obra into v_obra from public.pdm_colaboradores c where c.user_id = auth.uid() limit 1;
   s_id := yo; j_id := yo;
   if p_como_sup is not null then
     s_id := (select jsonb_build_object('uid', p.id, 'codigo', coalesce(c.codigo, ''), 'nombre', coalesce(nullif(trim(concat_ws(' ', c.nombres, c.ap_paterno, c.ap_materno)), ''), p.nombre, ''), 'firma', p.firma)
@@ -122,7 +123,9 @@ begin
   for r in select * from public.pdm_registros where id = any(p_ids) for update loop
     begin
       if coalesce(r.anulado, false) then raise exception 'anulado'; end if;
-      if pr.rol <> 'admin' and r.obra is not null and not (r.obra = any(coalesce(pr.proyectos, '{}'::text[]))) then raise exception 'otra obra'; end if;
+      -- obras: las marcadas en «Obras que ve»; sin obras marcadas, o con obra principal UDE, ve todas
+      if pr.rol <> 'admin' and r.obra is not null and coalesce(array_length(pr.proyectos, 1), 0) > 0
+         and not (r.obra = any(pr.proyectos)) and coalesce(v_obra, '') not in (r.obra, 'UDE') then raise exception 'otra obra (%): márcala en Usuarios → Obras que ve', r.obra; end if;
       if (yo->>'codigo') <> '' and r.registrado_por = yo->>'codigo' then raise exception 'es tu propio reporte'; end if;
       if (s_id->>'codigo') <> '' and r.registrado_por = s_id->>'codigo' and p_como_sup is not null then raise exception 'el supervisor elegido registró el reporte'; end if;
       v_sup := r.val_sup; v_jf := r.val_jefe;
