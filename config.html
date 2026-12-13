@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-4" data-pagina="Configuración">
+<meta name="gllr-version" content="V.131226-5" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -86,7 +86,7 @@ const nrm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase()
 const $=id=>document.getElementById(id);
 const P={eq:'Equipos',pms:'PM-S',comb:'Combustible',sos:'SOS',neu:'Neumáticos',pdm:'Parte diario',app:'App REPORTE'};
 const ESPS=['','MECANICO','SOLDADOR','ELECTRICISTA'], UNDS=['','UND','GAL','L','LB','KG','KIT','M','JGO'];
-const FAMS=['EX','CF','TO','MN','PR','MC'];
+const FAMS=['EX','CF','TO','MN','PR','MC','MH'];
 /* columnas de las listas de pdm_maestros */
 const C_VAL={k:'valor',l:'Valor',t:'txt',up:1}, C_ORD={k:'orden',l:'Orden',t:'num'}, C_ACT={k:'activo',l:'Activo',t:'bool'};
 const C_SEG={k:'seguimiento',l:'En seguimiento',t:'bool'};
@@ -139,10 +139,8 @@ const G=[
   {id:'neumo',l:'Modelos de llanta',u:['app','neu'],tb:'neu_param_modelo',key:'id',orden:'marca',cols:[{k:'marca',l:'Marca',t:'txt',up:1},{k:'modelo',l:'Modelo / diseño',t:'txt',up:1},{k:'medida',l:'Medida (opcional)',t:'txt',up:1}],d:'Modelos que la app REPORTE ofrece según la marca elegida. Los que un técnico escribe con OTRO se agregan solos.'},
   {id:'neueq',l:'Neumáticos por equipo',u:['app','neu'],tb:'pdm_neu_equipo',key:'id',orden:'orden',cols:[{k:'equipo',l:'Cód. equipo',t:'txt',up:1},{k:'tipo_equipo',l:'Tipo de equipo',t:'txt',up:1},{k:'marca',l:'Marca equipo',t:'txt',up:1},{k:'modelo',l:'Modelo equipo',t:'txt',up:1},{k:'cod_sap',l:'Cód. SAP llanta',t:'txt',up:1},{k:'descripcion',l:'Descripción',t:'txt',up:1},{k:'medida',l:'Medida',t:'txt',up:1},{k:'cant',l:'Cantidad',t:'num'},{k:'um',l:'UM',t:'txt',up:1},C_ORD,C_ACT],d:'Llantas que lleva cada equipo (maestro de neumáticos). En la app REPORTE → Llantas, al elegir el equipo se proponen el n° de posiciones y la medida, y solo se ofrecen sus medidas. Un equipo sin filas ve todas las medidas.'}]},
  {g:'GETs',it:[
-  pdm('GET','Componentes GET por familia',['pdm','app'],[{k:'familia',l:'Familia',t:'sel',o:FAMS},{k:'grupo',l:'Grupo GET',t:'txt',up:1},{k:'aplicacion',l:'Aplicación',t:'txt'},{k:'valor',l:'Componente',t:'txt',up:1},C_UND,C_ORD,C_ACT],
-   'Herramientas de corte que ve cada tipo de equipo en la app (familia = letras 2 y 3 del código: EEX040 → EX). Se usa solo si el modelo del equipo no está en «GETs por modelo de equipo».'),
-  {id:'getm',l:'GETs por modelo de equipo',u:['app'],tb:'pdm_get_modelo',key:'id',orden:'orden',cols:[{k:'modelo',l:'Modelo equipo',t:'txt',up:1},{k:'sistema',l:'Sistema / implemento',t:'txt',up:1},{k:'cod_sap',l:'Cód. SAP',t:'txt',up:1},{k:'descripcion',l:'Descripción',t:'txt',up:1},{k:'nro_parte',l:'N° de parte',t:'txt',up:1},{k:'cant',l:'Cant. requerida',t:'num'},C_ORD,C_ACT],
-   d:'Maestro de GETs: qué componentes (código SAP, n° de parte y cantidad) lleva cada modelo de equipo. En la app REPORTE → GETs, si el modelo del equipo empieza con este texto (ej. PC390LC → PC390LC-11) solo se muestran estos componentes.'}]}];
+  {id:'getm',l:'GETs por equipo',u:['app'],tb:'pdm_get_modelo',key:'id',orden:'orden',cols:[{k:'tipo_equipo',l:'Equipo',t:'txt',up:1},{k:'familia',l:'Familia',t:'sel',o:FAMS},{k:'modelo',l:'Modelo',t:'txt',up:1},{k:'sistema',l:'Implemento',t:'txt',up:1},{k:'grupo',l:'Grupo GET',t:'txt',up:1},{k:'descripcion',l:'Componente',t:'txt',up:1},{k:'nro_parte',l:'N° de parte',t:'txt',up:1},{k:'cant',l:'Cant. req.',t:'num'},C_UND,C_ORD,C_ACT],
+   d:'Maestro único de GETs (herramientas de corte). En la app REPORTE → GETs, si el modelo del equipo empieza con el Modelo de la lista (ej. 420 → 420F2; D8 no toma D85) se muestran solo sus componentes, con N° de parte y cantidad requerida. Si el modelo no está, se muestran los componentes de todos los modelos de su familia (letras 2 y 3 del código: EEX040 → EX, EMH001 → MH), sin N° de parte ni cantidad. La columna Equipo es solo de referencia.'}]}];
 const L_ALL=G.flatMap(g=>g.it);
 const D={},E={}; let YO={}, sel=null;
 const filasDe=x=>{let r=D[x.tb]||[];if(x.filtro)r=r.filter(o=>Object.entries(x.filtro).every(([k,v])=>o[k]===v));
@@ -179,7 +177,7 @@ function pintarEd(){const x=L_ALL.find(i=>i.id===sel);if(!x){$('ed').innerHTML='
     body=`<div class="form">${x.cols.map(c=>`<label>${c.l}${ctl(c,r[c.k],`data-s="${c.k}"`)}${c.h?`<small>${c.h}</small>`:''}</label>`).join('')}</div>`;}
   else body=`<div class="tw"><table><thead><tr>${x.cols.map(c=>`<th>${c.l}</th>`).join('')}${ro?'':'<th></th>'}</tr></thead><tbody>
     ${R.map(r=>`<tr>${x.cols.map(c=>`<td>${ro?esc(r[c.k]??''):ctl(c,r[c.k],`data-k="${esc(r[x.key])}" data-c="${c.k}"`)}</td>`).join('')}${ro?'':`<td><button class="x" data-del="${esc(r[x.key])}" title="Eliminar">✕</button></td>`}</tr>`).join('')||`<tr><td colspan="${x.cols.length+1}" class="vacio">Sin valores.</td></tr>`}
-    ${ro?'':`<tr class="nueva">${x.cols.map(c=>`<td>${c.t==='bool'?'':ctl(c,c.k==='orden'?(Math.max(0,...R.map(r=>+r.orden||0))+1):(x.id==='pdm_GET'&&c.k==='unidad'?'UND':null),`data-n="${c.k}"`)}</td>`).join('')}<td><button class="btn pri" id="add" style="height:24px;padding:0 8px">+</button></td></tr>`}</tbody></table></div>`;
+    ${ro?'':`<tr class="nueva">${x.cols.map(c=>`<td>${c.t==='bool'?'':ctl(c,c.k==='orden'?(Math.max(0,...R.map(r=>+r.orden||0))+1):(x.id==='getm'&&c.k==='unidad'?'UND':null),`data-n="${c.k}"`)}</td>`).join('')}<td><button class="btn pri" id="add" style="height:24px;padding:0 8px">+</button></td></tr>`}</tbody></table></div>`;
   $('ed').innerHTML=head+body+`<div class="meta"><span>${x.single?'1 registro':R.length+' valores'}</span><span>Tabla: ${x.tb}</span><span>${ro?'Solo lectura':'Se guarda al salir de cada casilla'}</span></div>`;
   conectar(x);}
 const marca=el=>{el.classList.add('okf');setTimeout(()=>el.classList.remove('okf'),700);};
@@ -474,7 +472,7 @@ window.abrirLista=abrirLista; window.cargar=async()=>{await cargarDatos();pintar
   if(!session){document.body.innerHTML='<div class="vacio"><h2>Sesión no iniciada</h2></div>';return;}
   const {data:p}=await sb.from('profiles').select('id,nombre,rol,estado').eq('id',session.user.id).single();YO=p||{};
   if(!p||p.rol!=='admin'){document.body.innerHTML='<div class="vacio"><h2>Solo administradores</h2><p>La configuración la editan los administradores.</p></div>';return;}
-  await cargarDatos();sel=(location.hash||'').slice(1)||'pdm_GET';if(!L_ALL.find(i=>i.id===sel))sel='pdm_GET';pintarSide();pintarEd();pintarMap();})();
+  await cargarDatos();sel=(location.hash||'').slice(1)||'getm';if(!L_ALL.find(i=>i.id===sel))sel='getm';pintarSide();pintarEd();pintarMap();})();
 </script>
 <style>.ver-pag{position:fixed;right:8px;bottom:4px;font:600 10px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#8a939c;background:rgba(255,255,255,.88);border:1px solid #e3e6e9;padding:1px 7px;border-radius:6px;z-index:9000;pointer-events:none}</style>
 <script>(function(){var m=document.querySelector('meta[name="gllr-version"]');if(!m)return;var d=document.createElement('div');d.className='ver-pag';d.textContent=(m.getAttribute('data-pagina')||'')+' · '+m.content;document.body.appendChild(d);})();</script>

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-3" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.131226-1" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -872,9 +872,9 @@ async function crearCuenta(email,clave,nombre,d){
 
 /* ═══════════ DATOS MAESTROS ═══════════ */
 const TIPOS=[['ESPECIALIDAD','Especialidades'],['ACCION','Acciones (trabajo realizado)'],['REPUESTO','Repuestos'],['INSUMO','Insumos (lubricación / PM)'],
-  ['UNIDAD','Unidades de medida'],['TRABAJO_LUB','Trabajos de lubricación'],['PUNTO_LUB','Puntos de lubricación'],['GET','Componentes GET (por tipo de equipo)'],['PM','Tipos de PM'],
+  ['UNIDAD','Unidades de medida'],['TRABAJO_LUB','Trabajos de lubricación'],['PUNTO_LUB','Puntos de lubricación'],['PM','Tipos de PM'],
   ['TAREA_PM','Tareas de PM'],['ORIGEN','Origen de falla'],['PARADA','Tipo de parada'],['FRENTE','Frentes de trabajo'],['MARCA_LLANTA','Marcas de llanta'],['IMPLEMENTO','Implementos (ya no se usa en GETs)']];
-const FAMS=[['EX','Excavadora de oruga'],['CF','Cargador frontal'],['TO','Tractor de oruga'],['MN','Motoniveladora'],['PR','Retroexcavadora'],['MC','Minicargador']];
+const FAMS=[['EX','Excavadora de oruga'],['CF','Cargador frontal'],['TO','Tractor de oruga'],['MN','Motoniveladora'],['PR','Retroexcavadora'],['MC','Minicargador'],['MH','Martillo hidráulico']];
 const UNDS=['','UND','GAL','L','LB','KG','KIT','M','JGO'];
 /* columnas de cada lista: k=campo, l=título, t=tipo de control */
 function colsDe(t){const C=[];
@@ -961,6 +961,6 @@ async function cargarListas(){const [e,c,m]=await Promise.all([sb.from('maestro'
 <style>.ver-pag{position:fixed;right:8px;bottom:4px;font:600 10px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#8a939c;background:rgba(255,255,255,.88);border:1px solid #e3e6e9;padding:1px 7px;border-radius:6px;z-index:9000;pointer-events:none}</style>
 <script>(function(){var m=document.querySelector('meta[name="gllr-version"]');if(!m)return;var d=document.createElement('div');d.id='verPag';d.className='ver-pag';d.textContent=(m.getAttribute('data-pagina')||'')+' · '+m.content;document.body.appendChild(d);})();</script>
 <script>/* dentro de la web principal, esta subpestaña abre ⚙ Configuración */
-(function(){var n=document.getElementById('subnav');if(!n||window.parent===window)return;n.addEventListener('click',function(e){var b=e.target.closest('button[data-v="mae"]');if(!b||!parent.irConfig)return;e.stopPropagation();e.preventDefault();parent.irConfig('pdm_GET');},true);})();</script>
+(function(){var n=document.getElementById('subnav');if(!n||window.parent===window)return;n.addEventListener('click',function(e){var b=e.target.closest('button[data-v="mae"]');if(!b||!parent.irConfig)return;e.stopPropagation();e.preventDefault();parent.irConfig('getm');},true);})();</script>
 </body>
 </html>
