@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.131226-1" data-pagina="Equipos">
+<meta name="gllr-version" content="V.131226-2" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -148,13 +148,6 @@
   .mx td.idx .rn{cursor:pointer;font-weight:600}
   .mx td.idx .delrow{opacity:0;vertical-align:middle}
   .mx tbody tr:hover td.idx .delrow{opacity:1}
-  .fichrow{border:none;background:none;cursor:pointer;font-size:12px;padding:0 2px;line-height:1;opacity:.35;vertical-align:middle}
-  .mx tbody tr:hover td.idx .fichrow,.fichrow:hover{opacity:1}
-  #fichaOv{position:fixed;inset:0;background:#0009;z-index:9000;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px 12px}
-  #fichaOv .fbox{width:440px;max-width:100%;background:#0d0f12;border-radius:18px;padding:12px 12px 18px;box-shadow:0 12px 40px #0008;position:relative;font-family:"Segoe UI",Roboto,Arial,sans-serif}
-  #fichaOv .fx{position:absolute;right:16px;top:16px;z-index:2;border:none;background:#111;color:#fff;width:30px;height:30px;border-radius:50%;font-size:15px;cursor:pointer}
-  #fichaOv .parbx{background:#3b0d0d;border:1px solid #7f1d1d;color:#fecaca;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
-  #fichaOv .hist div{padding:7px 0;border-bottom:1px solid #1e232b;font-size:13px;color:#e8eaed}#fichaOv .hist small{color:#8a93a0}
   .mx tbody tr.rowsel td{background:#d3e9f8 !important}
   .mx tbody tr.rowsel td.cellsel{background:#7cb9e0 !important;font-weight:700;box-shadow:inset 0 0 0 2px #2b7cb0}
   /* Todos los resaltados de la tabla usan los mismos tonos que la
@@ -744,7 +737,6 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="supabase.js"></script>
 <script src="demo.js"></script>
-<script src="ficha.js"></script>
 <script>
 /* Nombre fijo de esta ventana: así, sin importar cómo se abrió (URL directa,
    marcador, o desde otra pestaña), las demás páginas (PM-S, Combustible, SOS)
@@ -1320,7 +1312,7 @@ function buildBody(){
     let tr=`<tr data-id="${e.id}" class="${divi}${selCls}">`;
     FROZEN.forEach((f,i)=>{
       if(f.collapsible&&famCollapsed){ tr+=`<td class="frz fz${i} famdot" data-famtoggle>·</td>`; return; }
-      if(f.type==='idx') tr+=`<td class="frz idx fz${i}"><span class="rn">0</span><button class="fichrow" data-ficha="${e.id}" title="Ficha del equipo">📇</button><button class="delrow" data-del="${e.id}" title="Eliminar fila">✕</button></td>`;
+      if(f.type==='idx') tr+=`<td class="frz idx fz${i}"><span class="rn">0</span><button class="delrow" data-del="${e.id}" title="Eliminar fila">✕</button></td>`;
       else if(f.type==='status') tr+=`<td class="${cellCls(e,'status','status',true)} fz${i}" data-k="status">${esc(e.status)}</td>`;
       else tr+=`<td class="${cellCls(e,f.k,'t',true)} fz${i}" data-k="${f.k}">${dispVal(e,f.k,'t')}</td>`;
     });
@@ -1984,7 +1976,6 @@ cuerpo.addEventListener("click",async ev=>{
   const _el=ev.target.closest?ev.target.closest('[data-collapse]'):null;
   const k=_el?_el.dataset.collapse:ev.target.dataset.collapse;
   if(k){collapsed[k]=false;render();return;}
-  const fid=ev.target.dataset.ficha;if(fid){fichaAbrir(fid);return;}
   const del=ev.target.dataset.del;
   if(del){
     const e=getE(del);
@@ -3659,35 +3650,6 @@ OFF.vigilar(()=>{ offPintarEstado(); if(navigator.onLine)OFF.sincronizar(sb).the
 }); });
 setTimeout(revisarPendientesViejos,1500);
 offPintarEstado();
-/* ── Ficha del equipo (📇 en la fila): la misma ficha de la app REPORTE (ficha.js) con estado actual, datos técnicos y documentos ── */
-const FMODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
-const FVAL={POR_VALIDAR:['#fbbf24','Por validar'],VALIDADO:['#4ade80','Validado'],APROBADO:['#4ade80','Aprobado'],OBSERVADO:['#f87171','Observado']};
-function fichaCerrar(){const o=document.getElementById('fichaOv');if(o)o.remove();document.removeEventListener('keydown',fichaEsc);}
-function fichaEsc(ev){if(ev.key==='Escape')fichaCerrar();}
-async function fichaAbrir(id){const e=getE(id);if(!e||!window.GLLR_FICHA)return;fichaCerrar();
-  const fdx=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));return m?`${m[3]}/${m[2]}/${m[1]}`:'';};
-  const ov=document.createElement('div');ov.id='fichaOv';ov.onclick=ev=>{if(ev.target===ov)fichaCerrar();};
-  const pinta=ab=>{ov.innerHTML=`<div class="fbox"><button class="fx" title="Cerrar" onclick="fichaCerrar()">✕</button>${GLLR_FICHA.html(e,{inop:!!ab,
-    estado:ab?`<div class="parbx"><b>⛔ Inoperativo desde ${fdx(ab.inicio)} ${esc(String(ab.inicio||'').slice(11,16))}</b><div>${esc(ab.motivo||'')}</div></div>`:'',
-    historial:'<div class="hist" id="fHist"><small>Cargando…</small></div>'})}</div>`;};
-  pinta(null);document.body.appendChild(ov);document.addEventListener('keydown',fichaEsc);
-  GLLR_FICHA.foto(sb,e);
-  const [pa,so,pe,hi]=await Promise.all([
-    sb.from('pdm_paradas').select('inicio,motivo,anulado').eq('cod_sap',e.cod_sap).is('fin',null),
-    sb.from('sos_muestras').select('sistema,estado_std,f_muestreo').eq('cod_sap',e.cod_sap).order('f_muestreo',{ascending:false}).limit(80),
-    sb.from('pdm_registros').select('id').eq('cod_sap',e.cod_sap).eq('backlog_estado','ABIERTO').eq('anulado',false),
-    sb.from('pdm_registros').select('fecha,modulo,trabajo,sistema,tecnicos,val_estado').eq('cod_sap',e.cod_sap).eq('anulado',false).order('fecha',{ascending:false}).limit(10)]).catch(()=>[{},{},{},{}]);
-  if(!document.getElementById('fichaOv'))return;
-  const ab=((pa&&pa.data)||[]).filter(p=>!p.anulado).sort((a,b)=>String(b.inicio).localeCompare(String(a.inicio)))[0]||null;
-  if(ab){pinta(ab);GLLR_FICHA.foto(sb,e);}
-  const sS=document.getElementById('cqSos');
-  if(sS){const ult={};((so&&so.data)||[]).forEach(m=>{const k=m.sistema||'-';if(!ult[k])ult[k]=m;});
-    const rk={CRITICO:3,PRECAUCION:2,NORMAL:1},w=Object.values(ult).sort((a,b)=>(rk[b.estado_std]||0)-(rk[a.estado_std]||0))[0];
-    sS.innerHTML=w?`<span style="color:${w.estado_std==='CRITICO'?'#f87171':w.estado_std==='PRECAUCION'?'#fbbf24':'#4ade80'}">${({CRITICO:'Crítico',PRECAUCION:'Precaución',NORMAL:'Normal'})[w.estado_std]||esc(w.estado_std||'—')}</span><small>${esc(w.sistema||'')} · ${fdx(w.f_muestreo)}</small>`:'—';}
-  const sP=document.getElementById('cqPend');if(sP){const n=pe&&pe.data?pe.data.length:null;sP.textContent=n==null?'—':n?n+(n===1?' abierto':' abiertos'):'Ninguno';}
-  const h=document.getElementById('fHist');
-  if(h){const L=(hi&&hi.data)||[];h.innerHTML=L.length?L.map(r=>{const v=FVAL[r.val_estado];
-      return `<div style="display:flex;justify-content:space-between;gap:8px"><span>${fdx(r.fecha)} · ${esc(FMODN[r.modulo]||r.modulo||'')}${r.sistema?' · '+esc(r.sistema):''}<br><small>${esc(String(r.trabajo||'').slice(0,90))}${(r.tecnicos||[]).length?' · '+esc(r.tecnicos.join(', ')):''}</small></span>${v?`<b style="color:${v[0]};white-space:nowrap">${v[1]}</b>`:''}</div>`;}).join(''):'<small>Sin registros.</small>';}}
 /* ── Aviso de versión nueva: compara la gllr-version de esta página y de las pestañas abiertas con la publicada.
    No recarga sola (se perdería una edición en curso): muestra la franja "Actualizar". ── */
 let _verNueva=false;
