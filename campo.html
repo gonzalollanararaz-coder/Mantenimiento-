@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-11" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-12" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -465,10 +465,9 @@ async function refrescarDatos(){
     if(!co.error){S.COL=co.data||[];DB.set('col',S.COL);}
     if(!ma.error){S.MAE=ma.data||[];DB.set('mae',S.MAE);subirMaePend();}
     try{const {data:pa,error:pe}=await sb.from('pdm_paradas').select('*').is('fin',null);if(!pe){S.PARS=pa||[];DB.set('par',S.PARS);}subirParadas();}catch(_){}
-    try{const [a,b,c]=await Promise.all([sb.from('neu_param_medida').select('medida'),sb.from('neu_param_marca').select('marca,medida'),sb.from('neu_param_modelo').select('marca,modelo,medida')]);
-      S.NEU={med:a.error?(S.NEU.med||[]):a.data,mar:b.error?(S.NEU.mar||[]):b.data,mod:c.error?(S.NEU.mod||[]):c.data};DB.set('neu',S.NEU);}catch(_){}
+    try{const b=await sb.from('neu_param_marca').select('medida,marca,modelo');if(!b.error){S.NEU={mar:b.data||[]};DB.set('neu',S.NEU);}}catch(_){}
     /* maestros de GETs por modelo y neumáticos por equipo (Configuración → GETs / Neumáticos) */
-    try{const [gm,ne]=await Promise.all([todasFilas('pdm_get_modelo','familia,modelo,sistema,grupo,descripcion,nro_parte,cant,orden,activo'),todasFilas('pdm_neu_equipo','equipo,cod_sap,descripcion,medida,cant,orden,activo')]);
+    try{const [gm,ne]=await Promise.all([todasFilas('pdm_get_modelo','familia,modelo,sistema,grupo,descripcion,nro_parte,cant,orden,activo'),todasFilas('pdm_neu_equipo','tipo_equipo,marca,modelo,posicion,medida,medida2,cant,torque,retiro_mm,presion,orden,activo')]);
       if(!gm.error){S.GETM=gm.data.filter(x=>x.activo!==false);DB.set('getm',S.GETM);}if(!ne.error){S.NEUE=ne.data.filter(x=>x.activo!==false);DB.set('neue',S.NEUE);}}catch(_){}
     try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
       if(!fa.error){S.FAL=fa.data;DB.set('fal',S.FAL);}if(!ft.error){S.FALT=ft.data;DB.set('falt',S.FALT);}}catch(_){}
@@ -889,11 +888,28 @@ async function subirParadas(){if(!S.online)return;const L=parPend();if(!L.length
 /* ── listas de llantas (Configuración → Neumáticos) ── */
 const nrmK=v=>String(v||'').toUpperCase().replace(/\s+/g,'');
 function uniq(L){const m=new Map();L.forEach(v=>{v=String(v||'').trim().toUpperCase();if(v&&!m.has(nrmK(v)))m.set(nrmK(v),v);});return [...m.values()].sort();}
-const medidasLL=()=>uniq([...(S.NEU.med||[]).map(x=>x.medida),...(S.NEU.mar||[]).map(x=>x.medida)]);
-const marcasLL=()=>uniq([...MV('MARCA_LLANTA'),...(S.NEU.mar||[]).map(x=>x.marca)]);
-const modelosLL=b=>b?uniq((S.NEU.mod||[]).filter(x=>nrmK(x.marca)===nrmK(b)).map(x=>x.modelo)):[];
-/* maestro de neumáticos por equipo: llantas que lleva (medida y cantidad, en el orden de las posiciones) */
-const neuEq=e=>e&&!e.otro?(S.NEUE||[]).filter(x=>nrmK(x.equipo)===nrmK(e.cod_sap)).sort((a,b)=>(a.orden||0)-(b.orden||0)):[];
+/* Datos maestros → Neumáticos: «Marcas, modelos y precios por medida» (S.NEU.mar) y «Llantas por modelo de equipo» (S.NEUE).
+   Al elegir la medida solo se ofrecen sus marcas, y al elegir la marca solo sus modelos (si la medida no tiene, todas). */
+const medidasLL=()=>uniq([...(S.NEUE||[]).flatMap(x=>[x.medida,x.medida2]),...(S.NEU.mar||[]).map(x=>x.medida)]);
+const marMed=m=>{const L=S.NEU.mar||[],F=m?L.filter(x=>nrmK(x.medida)===nrmK(m)):[];return F.length?F:L;};
+const marcasLL=m=>uniq(marMed(m).map(x=>x.marca));
+const modelosLL=(b,m)=>{if(!b)return [];const L=(S.NEU.mar||[]).filter(x=>nrmK(x.marca)===nrmK(b)&&x.modelo),F=m?L.filter(x=>nrmK(x.medida)===nrmK(m)):[];return uniq((F.length?F:L).map(x=>x.modelo));};
+/* llantas del equipo: el modelo del maestro de equipos empieza con el Modelo de la lista (si no, lo contiene); si el modelo
+   se repite en dos tipos (FAW CA3256 cisterna / volquete) decide el nombre del equipo. Sin modelo: las de su tipo de equipo
+   (ex = false: solo medidas, sin proponer posiciones). Orden: delanteras → todas → posteriores. */
+function neuEq(e){const N=S.NEUE||[];if(!e||e.otro||!N.length)return {R:[],ex:false};
+  const W=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/[^A-Z0-9]+/).filter(w=>w.length>2&&!['CAMION','CON','DEL','PARA'].includes(w));
+  const m=nkA(e.modelo),nom=W(e.equipo),sc=x=>W(x.tipo_equipo).filter(w=>nom.includes(w)).length,PO={DELANTERAS:0,TODAS:1,POSTERIORES:2};
+  const ord=L=>L.slice().sort((a,b)=>(PO[nkA(a.posicion)]??1)-(PO[nkA(b.posicion)]??1)||(a.orden||0)-(b.orden||0));
+  const top=L=>{const mx=Math.max(...L.map(sc));return mx>0?L.filter(x=>sc(x)===mx):L;};
+  let best=null,bc=9;if(m)new Set(N.map(x=>nkA(x.modelo))).forEach(k=>{if(!k)return;
+    const c=m.startsWith(k)&&!(/\d$/.test(k)&&/^\d/.test(m.slice(k.length)))?0:k.length>=5&&m.includes(k)?1:9;
+    if(c<9&&(c<bc||(c===bc&&k.length>best.length))){best=k;bc=c;}});
+  let R=best?N.filter(x=>nkA(x.modelo)===best):[];
+  if(R.length){if(new Set(R.map(x=>nkA(x.tipo_equipo))).size>1){const t=nkA(top(R)[0].tipo_equipo);R=R.filter(x=>nkA(x.tipo_equipo)===t);}return {R:ord(R),ex:true};}
+  R=N.filter(x=>sc(x)>0);return {R:ord(R.length?top(R):R),ex:false};}
+/* posiciones según el maestro: una por llanta, con sus medidas (opción 1 y 2) y la fila de origen (torque, posición) */
+const neuPos=R=>{const P=[];R.forEach(x=>{const o=uniq([x.medida,x.medida2]);o.sort((a,b)=>nrmK(a)===nrmK(x.medida)?-1:nrmK(b)===nrmK(x.medida)?1:0);for(let i=0;i<(+x.cant||0);i++)P.push({o,r:x});});return P;};
 /* maestro de GETs: el modelo del equipo debe empezar con el modelo de la lista (PC390LC → PC390LC-11); si este termina
    en número, lo que sigue no puede ser otro número (D8 no toma D85). Gana el más largo. */
 const nkA=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -905,7 +921,7 @@ function getModelo(e){if(!e||e.otro)return null;const m=nkA(e.modelo);if(!m)retu
 const famEq=e=>e&&!e.otro?String(e.cod_sap||'').slice(1,3).toUpperCase():'';
 function aplicaMod(mod,e){if(!e||e.otro)return true;
   if(mod==='GETS'){const G=S.GETM||[];return !G.length||G.some(x=>x.familia===famEq(e));}
-  if(mod==='LLANTAS'){const N=S.NEUE||[];return !N.length||N.some(x=>String(x.equipo||'').slice(1,3).toUpperCase()===famEq(e));}
+  if(mod==='LLANTAS'){const N=S.NEUE||[];return !N.length||neuEq(e).R.length>0;}
   return true;}
 const NO_APL={GETS:'No aplica uso de GETs para este equipo',LLANTAS:'No aplica uso de llantas para este equipo'};
 const noAplica=(mod,e)=>`<div class="c"><div class="warn">⛔ ${NO_APL[mod]} (${esc(e.equipo||tipoEq(e))}). Elige otro equipo.</div></div>`;
@@ -916,7 +932,7 @@ function celLL(i,f,arr,fijo){const t=S.F.tp[i];t.x=t.x||{};const v=t[f]||'';
   if(t.x[f]||(v&&!arr.includes(v)))return `<input class="up cel" value="${esc(v)}" placeholder="escribe" oninput="S.F.tp[${i}].${f}=this.value.toUpperCase()" onblur="if(!this.value){S.F.tp[${i}].x.${f}=false;guardarCampos();pintar();}">`;
   return `<select class="cel" onchange="celCambio(${i},'${f}',this.value)"><option value="">—</option>${arr.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}<option value="OTRO">OTRO</option></select>`;}
 function celCambio(i,f,v){guardarCampos();const t=S.F.tp[i];t.x=t.x||{};if(v==='OTRO'){t.x[f]=true;t[f]='';}else t[f]=v;
-  if(f==='b'&&t.o&&!t.x.o&&!modelosLL(t.b).includes(t.o))t.o='';pintar();
+  if(f==='b'&&t.o&&!t.x.o&&!modelosLL(t.b,t.m).includes(t.o))t.o='';pintar();
   if(v==='OTRO'){const c=document.querySelectorAll('.tp5:not(.h)')[i];const inp=c&&c.querySelectorAll('input.cel')[0];if(inp)inp.focus();}}
 function copiarFila1(){guardarCampos();const a=S.F.tp[0];S.F.tp.forEach((t,i)=>{if(!i)return;['m','b','o'].forEach(f=>{if(!t[f]){t[f]=a[f];t.x=t.x||{};t.x[f]=!!(a.x&&a.x[f]);}});});pintar();}
 /* lista con opción OTRO: al elegirla aparece un casillero para escribir */
@@ -963,17 +979,14 @@ const origenes=()=>{const L=MV('ORIGEN');return L.includes('SIN PARADA')?L:ORIG3
 async function agregarMaestro(tipo,valor){valor=up(valor);if(!valor||MV(tipo).map(nrmK).includes(nrmK(valor)))return;
   S.MAE.push({tipo,valor,activo:true,orden:999});DB.set('mae',S.MAE);encolarLista({k:'mae',tipo,valor});}
 /* medidas y modelos de llanta nuevos → listas de Neumáticos */
-function agregarLL(med,marca,modelo){med=up(med);marca=up(marca);modelo=up(modelo);
-  if(med&&!medidasLL().map(nrmK).includes(nrmK(med))){(S.NEU.med=S.NEU.med||[]).push({medida:med});encolarLista({k:'med',medida:med});}
-  if(marca&&!marcasLL().map(nrmK).includes(nrmK(marca)))agregarMaestro('MARCA_LLANTA',marca);
-  if(marca&&modelo&&!modelosLL(marca).map(nrmK).includes(nrmK(modelo))){(S.NEU.mod=S.NEU.mod||[]).push({marca,modelo,medida:med||null});encolarLista({k:'mod',marca,modelo,medida:med||null});}
-  DB.set('neu',S.NEU);}
+function agregarLL(med,marca,modelo){med=up(med);marca=up(marca);modelo=up(modelo);if(!med||!marca)return;
+  const L=(S.NEU.mar=S.NEU.mar||[]);if(L.some(x=>nrmK(x.medida)===nrmK(med)&&nrmK(x.marca)===nrmK(marca)&&(!modelo||nrmK(x.modelo)===nrmK(modelo))))return;
+  const o={medida:med,marca,modelo:modelo||null};L.push(o);DB.set('neu',S.NEU);encolarLista({k:'nm',...o});}
 function encolarLista(o){let pend=[];try{pend=JSON.parse(localStorage.getItem('mae_pend')||'[]');}catch(_){}pend.push(o);localStorage.setItem('mae_pend',JSON.stringify(pend));subirMaePend();}
 async function subirMaePend(){if(!S.online)return;let pend=[];try{pend=JSON.parse(localStorage.getItem('mae_pend')||'[]');}catch(_){}if(!pend.length)return;
   const resto=[];for(let o of pend){if(Array.isArray(o))o={k:'mae',tipo:o[0],valor:o[1]};let r;
     try{if(o.k==='mae')r=await sb.rpc('pdm_agregar_maestro',{p_tipo:o.tipo,p_valor:o.valor});
-      else if(o.k==='med')r=await sb.from('neu_param_medida').upsert({medida:o.medida},{onConflict:'medida',ignoreDuplicates:true});
-      else if(o.k==='mod')r=await sb.from('neu_param_modelo').upsert({marca:o.marca,modelo:o.modelo,medida:o.medida},{onConflict:'marca,modelo',ignoreDuplicates:true});
+      else if(o.k==='nm')r=await sb.from('neu_param_marca').insert({medida:o.medida,marca:o.marca,modelo:o.modelo});
       if(r&&r.error)resto.push(o);}catch(_){resto.push(o);}}
   localStorage.setItem('mae_pend',JSON.stringify(resto));}
 /* trabajo realizado = acción de 1 toque (lista ACCION de Configuración; si está vacía, la de fábrica) */
@@ -1165,29 +1178,35 @@ const P={
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+insumos('INSUMO',null,'Insumo y cantidad')+cierre(),
  LLANTAS:()=>{const e=eqDe(S.F.eq);if(e&&!aplicaMod('LLANTAS',e))return cabecera(true)+noAplica('LLANTAS',e);
-  const NE=neuEq(e),nk=e&&!e.otro?e.cod_sap:'';
-  if(S.F.nk!==nk){const antes=S.F.nk;S.F.nk=nk;// al elegir el equipo: posiciones y medidas según el maestro de neumáticos
+  const {R:NE,ex}=neuEq(e),PP=ex?neuPos(NE):[],nk=e&&!e.otro?e.cod_sap:'';
+  if(S.F.nk!==nk){const antes=S.F.nk;S.F.nk=nk;// al elegir el equipo: posiciones y medidas (opción 1) según el maestro de llantas
     const vacio=!S.F.tp||S.F.tp.every(t=>!t.m&&!t.b&&!t.o&&(t.c===''||t.c==null));
-    if(NE.length&&(antes||vacio)){const M=[];NE.forEach(x=>{for(let i=0;i<(+x.cant||0);i++)M.push(up(x.medida));});
-      if(M.length){S.F.ch.neuN=String(M.length);S.F.tp=M.map(m=>({m,b:'',o:'',c:'',x:{}}));S.F.ps=null;}}}
-  const medsEq=uniq(NE.map(x=>x.medida)), MEDS=medsEq.length?medsEq:medidasLL();
+    if(PP.length&&(antes||vacio)){S.F.ch.neuN=String(PP.length);S.F.tp=PP.map(q=>({m:q.o[0]||'',b:'',o:'',c:'',x:{}}));S.F.ps=null;}}
+  const medsEq=uniq(NE.flatMap(x=>[x.medida,x.medida2])), MEDS=medsEq.length?medsEq:medidasLL(), medsP=i=>(PP[i]&&PP[i].o.length?PP[i].o:MEDS);
   const n=+(S.F.ch.neuN||6);if(!S.F.tp||S.F.tp.length!==n)S.F.tp=Array.from({length:n},(_,i)=>(S.F.tp&&S.F.tp[i])||{m:'',b:'',o:'',c:'',x:{}});
   const steer=n<=4?n:(n%4===0?4:2);const ejes=[];let p=1;for(let i=0;i<steer;i+=2){ejes.push([p,p+1]);p+=2;}while(p<=n){const t=Math.min(4,n-p+1);ejes.push(Array.from({length:t},(_,i)=>p+i));p+=t;}
   const cls=v=>v===''||v==null?'':(+v<=12?'n-b':+v<=14?'n-w':'n-ok');
   const nn=q=>`<div class="neu ${cls(S.F.tp[q-1].c)} ${S.F.ps===q?'sel':''}" onclick="guardarCampos();S.F.ps=${q};pintar()">${S.F.tp[q-1].c||'—'}<small>P${q}</small></div>`;
+  const pl=x=>({DELANTERAS:'Delanteras',POSTERIORES:'Posteriores'}[nkA(x.posicion)]||'');
+  const resumen=NE.length?(ex?NE.map(x=>`${pl(x)?pl(x)+': ':''}<b>${esc(x.cant||'?')} × ${esc(up(x.medida))}</b>${x.medida2?` <span class="dim">(o ${esc(up(x.medida2))})</span>`:''}`).join(' · ')
+    :`modelo no registrado; medidas de ${esc(up(NE[0].tipo_equipo))}: <b>${medsEq.map(esc).join(' · ')}</b>`):'';
+  const pc=+vF('llPos',S.F.ps?String(S.F.ps):'')||0, rc=pc&&PP[pc-1]?PP[pc-1].r:null;
+  const tq=rc&&rc.torque?[rc.torque]:[...new Set(NE.map(x=>x.torque).filter(x=>x!=null&&x!==''))];
+  const medC=valOtroF('llMed')||(rc?rc.medida:''), medsC=pc?medsP(pc-1):MEDS;
   return cabecera(true)+`<div class="c"><div class="sec">Llantas</div>
    <label>Trabajo realizado</label>${chips('trabLL',['EVALUACION','CAMBIO','REPARACION','ROTACION'],'EVALUACION')}
-   ${NE.length?`<div class="hint" style="margin-top:8px">Llantas de este equipo (maestro): ${NE.map(x=>`<b>${esc(x.cant||'?')} × ${esc(up(x.medida))}</b>${x.cod_sap?` <span class="dim">SAP ${esc(x.cod_sap)}</span>`:''}`).join(' · ')}</div>`:''}
-   <label>N° de posiciones del equipo</label>${chips('neuN',[...new Set(['4','6','8','10','12','14',String(S.F.ch.neuN||'6')])].sort((a,b)=>a-b),'6')}
+   ${resumen?`<div class="hint" style="margin-top:8px">Llantas de este equipo (maestro): ${resumen}</div>`:''}
+   <label>N° de posiciones del equipo</label>${chips('neuN',[...new Set(['2','4','6','8','10','12','14',String(S.F.ch.neuN||'6')])].sort((a,b)=>a-b),'6')}
    <div class="chasis">${ejes.map(x=>{const h=Math.ceil(x.length/2);return `<div class="eje"><div class="lado">${x.slice(0,h).map(nn).join('')}</div><div class="lado">${x.slice(h).map(nn).join('')}</div></div>`;}).join('')}</div>
    <div class="dim" style="text-align:center">Número = cocada (mm) · verde > 14 · ámbar ≤ 14 · rojo ≤ 12</div>
    <div class="tp5 h" style="margin-top:8px"><span>Pos</span><span>Medida</span><span>Marca</span><span>Modelo</span><span>Cocada</span></div>
-   ${S.F.tp.map((t,i)=>`<div class="tp5 ${S.F.ps===i+1?'sel':''}"><b>${i+1}</b>${celLL(i,'m',MEDS,!!medsEq.length)}${celLL(i,'b',marcasLL())}${celLL(i,'o',modelosLL(t.b))}<input type="number" inputmode="decimal" placeholder="mm" value="${esc(t.c)}" oninput="S.F.tp[${i}].c=this.value"></div>`).join('')}
+   ${S.F.tp.map((t,i)=>`<div class="tp5 ${S.F.ps===i+1?'sel':''}"><b>${i+1}</b>${celLL(i,'m',medsP(i),!!medsEq.length)}${celLL(i,'b',marcasLL(t.m))}${celLL(i,'o',modelosLL(t.b,t.m))}<input type="number" inputmode="decimal" placeholder="mm" value="${esc(t.c)}" oninput="S.F.tp[${i}].c=this.value"></div>`).join('')}
    ${S.F.tp.length>1?`<span class="add" onclick="copiarFila1()">⇩ Copiar medida, marca y modelo de la fila 1 a las vacías</span>`:''}
    ${S.F.ch.trabLL==='CAMBIO'?`<div class="c llnueva"><div class="sec">Llanta nueva instalada</div>
-     <div class="r2"><div><label>Posición</label><select data-k="llPos">${opts(S.F.tp.map((_,i)=>String(i+1)),vF('llPos',S.F.ps?String(S.F.ps):''),'—')}</select></div><div><label>Marca</label>${selOtro('llMarca',marcasLL(),'Escribe la marca')}</div></div>
-     <div class="r2"><div><label>Estado</label><select data-k="llEstado">${opts(['NUEVA','REENCAUCHADA','USADA'],vF('llEstado'),'—')}</select></div><div><label>Diseño / modelo</label>${selOtro('llDis',modelosLL(valOtroF('llMarca')),'Escribe el modelo')}</div></div>
-     <div class="r2"><div><label>Medida</label>${medsEq.length?`<select data-k="llMed">${opts(medsEq,vF('llMed',medsEq.length===1?medsEq[0]:''),'—')}</select>`:selOtro('llMed',medidasLL(),'Escribe la medida')}</div><div><label>Serie / N° fuego</label><input class="up" data-k="llSerie" value="${esc(vF('llSerie'))}" placeholder="Opcional"></div></div></div>`:''}
+     ${tq.length?`<div class="hint">🔧 Torque de ajuste: <b>${tq.map(x=>esc(x)+' N·m').join(' / ')}</b></div>`:''}
+     <div class="r2"><div><label>Posición</label><select data-k="llPos" onchange="guardarCampos();pintar()">${opts(S.F.tp.map((_,i)=>String(i+1)),vF('llPos',S.F.ps?String(S.F.ps):''),'—')}</select></div><div><label>Medida</label>${medsEq.length?`<select data-k="llMed" onchange="guardarCampos();pintar()">${opts(medsC,vF('llMed',medsC.length===1||rc?medsC[0]:''),'—')}</select>`:selOtro('llMed',medidasLL(),'Escribe la medida')}</div></div>
+     <div class="r2"><div><label>Marca</label>${selOtro('llMarca',marcasLL(medC),'Escribe la marca')}</div><div><label>Diseño / modelo</label>${selOtro('llDis',modelosLL(valOtroF('llMarca'),medC),'Escribe el modelo')}</div></div>
+     <div class="r2"><div><label>Estado</label><select data-k="llEstado">${opts(['NUEVA','REENCAUCHADA','USADA'],vF('llEstado'),'—')}</select></div><div><label>Serie / N° fuego</label><input class="up" data-k="llSerie" value="${esc(vF('llSerie'))}" placeholder="Opcional"></div></div></div>`:''}
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">

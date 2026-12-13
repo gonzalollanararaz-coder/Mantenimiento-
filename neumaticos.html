@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.061226-1" data-pagina="Neumáticos">
+<meta name="gllr-version" content="V.131226-1" data-pagina="Neumáticos">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Neumáticos &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -182,7 +182,7 @@ const hoy0=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
 const nmd=s=>nrm(s).replace(/\s+/g,'');   // medidas: '325/95 R24' = '325/95R24'
 const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
 
-let perfil=null, datos=[], INSP=[], PMAR=[], PMED=[], PPRE=[], PAR={}, LL=[], VIDAS=[], vista='res';
+let perfil=null, datos=[], INSP=[], PMAR=[], PNEU=[], PAR={}, LL=[], VIDAS=[], vista='res';
 const esAdmin=()=>perfil&&perfil.rol==='admin';
 const eqDe=sap=>datos.find(e=>nrm(e.cod_sap)===nrm(sap))||null;
 
@@ -191,17 +191,37 @@ const eqDe=sap=>datos.find(e=>nrm(e.cod_sap)===nrm(sap))||null;
    · Si la fila trae SERIE / N° de fuego, la llanta se sigue por su serie (aunque la roten de posición o de equipo).
    · Si no trae serie, se sigue por equipo + posición, y se detecta un cambio de llanta cuando la cocada SUBE más de 2 mm.
    Rendimiento (h/mm) = horas trabajadas ÷ mm gastados entre la primera y la última medición de esa llanta.
-   Mientras no haya al menos 1 mm de desgaste medido, se usa el h/mm de referencia de su marca y medida. */
+   Mientras no haya al menos 1 mm de desgaste medido, se usa el promedio real de su marca y medida (o de la medida). */
+/* Datos maestros → Neumáticos: «Marcas, modelos y precios por medida» (PMAR) y «Llantas por modelo de equipo» (PNEU). */
 function paramMarca(marca,medida){
-  return PMAR.find(p=>nrm(p.marca)===nrm(marca)&&nmd(p.medida)===nmd(medida))
-      || PMAR.find(p=>nrm(p.marca)===nrm(marca)&&!p.medida) || null;
+  const L=PMAR.filter(p=>nrm(p.marca)===nrm(marca)&&nmd(p.medida)===nmd(medida)); if(!L.length)return null;
+  const pre=L.map(p=>+p.precio).filter(x=>x>0), coc=L.map(p=>+p.cocada_nueva).filter(x=>x>0);
+  return {precio:pre.length?pre.reduce((a,b)=>a+b,0)/pre.length:null,cocada_nueva:coc.length?Math.max(...coc):null};
 }
-function retiroDe(medida){ const p=PMED.find(x=>nmd(x.medida)===nmd(medida)); return p&&p.retiro_mm!=null?+p.retiro_mm:(+PAR.retiro_mm_def||8); }
+/* filas del maestro de llantas para un equipo: su modelo empieza con el Modelo de la lista (si no, lo contiene);
+   si el modelo está en dos tipos, decide el nombre del equipo (igual que la app REPORTE) */
+function neuFilas(e){
+  if(!e||!PNEU.length)return [];
+  const A=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''), W=v=>nrm(v).split(/[^A-Z0-9]+/).filter(w=>w.length>2&&!['CAMION','CON','DEL','PARA'].includes(w));
+  const m=A(e.modelo), nom=W(e.equipo), sc=x=>W(x.tipo_equipo).filter(w=>nom.includes(w)).length;
+  let best=null,bc=9; if(m)new Set(PNEU.map(x=>A(x.modelo))).forEach(k=>{ if(!k)return;
+    const c=m.startsWith(k)&&!(/\d$/.test(k)&&/^\d/.test(m.slice(k.length)))?0:k.length>=5&&m.includes(k)?1:9;
+    if(c<9&&(c<bc||(c===bc&&k.length>best.length))){best=k;bc=c;} });
+  let R=best?PNEU.filter(x=>A(x.modelo)===best):PNEU.filter(x=>sc(x)>0);
+  if(R.length&&new Set(R.map(x=>A(x.tipo_equipo))).size>1){ const mx=Math.max(...R.map(sc)); const t=A((R.find(x=>sc(x)===mx)||R[0]).tipo_equipo); R=R.filter(x=>A(x.tipo_equipo)===t); }
+  return R;
+}
+const filaMed=(L,medida)=>L.find(x=>nmd(x.medida)===nmd(medida)||nmd(x.medida2)===nmd(medida))||null;
+/* cocada de retiro: la del modelo del equipo; sin equipo, la de cualquier modelo con esa medida; si no, la general */
+function retiroDe(e,medida){
+  const L=e?neuFilas(e):PNEU, f=filaMed(L.filter(x=>x.retiro_mm!=null),medida)||(e?L.find(x=>x.retiro_mm!=null):null);
+  return f?+f.retiro_mm:(+PAR.retiro_mm_def||8);
+}
+/* presión estándar del modelo ± tolerancia (Parámetros generales) */
 function presionDe(e,medida){
-  const nom=nrm(e&&e.equipo);
-  const c=PPRE.filter(p=>nmd(p.medida)===nmd(medida)&&(!p.tipo_equipo||nom.includes(nrm(p.tipo_equipo))));
-  c.sort((a,b)=>(b.tipo_equipo?1:0)-(a.tipo_equipo?1:0));
-  return c[0]||null;
+  const L=neuFilas(e).filter(x=>x.presion!=null), f=filaMed(L,medida)||L[0]; if(!f)return null;
+  const tol=PAR.presion_tol!=null&&PAR.presion_tol!==''?+PAR.presion_tol:5;
+  return {presion_obj:+f.presion,presion_min:+f.presion-tol,presion_max:+f.presion+tol};
 }
 /* posiciones direccionales (simples) y duales, según cuántas posiciones tiene el equipo */
 function esquema(n){
@@ -267,9 +287,9 @@ function calcular(){
     const ultF=R.reduce((m,r)=>r.fecha>m?r.fecha:m,'');
     R.filter(r=>r.fecha===ultF).forEach(r=>{
       const v=VIDAS.find(x=>x.rows.includes(r)); if(!v)return;
-      const e=eqDe(r.cod_sap), pm=paramMarca(v.marca,v.medida), ret=retiroDe(v.medida);
+      const e=eqDe(r.cod_sap), pm=paramMarca(v.marca,v.medida), ret=retiroDe(e,v.medida);
       let rend=v.rendReal, fuente='real';
-      if(!rend){ rend=(v.u==='h'&&pm&&+pm.hmm_ref)||prom(x=>x.u===v.u&&nrm(x.marca)===nrm(v.marca)&&nmd(x.medida)===nmd(v.medida))||prom(x=>x.u===v.u&&nmd(x.medida)===nmd(v.medida)); fuente=rend?'ref':'na'; }
+      if(!rend){ rend=prom(x=>x.u===v.u&&nrm(x.marca)===nrm(v.marca)&&nmd(x.medida)===nmd(v.medida))||prom(x=>x.u===v.u&&nmd(x.medida)===nmd(v.medida)); fuente=rend?'ref':'na'; }
       const nueva=pm&&+pm.cocada_nueva?+pm.cocada_nueva:v.ini.cocada;
       const coc=r.cocada, hd=hrDiaDe(r.cod_sap);
       const rest=rend&&coc!=null?Math.max(0,(coc-ret)*rend):null;
@@ -424,7 +444,7 @@ function pintarLis(){
           <td class="c">${fmtDate(l.fecha)}</td><td class="c"><span class="pill p-${l.est}">${ESTX[l.est]}</span></td></tr>`;}).join('')}</tbody></table></div>
       ${diagEq(E)}</div></div>`;};
   document.getElementById('v-lis').innerHTML=`<div class="card"><div class="bnd azul">RENDIMIENTO Y PROYECCIÓN · POR EQUIPO</div>
-    <div class="preg">Un cuadro por equipo, ordenado por posición. <span class="ref">REF</span> = h/mm de referencia (todavía no hay desgaste medido).
+    <div class="preg">Un cuadro por equipo, ordenado por posición. <span class="ref">REF</span> = h/mm estimado con el promedio de otras llantas de su marca y medida (esta aún no tiene desgaste medido).
       Las llantas sin serie se siguen por posición.</div>${LEYEQ}
     ${saps.length?saps.map(bloque).join(''):'<div class="vacio">Sin llantas con estos filtros.</div>'}</div>`;
 }
@@ -435,8 +455,8 @@ function marcasStats(vidas){
   vidas.forEach(v=>{ if(!v.marca)return; const k=nrm(v.marca)+'|'+nmd(v.medida)+'|'+v.u;
     if(!g.has(k))g.set(k,{marca:v.marca,medida:v.medida,u:v.u,vidas:[]}); g.get(k).vidas.push(v); });
   return [...g.values()].map(x=>{
-    const R=x.vidas.map(v=>v.rendReal).filter(Boolean), pm=paramMarca(x.marca,x.medida), ret=retiroDe(x.medida);
-    const hmm=R.length?R.reduce((a,b)=>a+b,0)/R.length:(x.u==='h'&&pm&&+pm.hmm_ref)||null;
+    const R=x.vidas.map(v=>v.rendReal).filter(Boolean), pm=paramMarca(x.marca,x.medida), ret=retiroDe(null,x.medida);
+    const hmm=R.length?R.reduce((a,b)=>a+b,0)/R.length:null;
     const nueva=pm&&+pm.cocada_nueva?+pm.cocada_nueva:null;
     const vida=hmm&&nueva?(nueva-ret)*hmm:null, precio=pm&&+pm.precio?+pm.precio:null;
     return {...x,n:x.vidas.length,nReal:R.length,hmm,vida,precio,nueva,usd:precio&&vida?precio/vida:null};
@@ -454,7 +474,7 @@ function pintarMar(){
   document.getElementById('v-mar').innerHTML=`<div class="row">
     <div class="card" style="flex:1"><div class="bnd verde">RENDIMIENTO h/mm · km/mm (más es mejor)</div>${barras('hmm',(x,d)=>f0(x)+' '+UL(d.u).pm,false)}</div>
     <div class="card" style="flex:1"><div class="bnd amarillo">COSTO USD/h · USD/km (menos es mejor)</div>${barras('usd',(x,d)=>f2(x)+(d.u==='km'?' /km':''),true)}</div></div>
-    <div class="card"><div class="bnd azul">TABLA COMPARATIVA</div><div class="preg">Incluye llantas en servicio y ya retiradas. El h/mm es el promedio de las llantas con desgaste medido; si ninguna tiene, se usa el de referencia.</div>
+    <div class="card"><div class="bnd azul">TABLA COMPARATIVA</div><div class="preg">Incluye llantas en servicio y ya retiradas. El h/mm es el promedio de las llantas con desgaste medido; si ninguna tiene, queda sin dato.</div>
     <table class="t"><thead><tr><th>Marca</th><th>Medida</th><th class="r">Llantas</th><th class="r">Con desgaste medido</th><th class="r">Precio USD</th><th class="r">Cocada nueva</th><th class="r">h/mm · km/mm</th><th class="r">Vida proyectada (h · km)</th><th class="r">USD/h · USD/km</th></tr></thead>
     <tbody>${S.sort((a,b)=>(a.usd??1e9)-(b.usd??1e9)).map(d=>`<tr><td>${esc(d.marca)}</td><td>${esc(d.medida)}</td><td class="r">${d.n}</td><td class="r">${d.nReal}</td>
       <td class="r">${d.precio??'—'}</td><td class="r">${d.nueva!=null?d.nueva+' mm':'—'}</td><td class="r">${d.hmm?f0(d.hmm)+(d.u==='km'?' km':''):'—'}</td><td class="r">${d.vida?f0(d.vida)+(d.u==='km'?' km':''):'—'}</td><td class="r"><b>${d.usd?f2(d.usd)+(d.u==='km'?' /km':''):'—'}</b></td></tr>`).join('')
@@ -500,31 +520,17 @@ function pintarIns(){
 
 /* ═════════════ VISTA: PARÁMETROS (editable por administrador) ═════════════ */
 function pintarPar(){
-  const ad=esAdmin();
-  const inp=(tabla,id,campo,val,tipo)=>ad?`<input data-tb="${tabla}" data-id="${id}" data-c="${campo}" type="${tipo||'text'}" value="${esc(val??'')}">`:esc(val??'—');
-  const del=(tabla,id)=>ad?`<td class="c"><button class="fx" data-deltb="${tabla}" data-id="${id}" title="Quitar">✕</button></td>`:'';
-  const marcasUsadas=[...new Set(INSP.map(r=>r.marca).filter(Boolean))].sort(), medidasUsadas=[...new Set(INSP.map(r=>r.medida).filter(Boolean))].sort();
-  document.getElementById('v-par').innerHTML=`
-  ${ad?'':'<div class="preg" style="margin-bottom:8px">Solo un administrador puede cambiar los parámetros.</div>'}
-  <datalist id="dlMarca">${marcasUsadas.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  <datalist id="dlMedida">${medidasUsadas.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  const ad=esAdmin(), f=v=>v==null||v===''?'—':esc(v);
+  const pl=x=>({DELANTERAS:'Delanteras',POSTERIORES:'Posteriores'}[nrm(x.posicion)]||'Todas');
+  const ir=`<div class="preg" style="margin-bottom:8px">Estas listas se editan en <b>⚙ Datos maestros → Neumáticos</b> (Llantas por modelo de equipo · Marcas, modelos y precios por medida · Parámetros generales).</div>`;
+  document.getElementById('v-par').innerHTML=`${ir}
   <div class="row">
-    <div class="card" style="flex:1.4"><div class="bnd plomo">PRECIO Y RENDIMIENTO DE REFERENCIA POR MARCA</div>
-      <div class="preg">El h/mm de referencia se usa solo mientras una llanta no tenga desgaste medido. La cocada nueva sirve para la vida proyectada y el % de vida usada.</div>
-      <table class="t"><thead><tr><th>Marca</th><th>Medida</th><th class="r">Precio USD</th><th class="r">Cocada nueva (mm)</th><th class="r">h/mm referencia</th><th class="r">Vida esperada (h)</th>${ad?'<th></th>':''}</tr></thead>
-      <tbody>${PMAR.slice().sort((a,b)=>String(a.medida).localeCompare(String(b.medida))||String(a.marca).localeCompare(String(b.marca))).map(p=>`<tr>
-        <td>${inp('neu_param_marca',p.id,'marca',p.marca)}</td><td>${inp('neu_param_marca',p.id,'medida',p.medida)}</td>
-        <td class="r">${inp('neu_param_marca',p.id,'precio',p.precio,'number')}</td><td class="r">${inp('neu_param_marca',p.id,'cocada_nueva',p.cocada_nueva,'number')}</td>
-        <td class="r">${inp('neu_param_marca',p.id,'hmm_ref',p.hmm_ref,'number')}</td>
-        <td class="r">${p.cocada_nueva&&p.hmm_ref?f0((p.cocada_nueva-retiroDe(p.medida))*p.hmm_ref):'—'}</td>${del('neu_param_marca',p.id)}</tr>`).join('')||'<tr><td colspan="7" class="dim">Sin marcas todavía.</td></tr>'}</tbody></table>
-      ${ad?`<div class="agr"><input id="nmMarca" list="dlMarca" placeholder="Marca"><input id="nmMedida" list="dlMedida" placeholder="Medida"><input id="nmPrecio" type="number" placeholder="Precio USD">
-        <input id="nmCoc" type="number" placeholder="Cocada nueva"><input id="nmHmm" type="number" placeholder="h/mm ref."><button class="act sm primary" id="nmOk">+ Agregar</button></div>`:''}</div>
-    <div class="card" style="flex:1"><div class="bnd plomo">MÍNIMO DE RETIRO POR MEDIDA</div>
-      <div class="preg">Cocada a la que se retira la llanta (límite técnico para cuidar la carcasa).</div>
-      <table class="t"><thead><tr><th>Medida</th><th class="r">Retiro (mm)</th>${ad?'<th></th>':''}</tr></thead>
-      <tbody>${PMED.map(p=>`<tr><td>${inp('neu_param_medida',p.id,'medida',p.medida)}</td><td class="r">${inp('neu_param_medida',p.id,'retiro_mm',p.retiro_mm,'number')}</td>${del('neu_param_medida',p.id)}</tr>`).join('')
-        ||'<tr><td colspan="3" class="dim">Sin medidas: se usa el valor general.</td></tr>'}</tbody></table>
-      ${ad?`<div class="agr"><input id="nmdMed" list="dlMedida" placeholder="Medida"><input id="nmdRet" type="number" placeholder="Retiro mm"><button class="act sm primary" id="nmdOk">+ Agregar</button></div>`:''}
+    <div class="card" style="flex:1.4"><div class="bnd plomo">LLANTAS POR MODELO DE EQUIPO</div>
+      <table class="t"><thead><tr><th>Tipo de equipo</th><th>Modelo</th><th>Posición</th><th>Medida</th><th class="r">Cant.</th><th class="r">Torque N·m</th><th class="r">Retiro mm</th><th class="r">Presión psi</th></tr></thead>
+      <tbody>${PNEU.map(x=>`<tr><td>${f(x.tipo_equipo)}</td><td>${f(x.marca)} ${f(x.modelo)}</td><td>${pl(x)}</td><td>${f(x.medida)}${x.medida2?' / '+esc(x.medida2):''}</td><td class="r">${f(x.cant)}</td><td class="r">${f(x.torque)}</td><td class="r">${x.retiro_mm!=null?esc(x.retiro_mm):'<span class="dim">'+(+PAR.retiro_mm_def||8)+'</span>'}</td><td class="r">${f(x.presion)}</td></tr>`).join('')||'<tr><td colspan="8" class="dim">Sin filas.</td></tr>'}</tbody></table></div>
+    <div class="card" style="flex:1"><div class="bnd plomo">MARCAS, MODELOS Y PRECIOS POR MEDIDA</div>
+      <table class="t"><thead><tr><th>Medida</th><th>Marca</th><th>Modelo</th><th class="r">Precio USD</th><th class="r">Cocada nueva</th></tr></thead>
+      <tbody>${PMAR.slice().sort((a,b)=>String(a.medida).localeCompare(String(b.medida))||String(a.marca).localeCompare(String(b.marca))).map(p=>`<tr><td>${f(p.medida)}</td><td>${f(p.marca)}</td><td>${f(p.modelo)}</td><td class="r">${f(p.precio)}</td><td class="r">${f(p.cocada_nueva)}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">Sin marcas todavía.</td></tr>'}</tbody></table>
       <div class="bnd plomo" style="margin-top:6px">GENERAL</div>
       <table class="t"><tbody>
         <tr><td>Retiro por defecto (mm)</td><td class="r">${ad?`<input data-par="retiro_mm_def" type="number" value="${PAR.retiro_mm_def??8}">`:PAR.retiro_mm_def??8}</td></tr>
@@ -532,43 +538,17 @@ function pintarPar(){
         <tr><td>🟡 Ir pidiendo: hasta (días)</td><td class="r">${ad?`<input data-par="dias_amarillo" type="number" value="${PAR.dias_amarillo??60}">`:PAR.dias_amarillo??60}</td></tr>
         <tr><td>Duales desparejos desde (mm)</td><td class="r">${ad?`<input data-par="dif_duales_mm" type="number" value="${PAR.dif_duales_mm??3}">`:PAR.dif_duales_mm??3}</td></tr>
         <tr><td>Control de presión</td><td class="r">${ad?`<select data-par="presion_activa"><option value="false" ${PAR.presion_activa?'':'selected'}>Desactivado</option><option value="true" ${PAR.presion_activa?'selected':''}>Activado</option></select>`:(PAR.presion_activa?'Activado':'Desactivado')}</td></tr>
+        <tr><td>Tolerancia de presión (± psi)</td><td class="r">${ad?`<input data-par="presion_tol" type="number" value="${PAR.presion_tol??5}">`:PAR.presion_tol??5}</td></tr>
       </tbody></table></div>
-  </div>
-  <div class="card"><div class="bnd plomo">PRESIÓN OBJETIVO POR TIPO DE EQUIPO Y MEDIDA (psi, en frío)</div>
-    <div class="preg">Se aplica cuando el control de presión está activado. "Tipo de equipo" se busca dentro del nombre del equipo del Maestro (ej. VOLQUETE, CISTERNA); vacío = cualquier equipo con esa medida.</div>
-    <table class="t"><thead><tr><th>Tipo de equipo</th><th>Medida</th><th class="r">Objetivo</th><th class="r">Mínimo</th><th class="r">Máximo</th>${ad?'<th></th>':''}</tr></thead>
-    <tbody>${PPRE.map(p=>`<tr><td>${inp('neu_param_presion',p.id,'tipo_equipo',p.tipo_equipo)}</td><td>${inp('neu_param_presion',p.id,'medida',p.medida)}</td>
-      <td class="r">${inp('neu_param_presion',p.id,'presion_obj',p.presion_obj,'number')}</td><td class="r">${inp('neu_param_presion',p.id,'presion_min',p.presion_min,'number')}</td>
-      <td class="r">${inp('neu_param_presion',p.id,'presion_max',p.presion_max,'number')}</td>${del('neu_param_presion',p.id)}</tr>`).join('')||'<tr><td colspan="6" class="dim">Sin presiones definidas.</td></tr>'}</tbody></table>
-    ${ad?`<div class="agr"><input id="npTipo" placeholder="Tipo (ej. VOLQUETE)"><input id="npMed" list="dlMedida" placeholder="Medida"><input id="npObj" type="number" placeholder="Objetivo">
-      <input id="npMin" type="number" placeholder="Mínimo"><input id="npMax" type="number" placeholder="Máximo"><button class="act sm primary" id="npOk">+ Agregar</button></div>`:''}</div>`;
+  </div>`;
   if(!ad)return;
   const num=v=>v===''?null:(isNaN(+v)?v:+v);
-  document.querySelectorAll('#v-par input[data-tb]').forEach(el=>el.onchange=async()=>{
-    const v=el.type==='number'?num(el.value):(el.value.trim()||null);
-    const {error}=await sb.from(el.dataset.tb).update({[el.dataset.c]:v}).eq('id',el.dataset.id);
-    if(error)return alert('No se pudo guardar: '+error.message);
-    const arr={neu_param_marca:PMAR,neu_param_medida:PMED,neu_param_presion:PPRE}[el.dataset.tb];
-    const x=arr.find(r=>String(r.id)===el.dataset.id); if(x)x[el.dataset.c]=v; recalcular();
-  });
   document.querySelectorAll('#v-par [data-par]').forEach(el=>el.onchange=async()=>{
     const v=el.dataset.par==='presion_activa'?el.value==='true':num(el.value);
     const {error}=await sb.from('neu_parametros').upsert({id:1,[el.dataset.par]:v});
     if(error)return alert('No se pudo guardar: '+error.message);
     PAR[el.dataset.par]=v; recalcular();
   });
-  document.querySelectorAll('#v-par [data-deltb]').forEach(b=>b.onclick=async()=>{
-    if(!confirm('¿Quitar esta fila de parámetros?'))return;
-    const {error}=await sb.from(b.dataset.deltb).delete().eq('id',b.dataset.id);
-    if(error)return alert('No se pudo quitar: '+error.message);
-    await cargarParametros(); recalcular();
-  });
-  const agregar=async(tabla,fila)=>{const {error}=await sb.from(tabla).insert(fila); if(error)return alert('No se pudo agregar: '+error.message); await cargarParametros(); recalcular();};
-  nmOk.onclick=()=>{ if(!nmMarca.value.trim())return alert('Indica la marca.');
-    agregar('neu_param_marca',{marca:nmMarca.value.trim(),medida:nmMedida.value.trim()||null,precio:num(nmPrecio.value),cocada_nueva:num(nmCoc.value),hmm_ref:num(nmHmm.value)}); };
-  nmdOk.onclick=()=>{ if(!nmdMed.value.trim())return alert('Indica la medida.'); agregar('neu_param_medida',{medida:nmdMed.value.trim(),retiro_mm:num(nmdRet.value)}); };
-  npOk.onclick=()=>{ if(!npMed.value.trim())return alert('Indica la medida.');
-    agregar('neu_param_presion',{tipo_equipo:npTipo.value.trim()||null,medida:npMed.value.trim(),presion_obj:num(npObj.value),presion_min:num(npMin.value),presion_max:num(npMax.value)}); };
 }
 
 /* ═════════════ NAVEGACIÓN ═════════════ */
@@ -721,11 +701,11 @@ async function traerTodo(tabla,orden){
   return {data:out,error:null};
 }
 async function cargarParametros(){
-  const [a,b,c,d]=await Promise.all([sb.from('neu_param_marca').select('*'),sb.from('neu_param_medida').select('*'),
-    sb.from('neu_param_presion').select('*'),sb.from('neu_parametros').select('*').eq('id',1).maybeSingle()]);
-  PMAR=a.data||[]; PMED=b.data||[]; PPRE=c.data||[]; PAR=d.data||{};
+  const [a,b,d]=await Promise.all([sb.from('neu_param_marca').select('*'),sb.from('pdm_neu_equipo').select('*').order('orden'),
+    sb.from('neu_parametros').select('*').eq('id',1).maybeSingle()]);
+  PMAR=a.data||[]; PNEU=(b.data||[]).filter(x=>x.activo!==false); PAR=d.data||{};
   try{ const x=await sb.from('desfase_horometro').select('*').order('fecha'); DESF=x.error?[]:(x.data||[]); }catch(_){ DESF=[]; }
-  return a.error||b.error||c.error||d.error;
+  return a.error||d.error;
 }
 /* ── Desfase de horómetros (tabla de Equipos): todo se guarda en horas máquina ── */
 let DESF=[];
