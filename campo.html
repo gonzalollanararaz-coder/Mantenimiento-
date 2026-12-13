@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-7" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-8" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -438,7 +438,7 @@ addEventListener('offline',()=>{S.online=false;pintarNet();});
 async function cargarCache(){
   const [eq,co,ma,df,pe,rc]=await Promise.all(['eq','col','mae','dsf','perfil','rec'].map(k=>DB.get(k).catch(()=>null)));
   S.EQ=eqActivos(eq||[]);S.COL=co||[];S.MAE=ma||[];S.REC=rc||[];if(df&&window.GLLR_DSF)GLLR_DSF.lista=df;if(pe)S.perfil=pe;
-  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.REPH=(await DB.get('reph').catch(()=>null))||{};S.LOGO=(await DB.get('logo').catch(()=>null))||null;S.PARS=(await DB.get('par').catch(()=>null))||[];
+  S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.REPH=(await DB.get('reph').catch(()=>null))||{};S.LOGO=(await DB.get('logo').catch(()=>null))||null;S.PARS=(await DB.get('par').catch(()=>null))||[];S.GETM=(await DB.get('getm').catch(()=>null))||[];S.NEUE=(await DB.get('neue').catch(()=>null))||[];
   S.COLA=await DB.cola().catch(()=>[]);
 }
 /* solo equipos MOVILIZADOS o EN TRÁNSITO (por movilizar); los desmovilizados y por desmovilizar no aparecen en ninguna lista */
@@ -462,6 +462,9 @@ async function refrescarDatos(){
     try{const {data:pa,error:pe}=await sb.from('pdm_paradas').select('*').is('fin',null);if(!pe){S.PARS=pa||[];DB.set('par',S.PARS);}subirParadas();}catch(_){}
     try{const [a,b,c]=await Promise.all([sb.from('neu_param_medida').select('medida'),sb.from('neu_param_marca').select('marca,medida'),sb.from('neu_param_modelo').select('marca,modelo,medida')]);
       S.NEU={med:a.error?(S.NEU.med||[]):a.data,mar:b.error?(S.NEU.mar||[]):b.data,mod:c.error?(S.NEU.mod||[]):c.data};DB.set('neu',S.NEU);}catch(_){}
+    /* maestros de GETs por modelo y neumáticos por equipo (Configuración → GETs / Neumáticos) */
+    try{const [gm,ne]=await Promise.all([todasFilas('pdm_get_modelo','modelo,sistema,cod_sap,descripcion,nro_parte,cant,orden,activo'),todasFilas('pdm_neu_equipo','equipo,cod_sap,descripcion,medida,cant,orden,activo')]);
+      if(!gm.error){S.GETM=gm.data.filter(x=>x.activo!==false);DB.set('getm',S.GETM);}if(!ne.error){S.NEUE=ne.data.filter(x=>x.activo!==false);DB.set('neue',S.NEUE);}}catch(_){}
     try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
       if(!fa.error){S.FAL=fa.data;DB.set('fal',S.FAL);}if(!ft.error){S.FALT=ft.data;DB.set('falt',S.FALT);}}catch(_){}
     /* historial de repuestos por subsistema (para ordenar la lista de repuestos) */
@@ -884,9 +887,18 @@ function uniq(L){const m=new Map();L.forEach(v=>{v=String(v||'').trim().toUpperC
 const medidasLL=()=>uniq([...(S.NEU.med||[]).map(x=>x.medida),...(S.NEU.mar||[]).map(x=>x.medida)]);
 const marcasLL=()=>uniq([...MV('MARCA_LLANTA'),...(S.NEU.mar||[]).map(x=>x.marca)]);
 const modelosLL=b=>b?uniq((S.NEU.mod||[]).filter(x=>nrmK(x.marca)===nrmK(b)).map(x=>x.modelo)):[];
+/* maestro de neumáticos por equipo: llantas que lleva (medida y cantidad, en el orden de las posiciones) */
+const neuEq=e=>e&&!e.otro?(S.NEUE||[]).filter(x=>nrmK(x.equipo)===nrmK(e.cod_sap)).sort((a,b)=>(a.orden||0)-(b.orden||0)):[];
+/* maestro de GETs: el modelo del equipo debe empezar con el modelo de la lista (PC390LC → PC390LC-11); si este termina
+   en número, lo que sigue no puede ser otro número (D8 no toma D85). Gana el más largo. */
+const nkA=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function getModelo(e){if(!e||e.otro)return null;const m=nkA(e.modelo);if(!m)return null;let best=null;
+  new Set((S.GETM||[]).map(x=>x.modelo)).forEach(k=>{const kk=nkA(k);if(!kk||!m.startsWith(kk))return;if(/\d$/.test(kk)&&/^\d/.test(m.slice(kk.length)))return;if(!best||kk.length>nkA(best).length)best=k;});
+  return best;}
 const valOtroF=k=>S.F[k]==='OTRO'?up(S.F[k+'_o']||''):(S.F[k]||'');
 /* celda de la tabla de llantas: lista desplegable con OTRO → se convierte en casillero para escribir */
-function celLL(i,f,arr){const t=S.F.tp[i];t.x=t.x||{};const v=t[f]||'';
+function celLL(i,f,arr,fijo){const t=S.F.tp[i];t.x=t.x||{};const v=t[f]||'';
+  if(fijo)return `<select class="cel" onchange="celCambio(${i},'${f}',this.value)"><option value="">—</option>${(v&&!arr.includes(v)?[v,...arr]:arr).map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}</select>`;
   if(t.x[f]||(v&&!arr.includes(v)))return `<input class="up cel" value="${esc(v)}" placeholder="escribe" oninput="S.F.tp[${i}].${f}=this.value.toUpperCase()" onblur="if(!this.value){S.F.tp[${i}].x.${f}=false;guardarCampos();pintar();}">`;
   return `<select class="cel" onchange="celCambio(${i},'${f}',this.value)"><option value="">—</option>${arr.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}<option value="OTRO">OTRO</option></select>`;}
 function celCambio(i,f,v){guardarCampos();const t=S.F.tp[i];t.x=t.x||{};if(v==='OTRO'){t.x[f]=true;t[f]='';}else t[f]=v;
@@ -1138,30 +1150,42 @@ const P={
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+insumos('INSUMO',null,'Insumo y cantidad')+cierre(),
- LLANTAS:()=>{const n=+(S.F.ch.neuN||6);if(!S.F.tp||S.F.tp.length!==n)S.F.tp=Array.from({length:n},(_,i)=>(S.F.tp&&S.F.tp[i])||{m:'',b:'',o:'',c:'',x:{}});
+ LLANTAS:()=>{const e=eqDe(S.F.eq),NE=neuEq(e),nk=e&&!e.otro?e.cod_sap:'';
+  if(S.F.nk!==nk){const antes=S.F.nk;S.F.nk=nk;// al elegir el equipo: posiciones y medidas según el maestro de neumáticos
+    const vacio=!S.F.tp||S.F.tp.every(t=>!t.m&&!t.b&&!t.o&&(t.c===''||t.c==null));
+    if(NE.length&&(antes||vacio)){const M=[];NE.forEach(x=>{for(let i=0;i<(+x.cant||0);i++)M.push(up(x.medida));});
+      if(M.length){S.F.ch.neuN=String(M.length);S.F.tp=M.map(m=>({m,b:'',o:'',c:'',x:{}}));S.F.ps=null;}}}
+  const medsEq=uniq(NE.map(x=>x.medida)), MEDS=medsEq.length?medsEq:medidasLL();
+  const n=+(S.F.ch.neuN||6);if(!S.F.tp||S.F.tp.length!==n)S.F.tp=Array.from({length:n},(_,i)=>(S.F.tp&&S.F.tp[i])||{m:'',b:'',o:'',c:'',x:{}});
   const steer=n<=4?n:(n%4===0?4:2);const ejes=[];let p=1;for(let i=0;i<steer;i+=2){ejes.push([p,p+1]);p+=2;}while(p<=n){const t=Math.min(4,n-p+1);ejes.push(Array.from({length:t},(_,i)=>p+i));p+=t;}
   const cls=v=>v===''||v==null?'':(+v<=12?'n-b':+v<=14?'n-w':'n-ok');
   const nn=q=>`<div class="neu ${cls(S.F.tp[q-1].c)} ${S.F.ps===q?'sel':''}" onclick="guardarCampos();S.F.ps=${q};pintar()">${S.F.tp[q-1].c||'—'}<small>P${q}</small></div>`;
   return cabecera(true)+`<div class="c"><div class="sec">Llantas</div>
    <label>Trabajo realizado</label>${chips('trabLL',['EVALUACION','CAMBIO','REPARACION','ROTACION'],'EVALUACION')}
-   <label>N° de posiciones del equipo</label>${chips('neuN',['4','6','8','10','12','14'],'6')}
+   ${NE.length?`<div class="hint" style="margin-top:8px">Llantas de este equipo (maestro): ${NE.map(x=>`<b>${esc(x.cant||'?')} × ${esc(up(x.medida))}</b>${x.cod_sap?` <span class="dim">SAP ${esc(x.cod_sap)}</span>`:''}`).join(' · ')}</div>`:''}
+   <label>N° de posiciones del equipo</label>${chips('neuN',[...new Set(['4','6','8','10','12','14',String(S.F.ch.neuN||'6')])].sort((a,b)=>a-b),'6')}
    <div class="chasis">${ejes.map(x=>{const h=Math.ceil(x.length/2);return `<div class="eje"><div class="lado">${x.slice(0,h).map(nn).join('')}</div><div class="lado">${x.slice(h).map(nn).join('')}</div></div>`;}).join('')}</div>
    <div class="dim" style="text-align:center">Número = cocada (mm) · verde > 14 · ámbar ≤ 14 · rojo ≤ 12</div>
    <div class="tp5 h" style="margin-top:8px"><span>Pos</span><span>Medida</span><span>Marca</span><span>Modelo</span><span>Cocada</span></div>
-   ${S.F.tp.map((t,i)=>`<div class="tp5 ${S.F.ps===i+1?'sel':''}"><b>${i+1}</b>${celLL(i,'m',medidasLL())}${celLL(i,'b',marcasLL())}${celLL(i,'o',modelosLL(t.b))}<input type="number" inputmode="decimal" placeholder="mm" value="${esc(t.c)}" oninput="S.F.tp[${i}].c=this.value"></div>`).join('')}
+   ${S.F.tp.map((t,i)=>`<div class="tp5 ${S.F.ps===i+1?'sel':''}"><b>${i+1}</b>${celLL(i,'m',MEDS,!!medsEq.length)}${celLL(i,'b',marcasLL())}${celLL(i,'o',modelosLL(t.b))}<input type="number" inputmode="decimal" placeholder="mm" value="${esc(t.c)}" oninput="S.F.tp[${i}].c=this.value"></div>`).join('')}
    ${S.F.tp.length>1?`<span class="add" onclick="copiarFila1()">⇩ Copiar medida, marca y modelo de la fila 1 a las vacías</span>`:''}
    ${S.F.ch.trabLL==='CAMBIO'?`<div class="c llnueva"><div class="sec">Llanta nueva instalada</div>
      <div class="r2"><div><label>Posición</label><select data-k="llPos">${opts(S.F.tp.map((_,i)=>String(i+1)),vF('llPos',S.F.ps?String(S.F.ps):''),'—')}</select></div><div><label>Marca</label>${selOtro('llMarca',marcasLL(),'Escribe la marca')}</div></div>
      <div class="r2"><div><label>Estado</label><select data-k="llEstado">${opts(['NUEVA','REENCAUCHADA','USADA'],vF('llEstado'),'—')}</select></div><div><label>Diseño / modelo</label>${selOtro('llDis',modelosLL(valOtroF('llMarca')),'Escribe el modelo')}</div></div>
-     <div class="r2"><div><label>Medida</label>${selOtro('llMed',medidasLL(),'Escribe la medida')}</div><div><label>Serie / N° fuego</label><input class="up" data-k="llSerie" value="${esc(vF('llSerie'))}" placeholder="Opcional"></div></div></div>`:''}
+     <div class="r2"><div><label>Medida</label>${medsEq.length?`<select data-k="llMed">${opts(medsEq,vF('llMed',medsEq.length===1?medsEq[0]:''),'—')}</select>`:selOtro('llMed',medidasLL(),'Escribe la medida')}</div><div><label>Serie / N° fuego</label><input class="up" data-k="llSerie" value="${esc(vF('llSerie'))}" placeholder="Opcional"></div></div></div>`:''}
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+cierre();},
  GETS:()=>{const e=eqDe(S.F.eq), fam=e&&!e.otro?String(e.cod_sap).slice(1,3).toUpperCase():'';
-  const CON=e&&e.otro?[]:M('GET').filter(m=>m.familia), L=CON.filter(m=>m.familia===fam);
+  const CON=e&&e.otro?[]:M('GET').filter(m=>m.familia), L=CON.filter(m=>m.familia===fam), gm=getModelo(e);
   let cuerpo='';
-  if(!CON.length){ // lista antigua sin familias: se muestran todos
+  if(gm){// maestro de GETs por modelo: solo los componentes de ese modelo, con su código SAP, n° de parte y cantidad requerida
+    const LM=(S.GETM||[]).filter(x=>x.modelo===gm).sort((a,b)=>(a.orden||0)-(b.orden||0)),sis=[...new Set(LM.map(x=>x.sistema||'—'))];
+    const LL=LM.slice().sort((a,b)=>sis.indexOf(a.sistema||'—')-sis.indexOf(b.sistema||'—')||(a.orden||0)-(b.orden||0)),key='M|'+gm;
+    if(S.F.gk!==key){S.F.gk=key;S.F.g=LL.map(m=>({n:up(m.descripcion),gr:'',ap:up(m.sistema||''),sap:m.cod_sap||'',np:m.nro_parte||'',req:m.cant==null?'':String(m.cant),q:'',on:false}));}
+    cuerpo=`<div class="hint" style="margin-top:8px">Componentes del modelo <b>${esc(gm)}</b> según el maestro de GETs.</div>`;}
+  else if(!CON.length){ // lista antigua sin familias: se muestran todos
     const G=MV('GET');if(S.F.gk!=='*'){S.F.gk='*';S.F.g=G.map(n=>({n,gr:'',q:'',on:false}));}
   }else if(!e){S.F.g=[];S.F.gk=null;cuerpo='<div class="hint" style="margin-top:8px">Elige primero el equipo: se mostrarán solo sus herramientas de corte.</div>';}
   else if(!L.length){S.F.g=[];S.F.gk=null;cuerpo=`<div class="warn" style="margin-top:8px">No hay GETs registrados para este tipo de equipo (${esc(fam)}). Si debería tenerlos, avisa al administrador para agregarlos en Datos maestros.</div>`;}
@@ -1170,7 +1194,7 @@ const P={
     const LL=L.slice().sort((a,b)=>apls.indexOf(a.aplicacion||'—')-apls.indexOf(b.aplicacion||'—')||(a.orden||0)-(b.orden||0)), key=fam+'|todo';
     if(S.F.gk!==key){S.F.gk=key;S.F.g=LL.map(m=>({n:m.valor,gr:m.grupo||'',ap:m.aplicacion||'',q:'',on:false}));}}
   const nAp=new Set(S.F.g.map(x=>x.ap||'')).size;
-  const filas=S.F.g.map((x,i)=>`${nAp>1&&(i===0||S.F.g[i-1].ap!==x.ap)?`<div class="eqg" style="margin:10px 0 4px;text-transform:uppercase">${esc(x.ap||'—')}</div>`:''}<label class="grow ${x.on?'on':''}"><input type="checkbox" ${x.on?'checked':''} onchange="tglGet(${i},this.checked)"><span>${esc(x.n)}</span><input type="number" inputmode="numeric" min="0" placeholder="Cant." value="${esc(x.q)}" oninput="S.F.g[${i}].q=this.value;if(this.value&&!S.F.g[${i}].on)tglGet(${i},true)"></label>`).join('');
+  const filas=S.F.g.map((x,i)=>`${nAp>1&&(i===0||S.F.g[i-1].ap!==x.ap)?`<div class="eqg" style="margin:10px 0 4px;text-transform:uppercase">${esc(x.ap||'—')}</div>`:''}<label class="grow ${x.on?'on':''}"><input type="checkbox" ${x.on?'checked':''} onchange="tglGet(${i},this.checked)"><span>${esc(x.n)}${x.sap||x.np||x.req?`<small class="dim" style="display:block">${[x.sap&&'SAP '+esc(x.sap),x.np&&'N/P '+esc(x.np),x.req&&'Req. '+esc(x.req)].filter(Boolean).join(' · ')}</small>`:''}</span><input type="number" inputmode="numeric" min="0" placeholder="Cant." value="${esc(x.q)}" oninput="S.F.g[${i}].q=this.value;if(this.value&&!S.F.g[${i}].on)tglGet(${i},true)"></label>`).join('');
   return cabecera(true)+`<div class="c"><div class="sec">GETs (herramientas de corte)</div>
    <label>Trabajo realizado</label>${chips('trabGet',['EVALUACION','CAMBIO','ROTACION'],'CAMBIO')}
    ${cuerpo}
@@ -1311,7 +1335,7 @@ async function guardar(){
     if(S.F.ch.trabLL==='CAMBIO'){r.detalle.cambio={pos:val('llPos')?+val('llPos'):null,marca:valOtro('llMarca')||null,estado:val('llEstado')||null,diseno:valOtro('llDis')||null,medida:valOtro('llMed')||null,serie:up(val('llSerie'))||null};
       const c=r.detalle.cambio;agregarLL(c.medida,c.marca,c.diseno);}
     if(!pos.length)return toast('Registra al menos una posición');}
-  else if(mod==='GETS'){const g=(S.F.g||[]).filter(x=>x.on).map(x=>({n:x.n,grupo:x.gr||null,aplicacion:x.ap||null,cant:x.q===''?null:+x.q}));const apl=[...new Set(g.map(x=>x.aplicacion).filter(Boolean))].join(' / ')||S.F.ch.aplG||null;
+  else if(mod==='GETS'){const g=(S.F.g||[]).filter(x=>x.on).map(x=>({n:x.n,grupo:x.gr||null,aplicacion:x.ap||null,cant:x.q===''?null:+x.q,...(x.sap?{cod_sap:x.sap}:{}),...(x.np?{nro_parte:x.np}:{}),...(x.req?{cant_req:+x.req}:{})}));const apl=[...new Set(g.map(x=>x.aplicacion).filter(Boolean))].join(' / ')||S.F.ch.aplG||null;
     Object.assign(r,{trabajo:S.F.ch.trabGet,sistema:'HERRAMIENTAS DE CORTE',componente:apl,estado_equipo:S.F.ch.estado||'OPERATIVO'});r.detalle={implemento:apl,componentes:g};
     if(!g.length)return toast('Marca al menos un componente');}
   else if(mod==='MNTTO_PREV'){const T=MV('TAREA_PM');Object.assign(r,{especialidad:'MECANICO',trabajo:S.F.ch.pm||null,sistema:'MNTTO PREVENTIVO',insumos:insL});
@@ -1482,7 +1506,7 @@ async function whatsapp(r){
   if((r.fotos||[]).length&&S.online){try{const {data}=await sb.storage.from('pdm-fotos').createSignedUrl(r.fotos[0],7*86400);if(data&&data.signedUrl)foto=data.signedUrl;}catch(_){}}
   else if(files.length)foto='(se envía aparte)';
   window.open('https://wa.me/?text='+encodeURIComponent(textoWA(r,foto)),'_blank');}
-function tglGet(i,v){guardarCampos();const x=S.F.g[i];x.on=v;if(v&&!x.q)x.q='1';if(!v)x.q='';pintar();}
+function tglGet(i,v){guardarCampos();const x=S.F.g[i];x.on=v;if(v&&!x.q)x.q=x.req||'1';if(!v)x.q='';pintar();}
 function regEn(mod,cod){ir(mod);const e=eqDe(cod);if(e){S.F.eq=e.cod_sap;S.F.eqTxt=e.cod_sap+' · '+(e.equipo||'');pintar();}}
 function verReg(id){const it=S.COLA.find(x=>x.id===id);if(!it)return;prepararCollage(it.reg);S.ult={reg:it.reg,enviado:!!it.enviado};ir('hecho');}
 function whatsappId(id){const it=S.COLA.find(x=>x.id===id);if(it)whatsapp(it.reg);}

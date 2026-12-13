@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-3" data-pagina="Configuración">
+<meta name="gllr-version" content="V.131226-4" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -136,10 +136,13 @@ const G=[
   {id:'neud',l:'Medidas (cocada de retiro)',u:['neu','eq'],tb:'neu_param_medida',key:'id',orden:'medida',cols:[{k:'medida',l:'Medida',t:'txt',up:1},{k:'retiro_mm',l:'Retiro (mm)',t:'num'}],d:'Cocada mínima para retirar la llanta y proteger el casco.'},
   {id:'neupr',l:'Presiones recomendadas',u:['neu'],tb:'neu_param_presion',key:'id',orden:'medida',cols:[{k:'tipo_equipo',l:'Tipo de equipo (vacío = todos)',t:'txt',up:1},{k:'medida',l:'Medida',t:'txt',up:1},{k:'presion_obj',l:'Objetivo (psi)',t:'num'},{k:'presion_min',l:'Mínima (psi)',t:'num'},{k:'presion_max',l:'Máxima (psi)',t:'num'}],d:'Presión en frío. Solo se aplica con el control de presión activo.'},
   pdm('MARCA_LLANTA','Marcas de llanta (app)',['pdm','app']),
-  {id:'neumo',l:'Modelos de llanta',u:['app','neu'],tb:'neu_param_modelo',key:'id',orden:'marca',cols:[{k:'marca',l:'Marca',t:'txt',up:1},{k:'modelo',l:'Modelo / diseño',t:'txt',up:1},{k:'medida',l:'Medida (opcional)',t:'txt',up:1}],d:'Modelos que la app REPORTE ofrece según la marca elegida. Los que un técnico escribe con OTRO se agregan solos.'}]},
+  {id:'neumo',l:'Modelos de llanta',u:['app','neu'],tb:'neu_param_modelo',key:'id',orden:'marca',cols:[{k:'marca',l:'Marca',t:'txt',up:1},{k:'modelo',l:'Modelo / diseño',t:'txt',up:1},{k:'medida',l:'Medida (opcional)',t:'txt',up:1}],d:'Modelos que la app REPORTE ofrece según la marca elegida. Los que un técnico escribe con OTRO se agregan solos.'},
+  {id:'neueq',l:'Neumáticos por equipo',u:['app','neu'],tb:'pdm_neu_equipo',key:'id',orden:'orden',cols:[{k:'equipo',l:'Cód. equipo',t:'txt',up:1},{k:'tipo_equipo',l:'Tipo de equipo',t:'txt',up:1},{k:'marca',l:'Marca equipo',t:'txt',up:1},{k:'modelo',l:'Modelo equipo',t:'txt',up:1},{k:'cod_sap',l:'Cód. SAP llanta',t:'txt',up:1},{k:'descripcion',l:'Descripción',t:'txt',up:1},{k:'medida',l:'Medida',t:'txt',up:1},{k:'cant',l:'Cantidad',t:'num'},{k:'um',l:'UM',t:'txt',up:1},C_ORD,C_ACT],d:'Llantas que lleva cada equipo (maestro de neumáticos). En la app REPORTE → Llantas, al elegir el equipo se proponen el n° de posiciones y la medida, y solo se ofrecen sus medidas. Un equipo sin filas ve todas las medidas.'}]},
  {g:'GETs',it:[
   pdm('GET','Componentes GET por familia',['pdm','app'],[{k:'familia',l:'Familia',t:'sel',o:FAMS},{k:'grupo',l:'Grupo GET',t:'txt',up:1},{k:'aplicacion',l:'Aplicación',t:'txt'},{k:'valor',l:'Componente',t:'txt',up:1},C_UND,C_ORD,C_ACT],
-   'Herramientas de corte que ve cada tipo de equipo en la app (familia = letras 2 y 3 del código: EEX040 → EX).')]}];
+   'Herramientas de corte que ve cada tipo de equipo en la app (familia = letras 2 y 3 del código: EEX040 → EX). Se usa solo si el modelo del equipo no está en «GETs por modelo de equipo».'),
+  {id:'getm',l:'GETs por modelo de equipo',u:['app'],tb:'pdm_get_modelo',key:'id',orden:'orden',cols:[{k:'modelo',l:'Modelo equipo',t:'txt',up:1},{k:'sistema',l:'Sistema / implemento',t:'txt',up:1},{k:'cod_sap',l:'Cód. SAP',t:'txt',up:1},{k:'descripcion',l:'Descripción',t:'txt',up:1},{k:'nro_parte',l:'N° de parte',t:'txt',up:1},{k:'cant',l:'Cant. requerida',t:'num'},C_ORD,C_ACT],
+   d:'Maestro de GETs: qué componentes (código SAP, n° de parte y cantidad) lleva cada modelo de equipo. En la app REPORTE → GETs, si el modelo del equipo empieza con este texto (ej. PC390LC → PC390LC-11) solo se muestran estos componentes.'}]}];
 const L_ALL=G.flatMap(g=>g.it);
 const D={},E={}; let YO={}, sel=null;
 const filasDe=x=>{let r=D[x.tb]||[];if(x.filtro)r=r.filter(o=>Object.entries(x.filtro).every(([k,v])=>o[k]===v));
