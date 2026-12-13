@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="gllr-version" content="V.131226-3" data-pagina="Equipos">
+<meta name="gllr-version" content="V.131226-4" data-pagina="Equipos">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Mantenimiento — UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1498,7 +1498,7 @@ async function abrirInformeEquipo(id){
     sb.from('sos_muestras').select('*').eq('cod_sap',cod_sap).order('f_muestreo',{ascending:false}),
     sb.from('benchmark').select('*'),
     sb.from('neu_inspecciones').select('*').eq('cod_sap',cod_sap).order('fecha',{ascending:true}).then(r=>r,()=>({data:[]})),
-    sb.from('neu_param_medida').select('*').then(r=>r,()=>({data:[]})),
+    sb.from('pdm_neu_equipo').select('*').then(r=>r,()=>({data:[]})),
     sb.from('neu_param_marca').select('*').then(r=>r,()=>({data:[]})),
     sb.from('neu_parametros').select('*').eq('id',1).maybeSingle().then(r=>r,()=>({data:null}))
   ]);
@@ -1654,8 +1654,14 @@ async function abrirInformeEquipo(id){
   if(insp.length){
     const nrmI=v=>String(v||'').trim().toUpperCase(), nmdI=v=>nrmI(v).replace(/\s+/g,'');
     const PAR=(rnpar&&rnpar.data)||{}, PMED=(rnmed&&rnmed.data)||[], PMAR=(rnmar&&rnmar.data)||[];
-    const retiroI=med=>{const p=PMED.find(x=>nmdI(x.medida)===nmdI(med));return p&&p.retiro_mm!=null?+p.retiro_mm:(+PAR.retiro_mm_def||8);};
-    const pmI=(marca,med)=>PMAR.find(x=>nrmI(x.marca)===nrmI(marca)&&nmdI(x.medida)===nmdI(med))||PMAR.find(x=>nrmI(x.marca)===nrmI(marca)&&!x.medida)||null;
+    // cocada de retiro: la del modelo del equipo (Datos maestros → Llantas por modelo de equipo; su modelo empieza con el de la lista), si no la general
+    const A=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,''), mE=A(e.modelo);
+    let kE=null;PMED.filter(x=>x.activo!==false).forEach(x=>{const k=A(x.modelo);if(k&&mE.startsWith(k)&&!(/\d$/.test(k)&&/^\d/.test(mE.slice(k.length)))&&(!kE||k.length>kE.length))kE=k;});
+    const NEq=kE?PMED.filter(x=>x.activo!==false&&A(x.modelo)===kE&&x.retiro_mm!=null):[];
+    const retiroI=med=>{const p=NEq.find(x=>nmdI(x.medida)===nmdI(med)||nmdI(x.medida2)===nmdI(med))||NEq[0];return p?+p.retiro_mm:(+PAR.retiro_mm_def||8);};
+    // precio y cocada nueva: Datos maestros → Marcas, modelos y precios por medida (promedio de sus modelos)
+    const pmI=(marca,med)=>{const L=PMAR.filter(x=>nrmI(x.marca)===nrmI(marca)&&nmdI(x.medida)===nmdI(med));if(!L.length)return null;
+      const pr=L.map(x=>+x.precio).filter(x=>x>0),cc=L.map(x=>+x.cocada_nueva).filter(x=>x>0);return {precio:pr.length?pr.reduce((a,b)=>a+b,0)/pr.length:null,cocada_nueva:cc.length?Math.max(...cc):null};};
     // vidas: por serie (o por posición si no hay serie); una subida de cocada > 2 mm es llanta nueva
     const porLl=new Map();
     inspT.forEach(r=>{const k=r.serie?'S:'+nrmI(r.serie):'P:'+r.posicion; if(!porLl.has(k))porLl.set(k,[]); porLl.get(k).push(r);});
@@ -1673,7 +1679,7 @@ async function abrirInformeEquipo(id){
     const LLi=insp.filter(r=>r.fecha===ultF).sort((a,b)=>a.posicion-b.posicion).map(r=>{
       const v=VID.find(x=>x.rows.includes(r)), pm=pmI(v.marca,v.medida), ret=retiroI(v.medida);
       let rend=v.rendReal, fuente='real';
-      if(!rend){rend=(uN==='h'&&pm&&+pm.hmm_ref)||promV(x=>nrmI(x.marca)===nrmI(v.marca)&&nmdI(x.medida)===nmdI(v.medida))||promV(x=>nmdI(x.medida)===nmdI(v.medida));fuente=rend?'ref':'na';}
+      if(!rend){rend=promV(x=>nrmI(x.marca)===nrmI(v.marca)&&nmdI(x.medida)===nmdI(v.medida))||promV(x=>nmdI(x.medida)===nmdI(v.medida));fuente=rend?'ref':'na';}
       const nueva=pm&&+pm.cocada_nueva?+pm.cocada_nueva:+v.ini.cocada, coc=+r.cocada;
       const rest=rend?Math.max(0,(coc-ret)*rend):null;
       let fRet=null,dias=null; if(rest!=null&&hd){fRet=new Date(new Date(r.fecha+'T00:00:00').getTime()+rest/hd*86400000);dias=Math.round((fRet-H0)/86400000);}
