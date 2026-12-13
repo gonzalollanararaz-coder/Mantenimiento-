@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-11" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -812,7 +812,7 @@ function pantallaIno(){const L=inoperativos(),ahora=new Date().toISOString();S.i
    ${V.length?V.map(p=>{const e=eqDe(p.cod_sap)||{};return `<div class="inoc"><div class="top"><span class="cod">${esc(p.cod_sap)}</span><span class="hr">${f1(horasParada(p.inicio,ahora,p.turnos))} h <small>inop.</small></span></div>
      <div class="nm">${esc([e.equipo,e.modelo].filter(Boolean).join(' '))}</div><span class="mot">${esc(p.motivo||'—')}</span>
      <div class="det">${p.detalle?esc(p.detalle)+'<br>':''}<span>Desde ${fhTxt(p.inicio)} (${dias(p.inicio)}) · ${esc(p.turnos||'')}${p.abierta_por?' · reportó '+esc(p.abierta_por):''}</span></div>
-     <div class="acc"><button class="btn b-v" onclick="abrirCierre('${p.id}')">✓ Pasar a OPERATIVO</button><button class="btn b-g" onclick="verFichaIno('${esc(p.cod_sap)}')">Ver ficha</button></div></div>`;}).join('')
+     <div class="acc"><button class="btn b-v" onclick="cierreForm('${p.id}')">✓ Pasar a OPERATIVO</button><button class="btn b-g" onclick="verFichaIno('${esc(p.cod_sap)}')">Ver ficha</button></div></div>`;}).join('')
      :`<div class="c dim" style="text-align:center;padding:26px 10px">✅ No hay equipos inoperativos${S.obra?' en '+esc(S.obra):''}.</div>`}
    ${S.inoSel?hojaCierre():''}`;}
 function verFichaIno(c){ir('consulta');S.cq=c;pintar();}
@@ -822,7 +822,22 @@ function abrirCierre(id){S.inoSel=id;S.inoMsg='';S.F.ch.parTur=null;S.F.cierreF=
     if(p.hrkm_ini==null&&r.hrkm!=null){p.hrkm_ini=r.hrkm;guardarCampos();if(S.F.cierreHr===''||S.F.cierreHr==null)S.F.cierreHr=r.hrkm;}if(!p.detalle)p.detalle=[r.descripcion,r.backlog].filter(Boolean).join(' · ')||null;guardarCampos();pintar();});}
 /* registro que abrió la parada (para traer sistema, horómetro y falla de paradas antiguas) */
 async function regDeParada(p){if(!p.reg_inicio)return null;const loc=S.COLA.map(x=>x.reg).concat(S.REC).find(x=>x.id===p.reg_inicio);if(loc)return loc;
-  if(!S.online)return null;try{const {data}=await sb.from('pdm_registros').select('id,sistema,componente,descripcion,backlog,hrkm,origen_falla').eq('id',p.reg_inicio).maybeSingle();return data;}catch(_){return null;}}
+  if(!S.online)return null;try{const {data}=await sb.from('pdm_registros').select('id,sistema,componente,descripcion,backlog,hrkm,origen_falla,detalle').eq('id',p.reg_inicio).maybeSingle();return data;}catch(_){return null;}}
+/* «Pasar a OPERATIVO»: abre el reporte mecánico completo (fotos, repuestos y firma), con la falla de la parada ya puesta.
+   Es la continuación del reporte que abrió la parada: el informe PDF los une en uno solo (buscarPar). */
+async function cierreForm(id){const p=inoperativos().find(x=>x.id===id);if(!p)return;
+  const ri=await regDeParada(p),e=eqDe(p.cod_sap);
+  ir('MECANICO');S.F.eq=p.cod_sap;S.F.eqTxt=p.cod_sap+' · '+(e&&e.equipo||'');S.F.ch.estado='OPERATIVO';S.F.ch.parTur=p.turnos||null;
+  const d=(ri&&ri.detalle)||{};S.F.desc=(ri&&ri.descripcion)||p.detalle||'';S.F.ch.origen=(ri&&ri.origen_falla)||p.origen||null;
+  /* sistema → sub-sistema → modo → causa del reporte de la parada */
+  const nom=[(ri&&ri.sistema)||p.sistema,d.subsistema,d.modo_falla,d.causa_raiz];
+  if(e&&(S.FAL||[]).length){const SIS=falSis(e);let par=null,libre=false;
+    FK.forEach((k,i)=>{const t=up(nom[i]||'');S.F[k]='';S.F[k+'_o']='';if(!t)return;
+      if(libre){S.F[k+'_o']=t;return;}
+      const L=i===0?SIS.map(x=>x.n):!par?[]:i===1?(SIS.find(x=>x.n.id===par.id)||{subs:[]}).subs:falHijos(par.id);
+      const n=L.find(x=>up(x.nombre)===t);if(n){S.F[k]=n.id;par=n;}else if(i===0||par){S.F[k]='OTRO';S.F[k+'_o']=t;libre=true;}});}
+  else if(nom[0])S.F.sistema=up(nom[0]);
+  pintar();$('main').scrollTop=0;toast('Completa lo que se hizo para ponerlo en operación, las fotos y tu firma',5000);}
 function cerrarHoja(){S.inoSel=null;pintar();}
 function hojaCierre(){const p=inoperativos().find(x=>x.id===S.inoSel);if(!p)return '';if(S.F.ch.parTur==null)S.F.ch.parTur=p.turnos||'1 TURNO DÍA';
   const fin=aIso(S.F.cierreF,S.F.cierreH),h=horasParada(p.inicio,fin,S.F.ch.parTur);
@@ -1216,7 +1231,9 @@ const P={
  perfil:()=>{if(S.col&&S.F.nombres==null){Object.assign(S.F,{nombres:S.col.nombres,ap_paterno:S.col.ap_paterno,ap_materno:S.col.ap_materno||'',obra:S.col.obra||'',especialidad:S.col.especialidad||'MECANICO'});}
   return P.alta();}
 };
-const AFTER={hecho:()=>{if(S.ult&&S.ult.reg)setTimeout(()=>prepararPDF(S.ult.reg),400);},home:()=>{cargarPend();cargarVal();cargarValPend();},envios:()=>cargarVal(),val:()=>(S.vtab==='HIST'?cargarValHist():cargarValPend(true)),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
+const AFTER={hecho:()=>{const r=S.ult&&S.ult.reg;if(!r)return;
+  /* puesta en operación de una parada: la conclusión y el PDF unen los dos reportes */
+  buscarPar(r).then(pr=>{const d=r.detalle||{};if(pr&&S.pant==='hecho'&&S.ult&&S.ult.reg===r&&!d.conclusion&&!d.recomendacion&&$('crC'))crAuto();}).catch(()=>{}).finally(()=>setTimeout(()=>prepararPDF(r),100));},home:()=>{cargarPend();cargarVal();cargarValPend();},envios:()=>cargarVal(),val:()=>(S.vtab==='HIST'?cargarValHist():cargarValPend(true)),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
   MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup()};
 function fx(){chkHr();avisoDup();}
 const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
@@ -1546,7 +1563,7 @@ function analisisTxt(r){const d=r.detalle||{},modo=d.modo_falla?lw(d.modo_falla)
   else return '';
   return t.replace(/\s+/g,' ').replace(/ ,/g,',');}
 /* conclusión redactada a partir de los datos del reporte (reglas, sin costo) */
-function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo==='MECANICO',P=[];
+function concluAuto(r,fin){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo==='MECANICO',P=[];
   const eq=[lw(e.equipo),e.marca?capWA(e.marca):'',e.modelo||''].filter(Boolean).join(' ');
   const cuando=`El ${fd(r.fecha)}${r.turno?', durante el turno '+(r.turno==='NOCHE'?'noche':'día'):''}`;
   const quien=`equipo ${r.cod_sap}${eq?' ('+eq+')':''}`;
@@ -1567,12 +1584,21 @@ function concluAuto(r){const e=eqDe(r.cod_sap)||{},d=r.detalle||{},mec=r.modulo=
     if(r.modulo==='GETS'){if(d.implemento)t+=` en ${lw(d.implemento)}`;const n=(d.componentes||[]).length;if(n)t+=`, con ${n} componente${n>1?'s':''} atendido${n>1?'s':''}`;}
     if(r.modulo==='MNTTO_PREV'){const n=(d.tareas||[]).length;if(n)t+=`, completando ${n} tarea${n>1?'s':''} del plan`;}
     P.push(t+'.');}
+  /* puesta en operación (segunda parte del mismo informe) */
+  const pa=fin&&(fin.detalle||{}).parada;
+  if(fin){const tf=trabFin(fin),fh=pa&&pa.fin?new Date(pa.fin):null,z=n=>String(n).padStart(2,'0');
+    const cuandoF=fh&&!isNaN(fh)?`el ${z(fh.getDate())}/${z(fh.getMonth()+1)}/${String(fh.getFullYear()).slice(2)} a las ${z(fh.getHours())}:${z(fh.getMinutes())}`:`el ${fd(fin.fecha)}`;
+    P.push(`El equipo quedó inoperativo${r.hora_ini?' desde las '+String(r.hora_ini).slice(0,5):''}${pa&&pa.motivo?' ('+lw(pa.motivo)+')':''}.`);
+    P.push(tf?`Para su puesta en operación, ${/^se\s/i.test(lw(tf))?lw(tf):'se realizó lo siguiente: '+lw(tf)}.`:'Luego se realizó su puesta en operación.');
+    r={...r,insumos:(r.insumos||[]).concat(fin.insumos||[]),tecnicos:[...new Set((r.tecnicos||[]).concat(fin.tecnicos||[]))],hora_fin:null};
+    r._finTxt=`Fue puesto en operación ${cuandoF}${pa&&pa.horas!=null?`, después de ${f1(pa.horas)} horas inoperativas`:''}; quedó operativo y disponible.`;}
   const rep=(r.insumos||[]).map(x=>lw(x.n)).filter(Boolean);
   if(rep.length)P.push(rep.length===1?`Se utilizó ${rep[0]}.`:rep.length<=3?`Se utilizaron ${yLista(rep)}.`:`Se utilizaron ${rep.length} repuestos o insumos, entre ellos ${yLista(rep.slice(0,3))}.`);
   const n=(r.tecnicos||[]).length,du=durHum(r),hh=v=>String(v||'').slice(0,5);
   if(n||du)P.push(`${n?`El trabajo estuvo a cargo de ${n===1?'un técnico':n+' técnicos'}`:'El trabajo'}${du?`${n?' y':''} tomó ${du} (de ${hh(r.hora_ini)} a ${hh(r.hora_fin)})`:''}.`);
   const ori={'TIEMPO DE SERVICIO':'La falla se asocia al desgaste propio del tiempo de servicio del componente.','FALLA DE OPERACIÓN':'La falla se atribuye a la forma de operación del equipo.','SIN PARADA':'La intervención se hizo sin detener la operación del equipo.'}[r.origen_falla];
   if(mec&&ori)P.push(ori);
+  if(fin){P.push(r._finTxt);return oracion(P.join(' '));}
   if(r.estado_equipo==='INOPERATIVO')P.push(`Al cierre del reporte, el equipo continúa inoperativo${r.backlog?' hasta completar el trabajo pendiente':''}.`);
   else P.push(mec?'Al término de los trabajos, el equipo quedó operativo y disponible.':'El equipo quedó operativo.');
   return oracion(P.join(' '));}
@@ -1582,13 +1608,31 @@ function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
   const k=Object.keys(RECO_CAT).find(x=>c.startsWith(x.normalize('NFD').replace(/[̀-ͯ]/g,'')));if(k)L.push(RECO_CAT[k]);
   if(r.origen_falla==='FALLA DE OPERACIÓN'&&k!=='OPERACI')L.push(RECO_CAT.OPERACI);
   if(r.estado_equipo==='INOPERATIVO')L.push('Mantener el equipo fuera de servicio hasta completar la reparación y confirmar su funcionamiento con una prueba bajo carga.');
-  else if(mec)L.push(`Verificar en las próximas 50 horas de operación que la falla no se repita${d.subsistema?', con atención al sub-sistema de '+lw(d.subsistema):r.sistema?', con atención al sistema de '+lw(r.sistema):''}.`);
   else if(r.modulo==='MNTTO_PREV')L.push('Programar el siguiente mantenimiento preventivo según el horómetro del equipo.');
-  else L.push('Continuar con las inspecciones de rutina del equipo.');
-  return L.join('\n');}
+  L.push('Continuar con las inspecciones de rutina del equipo.');
+  return L[0];}   // una sola recomendación: la primera que aplica (desde 13/12/2026)
 /* la conclusión se muestra solo si va a generar el informe PDF (marcado, o ya tiene conclusión guardada) */
 const pdfOn=()=>{const u=S.ult;if(!u)return false;if(u.pdf==null){const d=(u.reg&&u.reg.detalle)||{};u.pdf=!!(d.conclusion||d.recomendacion);}return u.pdf;};
-const crDe=r=>{const d=r.detalle||{};return {c:d.conclusion||concluAuto(r),r:d.recomendacion||recoAuto(r)};};
+/* ── Parada + puesta en operación = un solo informe ──
+   El reporte que dejó el equipo INOPERATIVO (abre la parada) y el que lo devuelve a OPERATIVO (la cierra) llevan el mismo
+   detalle.parada.id. buscarPar(r) encuentra la pareja desde cualquiera de los dos; el PDF muestra los dos como uno. */
+const PAR=new Map();
+async function buscarPar(r){const pa=(r&&r.detalle||{}).parada;if(!pa||!pa.id)return null;
+  if(PAR.has(r.id))return PAR.get(r.id);
+  const L=new Map();S.COLA.map(x=>x.reg).concat(S.REC||[]).forEach(x=>{const q=x&&x.detalle&&x.detalle.parada;if(q&&q.id===pa.id&&!x.anulado)L.set(x.id,x);});L.set(r.id,r);
+  if(S.online){try{const {data}=await sb.from('pdm_registros').select('*').eq('anulado',false).eq('detalle->parada->>id',pa.id).limit(10);(data||[]).forEach(x=>{if(!L.has(x.id)||!L.get(x.id).created_at)L.set(x.id,x);});}catch(_){}
+    if(pa.reg_inicio&&!L.has(pa.reg_inicio)){try{const {data}=await sb.from('pdm_registros').select('*').eq('id',pa.reg_inicio).maybeSingle();if(data)L.set(data.id,data);}catch(_){}}}
+  const V=[...L.values()];
+  const ini=V.find(x=>x.id===pa.reg_inicio)||V.find(x=>x.detalle.parada&&x.detalle.parada.abre)||V.find(x=>x.estado_equipo==='INOPERATIVO'&&!(x.detalle.parada||{}).fin)||null;
+  const fin=V.filter(x=>x.detalle.parada&&x.detalle.parada.fin&&(!ini||x.id!==ini.id)).sort((a,b)=>String(b.created_local||b.created_at||'').localeCompare(String(a.created_local||a.created_at||'')))[0]||null;
+  const res=ini&&fin&&ini.modulo==='MECANICO'?{ini,fin}:null;
+  if(res){PAR.set(ini.id,res);PAR.set(fin.id,res);}
+  return res;}
+/* trabajo de la puesta en operación (los cierres rápidos antiguos guardaban «PUESTA EN OPERACIÓN» y lo hecho en observación) */
+const trabFin=f=>/^PUESTA EN OPERACI/.test(up(f.trabajo||''))?(f.observacion?f.observacion:''):(f.trabajo||'');
+const crDe=r=>{const d=r.detalle||{},pr=PAR.get(r.id);
+  if(pr){const dd=pr.fin.detalle||{},di=pr.ini.detalle||{};return {c:dd.conclusion||di.conclusion||concluAuto(pr.ini,pr.fin),r:dd.recomendacion||recoAuto({...pr.ini,backlog:pr.fin.backlog,estado_equipo:pr.fin.estado_equipo})};}
+  return {c:d.conclusion||concluAuto(r),r:d.recomendacion||recoAuto(r)};};
 async function guardarCR(){const r=S.ult&&S.ult.reg;if(!r)return;if(cerrado(r.id))return toast('Este reporte ya fue validado: no se puede modificar.',5000);const it=S.COLA.find(x=>x.id===r.id);
   const c=$('crC').value.trim(),rc=$('crR').value.trim();
   r.detalle={...(r.detalle||{}),conclusion:c||null,recomendacion:rc||null};
@@ -1597,7 +1641,8 @@ async function guardarCR(){const r=S.ult&&S.ult.reg;if(!r)return;if(cerrado(r.id
     else if(it.enviado){it.enviado=false;it.edit=true;}
     await DB.poner(it);}
   toast('✓ Conclusión y recomendación guardadas');prepararPDF(r);}
-function crAuto(){const r=S.ult&&S.ult.reg;if(!r)return;$('crC').value=concluAuto(r);$('crR').value=recoAuto(r);}
+function crAuto(){const r=S.ult&&S.ult.reg;if(!r)return;const pr=PAR.get(r.id);
+  $('crC').value=pr?concluAuto(pr.ini,pr.fin):concluAuto(r);$('crR').value=pr?recoAuto({...pr.ini,backlog:pr.fin.backlog,estado_equipo:pr.fin.estado_equipo}):recoAuto(r);}
 const oracion=t=>String(t||'').replace(/([.!?]\s+)([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase());
 /* foto recortada al tamaño del recuadro (sin deformar) */
 async function imgCover(b,ratio,max){const im=await cargaImg(b);if(!im)return null;const {w,h}=dimImg(im);
@@ -1610,7 +1655,11 @@ const nomPers=c=>{if(esOtroTec(c))return ['EXTERNO',nombreOtro(c),'Externo'];con
    3.2 Repuestos · 4 Firmas y validación (al pie de cada hoja) · 5 Registro fotográfico · 6 Conclusión y recomendación).
    Títulos en MAYÚSCULAS; textos de los recuadros en tipo oración. */
 async function armarPDF(r){
-  const sv=S.VAL&&S.VAL[r.id];if(sv)r={...r,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs};
+  const conVal=x=>{const sv=S.VAL&&S.VAL[x.id];return sv?{...x,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs}:x;};
+  r=conVal(r);
+  /* parada + puesta en operación: un solo informe (base = reporte de la parada; validación = la del reporte que lo cierra) */
+  const PR=await buscarPar(r),FN=PR?conVal(PR.fin):null;if(PR)r=conVal(PR.ini);
+  const PA=FN?(FN.detalle||{}).parada||{}:null;
   const {jsPDF}=await cargarJsPDF(),doc=new jsPDF({unit:'mm',format:'a4'});
   const {e,d,B}=itemsInf(r),km=e.contador==='Km',W=210,M=12,CW=W-2*M,NV=[31,58,95],GR=[150,160,172],FO=[238,242,246],TX=[31,41,51];
   const T=pdfTxt,hh=v=>String(v||'').slice(0,5),id8=String(r.id||'').slice(0,8).toUpperCase(),mec=r.modulo==='MECANICO';
@@ -1619,9 +1668,10 @@ async function armarPDF(r){
   const borde=()=>{doc.setDrawColor(...GR);doc.setLineWidth(0.3);};
   const titulo=r.modulo==='MECANICO'?'REPORTE MECÁNICO':'REPORTE · '+(TIT_WA[r.modulo]||'MANTENIMIENTO');
   const LG=S.LOGO&&/^data:image\/(png|jpe?g)/.test(S.LOGO)?await new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok(null);im.src=S.LOGO;}):null;
-  const encabezado=()=>{borde();doc.rect(M,10,38,18);
-    if(LG&&LG.w&&LG.h){const k=Math.min(35/LG.w,15/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M+(38-lw)/2,10+(18-lh)/2,lw,lh,'LOGO');}catch(_){}}
-    else{fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});}
+  const encabezado=()=>{
+    /* logo libre, sin recuadro (máx. 40 × 18 mm, alineado a la izquierda y centrado en alto); sin logo queda el recuadro «Espacio para logo» */
+    if(LG&&LG.w&&LG.h){const k=Math.min(40/LG.w,18/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M,10+(18-lh)/2,lw,lh,'LOGO');}catch(_){}}
+    else{borde();doc.rect(M,10,38,18);fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});}
     let fs=15;fuente('bold',fs,NV);const tt=T(`${titulo} N° ${id8}`);while(doc.getTextWidth(tt)>90&&fs>10){fs-=.5;doc.setFontSize(fs);}
     doc.text(tt,M+38+(CW-38-52)/2,18,{align:'center'});fuente('normal',8,[107,117,128]);doc.text('Parte diario de Equipos',M+38+(CW-38-52)/2,23,{align:'center'});
     const X=W-M-52;[['CÓDIGO','UDE-FO-PDM-001'],['REVISIÓN','01'],['N° REG.',`RM-${r.obra||''}-${id8}`],['PÁGINA','']].forEach((q,i)=>{const Y=10+i*4.5;borde();doc.rect(X,Y,17,4.5);doc.rect(X+17,Y,35,4.5);
@@ -1631,10 +1681,11 @@ async function armarPDF(r){
   const cabe=h=>{if(y+h>LIM){nueva();return false;}return true;};
   const sec=t=>{cabe(16);y+=2;fuente('bold',10,NV);doc.text(T(t),M,y+3.5);doc.setDrawColor(...NV);doc.setLineWidth(0.5);doc.line(M,y+5,M+CW,y+5);y+=6.6;};
   /* tabla etiqueta | valor (el valor se reparte en líneas) */
-  const kv=(x,w,lw,L)=>{let yy=y;L.forEach(([k,v,neg,col])=>{fuente(neg?'bold':'normal',9,col||TX);const ln=doc.splitTextToSize(T(v||'—'),w-lw-3.4),h=Math.max(6,ln.length*4+2.2);
+  const altoK=(k,lw)=>{fuente('bold',7.4,NV);return doc.splitTextToSize(T(k),lw-3).length*3.1+2.9;};
+  const kv=(x,w,lw,L)=>{let yy=y;L.forEach(([k,v,neg,col])=>{const hk=altoK(k,lw);fuente(neg?'bold':'normal',9,col||TX);const ln=doc.splitTextToSize(T(v||'—'),w-lw-3.4),h=Math.max(6,ln.length*4+2.2,hk);
       doc.setFillColor(...FO);doc.rect(x,yy,lw,h,'F');borde();doc.rect(x,yy,lw,h);doc.rect(x+lw,yy,w-lw,h);
-      fuente('bold',7.4,NV);doc.text(doc.splitTextToSize(T(k),lw-3),x+1.7,yy+4);fuente(neg?'bold':'normal',9,col||TX);doc.text(ln,x+lw+1.8,yy+4.1);yy+=h;});return yy;};
-  const kvPag=(lw,L)=>L.forEach(q=>{fuente('normal',9);const h=Math.max(6,doc.splitTextToSize(T(q[1]||'—'),CW-lw-3.4).length*4+2.2);cabe(h);y=kv(M,CW,lw,[q]);});
+      fuente('bold',7.4,NV);doc.text(doc.splitTextToSize(T(k),lw-3),x+1.7,yy+4,{lineHeightFactor:1.18});fuente(neg?'bold':'normal',9,col||TX);doc.text(ln,x+lw+1.8,yy+4.1);yy+=h;});return yy;};
+  const kvPag=(lw,L)=>L.forEach(q=>{const hk=altoK(q[0],lw);fuente('normal',9);const h=Math.max(6,doc.splitTextToSize(T(q[1]||'—'),CW-lw-3.4).length*4+2.2,hk);cabe(h);y=kv(M,CW,lw,[q]);});
   /* tabla con títulos de columna */
   const tabla=(x,w,cols,rows,y0)=>{let yy=y0,fx=w-cols.reduce((s,c)=>s+(c[1]||0),0);const ws=cols.map(c=>c[1]||fx);
     doc.setFillColor(...FO);doc.rect(x,yy,w,6.2,'F');borde();let cx=x;cols.forEach((c,i)=>{doc.rect(cx,yy,ws[i],6.2);fuente('bold',7.2,NV);doc.text(T(c[0]),cx+1.6,yy+4.2);cx+=ws[i];});yy+=6.2;
@@ -1648,15 +1699,20 @@ async function armarPDF(r){
   /* 1. Información general */
   sec('1. INFORMACIÓN GENERAL');
   const du=durTxt(r),hr=r.hrkm!=null?f0(r.hrkm)+(km?' km':' h'):'—';
-  const ya=kv(M,(CW-4)/2,34,[['PROYECTO',r.obra],['FECHA DE EVENTO',`${fd(r.fecha)}${r.turno?' · TURNO '+r.turno:''}`],['HORA INICIO',hh(r.hora_ini)],['HORA FIN',hh(r.hora_fin)],['TOTAL DE HORAS',du],['FRENTE DE TRABAJO',r.frente]]);
-  const yb=kv(M+(CW-4)/2+4,(CW-4)/2,30,[['CÓDIGO SAP',r.cod_sap==='OTRO'?'OTRO'+(d.otro&&d.otro.desc?' · '+d.otro.desc:''):r.cod_sap,true],['EQUIPO',e.equipo],['MARCA',e.marca],['MODELO',e.modelo],[km?'KILOMETRAJE':'HORÓMETRO',hr],
-    ['ESTADO FINAL',r.estado_equipo,true,r.estado_equipo==='INOPERATIVO'?[185,28,28]:[21,128,61]]]);
+  const fhIso=v=>{const x=new Date(v);if(isNaN(x))return '';const z=n=>String(n).padStart(2,'0');return `${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;};
+  const estF=FN?FN.estado_equipo||'OPERATIVO':r.estado_equipo;
+  const ya=FN?kv(M,(CW-4)/2,34,[['PROYECTO',r.obra],['PARADA (INOPERATIVO)',PA.inicio?fhIso(PA.inicio):`${fd(r.fecha)} ${hh(r.hora_ini)}`,true,[185,28,28]],['PUESTA EN OPERACIÓN',PA.fin?fhIso(PA.fin):`${fd(FN.fecha)} ${hh(FN.hora_ini)}`,true,[21,128,61]],
+      ['HORAS INOPERATIVAS',PA.horas!=null?`${f1(PA.horas)} h${PA.turnos?' · '+capWA(PA.turnos):''}`:''],['MOTIVO DE PARADA',capWA(PA.motivo||'')],['FRENTE DE TRABAJO',r.frente||FN.frente]])
+    :kv(M,(CW-4)/2,34,[['PROYECTO',r.obra],['FECHA DE EVENTO',`${fd(r.fecha)}${r.turno?' · TURNO '+r.turno:''}`],['HORA INICIO',hh(r.hora_ini)],['HORA FIN',hh(r.hora_fin)],['TOTAL DE HORAS',du],['FRENTE DE TRABAJO',r.frente]]);
+  const hrF=FN?[r.hrkm!=null?'al parar '+f0(r.hrkm):'',FN.hrkm!=null?'al operar '+f0(FN.hrkm):''].filter(Boolean).join(' · ')+(km?' km':' h'):hr;
+  const yb=kv(M+(CW-4)/2+4,(CW-4)/2,30,[['CÓDIGO SAP',r.cod_sap==='OTRO'?'OTRO'+(d.otro&&d.otro.desc?' · '+d.otro.desc:''):r.cod_sap,true],['EQUIPO',e.equipo],['MARCA',e.marca],['MODELO',e.modelo],[km?'KILOMETRAJE':'HORÓMETRO',hrF],
+    ['ESTADO FINAL',estF,true,estF==='INOPERATIVO'?[185,28,28]:[21,128,61]]]);
   y=Math.max(ya,yb);
   /* 2. Personal */
   sec('2. PERSONAL');
-  const va=d.validacion||{},vs=r.val_sup||va.supervisor||null,vj=r.val_jefe||va.jefe||null;
+  const RV=FN||r,va=(RV.detalle||{}).validacion||{},vs=RV.val_sup||va.supervisor||null,vj=RV.val_jefe||va.jefe||null;
   y=kv(M,CW,34,[['SUPERVISOR',vs&&vs.nombre?tcN(vs.nombre)+(vs.codigo?' ('+vs.codigo+')':''):'']])+1.6;
-  const tec=(r.tecnicos||[]).map(nomPers);
+  const tec=[...new Set((r.tecnicos||[]).concat(FN?FN.tecnicos||[]:[]))].map(nomPers);
   if(tec.length)enCols(tec,3,[['#',7],['CÓDIGO',20],['NOMBRE'],['CARGO',27]],(t,i)=>[String(i+1),t[0],t[1],t[2]]);
   /* 3. Sistemas inspeccionados (los sistemas de la app; se marca el del reporte) */
   if(mec){sec('3. SISTEMAS INSPECCIONADOS');
@@ -1671,38 +1727,53 @@ async function armarPDF(r){
   sec(mec?'3.1. INFORME DE SERVICIO':'3. INFORME DE SERVICIO');
   const tInt=`${fd(r.fecha)} ${hh(r.hora_ini)}${r.hora_fin?' – '+fd(r.fecha)+' '+hh(r.hora_fin):''}${du?' · '+du:''}`;
   let F=[];
-  if(mec){const an=[analisisTxt(r),d.falla_cod?'Código de falla: '+d.falla_cod:''].filter(Boolean).join('\n');
-    F=[['DESCRIPCIÓN DE FALLA',oracion(capWA(r.descripcion))],['ANÁLISIS DE FALLA',an],['TRABAJO REALIZADO',oracion(capWA(r.trabajo))],['ORIGEN DE FALLA',capWA(r.origen_falla)],['TIEMPO DE INTERVENCIÓN',tInt],['TRABAJO PENDIENTE',oracion(capWA(r.backlog))||'Ninguno']];}
+  /* análisis de falla en viñetas (desde 13/12/2026): · Sistema: Motor. · Subsistema: … · Modo de falla: … · Causa raíz: … */
+  const pto=t=>{t=oracion(capWA(t)).replace(/[.\s]+$/,'');return t?t+'.':'';};
+  if(mec){const an=[['Sistema',r.sistema],['Subsistema',d.subsistema],['Modo de falla',d.modo_falla],['Causa raíz',d.causa_raiz]].filter(x=>x[1]).map(x=>`• ${x[0]}: ${pto(x[1])}`).join('\n');
+    F=[['DESCRIPCIÓN DE FALLA',oracion(capWA(r.descripcion))],['ANÁLISIS DE FALLA',an],['TRABAJO REALIZADO',oracion(capWA(r.trabajo))],['ORIGEN DE FALLA',capWA(r.origen_falla)],['TIEMPO DE INTERVENCIÓN',tInt],['TRABAJO PENDIENTE',oracion(capWA(r.backlog))||'Ninguno']];
+    if(FN){const tf=trabFin(FN),tI=`${fd(FN.fecha)} ${hh(FN.hora_ini)}${FN.hora_fin?' – '+hh(FN.hora_fin):''}${durTxt(FN)?' · '+durTxt(FN):''}`;
+      F=[F[0],F[1],[`TRABAJO AL PARAR (${fd(r.fecha)} ${hh(r.hora_ini)})`,oracion(capWA(r.trabajo))],
+        [`PUESTA EN OPERACIÓN (${PA.fin?fhIso(PA.fin):fd(FN.fecha)})`,oracion(capWA(tf))||'Puesta en operación del equipo.'],F[3],
+        ['TIEMPO DE INTERVENCIÓN',`Al parar: ${tInt}\nPuesta en operación: ${tI}`],
+        ['TRABAJO PENDIENTE',oracion(capWA(FN.backlog))||'Ninguno']];}}
   else{F=B.filter(x=>x.k!=='Insumos').map(x=>[up(x.k),x.lista?x.lista.map(t=>'• '+t).join('\n'):x.v]);F.push(['TIEMPO DE INTERVENCIÓN',tInt]);if(r.backlog)F.push(['TRABAJO PENDIENTE',capWA(r.backlog)]);}
-  const p=d.parada;if(p&&p.inicio)F.push(['PARADA DEL EQUIPO',p.fin?`${fhTxt(p.inicio)} – ${fhTxt(p.fin)}`:'Parado desde '+fhTxt(p.inicio)]);
+  const p=d.parada;if(!FN&&p&&p.inicio)F.push(['PARADA DEL EQUIPO',p.fin?`${fhTxt(p.inicio)} – ${fhTxt(p.fin)}`:'Parado desde '+fhTxt(p.inicio)]);
   kvPag(40,F.filter(x=>x[1]));
   /* 3.2 Repuestos */
+  const rep=(r.insumos||[]).concat(FN?FN.insumos||[]:[]).map(x=>[capWA(x.n),x.q==null||x.q===''?'':String(x.q),String(x.u||'')]);
+  cabe(8.6+(rep.length?6.2+Math.ceil(rep.length/(rep.length>4?2:1))*5.8:7));   // el título no queda solo al pie de la hoja
   sec(mec?'3.2. REPUESTOS':'3.1. REPUESTOS E INSUMOS');
-  const rep=(r.insumos||[]).map(x=>[capWA(x.n),x.q==null||x.q===''?'':String(x.q),String(x.u||'')]);
   if(rep.length)enCols(rep,4,[['#',7],['REPUESTO / MATERIAL'],['CANT.',14],['UND.',14]],(x,i)=>[String(i+1),...x]);
   else{fuente('normal',8.8,[107,117,128]);doc.text('Sin repuestos.',M+1,y+4);y+=7;}
   /* 5. Registro fotográfico (hoja 2) */
-  nueva();sec('5. REGISTRO FOTOGRÁFICO');
-  const it=S.COLA.find(x=>x.id===r.id);let fot=(it&&it.fotos||[]).filter(Boolean).slice(0,4);
-  if(!fot.length&&(r.fotos||[]).length&&S.online)fot=(await Promise.all(r.fotos.slice(0,4).map(f=>sb.storage.from('pdm-fotos').download(f).then(x=>x.data).catch(()=>null)))).filter(Boolean);
-  if(fot.length){const fw=(CW-4)/2,fh=56;for(let k=0;k<fot.length;k++){const X=M+(k%2)*(fw+4),Y=y+Math.floor(k/2)*(fh+7+4);
+  if(doc.getNumberOfPages()===1)nueva();else cabe(8.6+67);sec('5. REGISTRO FOTOGRÁFICO');
+  const fotosDe=async(x,n)=>{if(!n)return [];const it=S.COLA.find(c=>c.id===x.id);let L=(it&&it.fotos||[]).filter(Boolean).slice(0,n);
+    if(!L.length&&(x.fotos||[]).length&&S.online)L=(await Promise.all(x.fotos.slice(0,n).map(f=>sb.storage.from('pdm-fotos').download(f).then(q=>q.data).catch(()=>null)))).filter(Boolean);return L;};
+  /* informe unido: hasta 2 fotos de la parada y 2 de la puesta en operación (si una no tiene, la otra usa los 4 espacios) */
+  let fot,cap=[];
+  if(FN){const nI=Math.max((S.COLA.find(c=>c.id===r.id)||{fotos:[]}).fotos.length,(r.fotos||[]).length),nF=Math.max((S.COLA.find(c=>c.id===FN.id)||{fotos:[]}).fotos.length,(FN.fotos||[]).length);
+    const a=await fotosDe(r,nF?2:4),b=await fotosDe(FN,4-Math.min(a.length,nF?2:4));fot=a.concat(b).slice(0,4);cap=a.map(()=>'PARADA').concat(b.map(()=>'PUESTA EN OPERACIÓN'));}
+  else fot=await fotosDe(r,4);
+  if(fot.length){const fw=(CW-4)/2,fh=56;for(let k=0;k<fot.length;k++){if(k&&k%2===0){y+=fh+11;if(y+fh+7>LIM)nueva();}const X=M+(k%2)*(fw+4),Y=y;
       const u=await imgCover(fot[k],fw/fh,1200);borde();doc.rect(X,Y,fw,fh+7);if(u)doc.addImage(u,'JPEG',X+.3,Y+.3,fw-.6,fh-.3);
-      doc.line(X,Y+fh,X+fw,Y+fh);fuente('normal',7.6,[90,100,112]);doc.text(`FOTO 0${k+1}`,X+2,Y+fh+4.8);}
-    y+=Math.ceil(fot.length/2)*(fh+11)-4;}
+      doc.line(X,Y+fh,X+fw,Y+fh);fuente('normal',7.6,[90,100,112]);doc.text(`FOTO 0${k+1}${cap[k]?' · '+cap[k]:''}`,X+2,Y+fh+4.8);}
+    y+=fh+7;}
   else{fuente('normal',8.8,[107,117,128]);doc.text('Sin fotografías.',M+1,y+4);y+=8;}
   /* 6. Conclusión y recomendación */
   sec('6. CONCLUSIÓN Y RECOMENDACIÓN');
-  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',cr.r.split('\n').filter(Boolean).map(t=>'• '+t).join('\n')]]);
+  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',(L=>L.length>1?L.map(t=>'• '+t).join('\n'):L.join(''))(cr.r.split('\n').filter(Boolean))]]);
   /* 4. Firmas y validación al pie de cada hoja + número de página */
   const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?(x=>{const z=n=>String(n).padStart(2,'0');return isNaN(x)?'':`${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;})(new Date(fc)):'';
   const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:''},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
-  const V=[['TÉCNICO RESPONSABLE',{estado:fi?'FIRMADO':'SIN FIRMA',nombre:reg[1]||r.registrado_por||'',codigo:r.registrado_por||'',fh:fhR},fi],
+  const firTec=(x,rol)=>{const f=firmaImg(x.firma),g=nomPers(x.registrado_por||''),c=x.created_local||x.created_at;return [rol,{estado:f?'FIRMADO':'SIN FIRMA',nombre:g[1]||x.registrado_por||'',codigo:x.registrado_por||'',fh:c?fhIso(c):''},f];};
+  const V=FN?[firTec(r,'TÉCNICO · PARADA'),firTec(FN,'TÉCNICO · PUESTA EN OPER.'),['V°B° SUPERVISOR DE EQUIPOS',vv(vs),vf(vs)],['JEFE DE EQUIPOS',vv(vj),vf(vj)]]
+    :[['TÉCNICO RESPONSABLE',{estado:fi?'FIRMADO':'SIN FIRMA',nombre:reg[1]||r.registrado_por||'',codigo:r.registrado_por||'',fh:fhR},fi],
     ['V°B° SUPERVISOR DE EQUIPOS',vv(vs),vf(vs)],['JEFE DE EQUIPOS',vv(vj),vf(vj)]];
   const n=doc.getNumberOfPages();
   for(let i=1;i<=n;i++){doc.setPage(i);const Y0=297-9-FIRH;fuente('bold',10,NV);doc.text('4. FIRMAS Y VALIDACIÓN',M,Y0+3.5);doc.setDrawColor(...NV);doc.setLineWidth(0.5);doc.line(M,Y0+5.2,M+CW,Y0+5.2);
-    const cw=CW/3,Y=Y0+7.5;V.forEach(([rol,v,img],j)=>{const X=M+j*cw;doc.setFillColor(...FO);doc.rect(X,Y,cw,6,'F');borde();doc.rect(X,Y,cw,6);doc.rect(X,Y+6,cw,23);
+    const cw=CW/V.length,Y=Y0+7.5;V.forEach(([rol,v,img],j)=>{const X=M+j*cw;doc.setFillColor(...FO);doc.rect(X,Y,cw,6,'F');borde();doc.rect(X,Y,cw,6);doc.rect(X,Y+6,cw,23);
       fuente('bold',7.2,NV);doc.text(T(rol),X+cw/2,Y+4.1,{align:'center'});
-      if(img){const fw=36,fh=Math.min(12,fw*img.h/img.w);doc.addImage(img.url,'PNG',X+(cw-fw)/2,Y+7,fw,fh);}
+      if(img){const fw=Math.min(36,cw-6),fh=Math.min(12,fw*img.h/img.w);doc.addImage(img.url,'PNG',X+(cw-fw)/2,Y+7,fw,fh);}
       /* sin validación (pendiente o reporte anterior): recuadro en blanco, sin sello, para firmar a mano si se imprime */
       const est=v.estado||'';if(!est)return;const ok=/FIRMADO|VALIDADO/.test(est),col=ok?[21,128,61]:est==='OBSERVADO'?[185,28,28]:[194,65,12];
       fuente('bold',7.2,col);const sw=doc.getTextWidth(est)+5;doc.setDrawColor(...col);doc.setLineWidth(0.4);doc.roundedRect(X+(cw-sw)/2,Y+19.2,sw,4.4,0.8,0.8,'S');doc.text(T(est),X+cw/2,Y+22.4,{align:'center'});
