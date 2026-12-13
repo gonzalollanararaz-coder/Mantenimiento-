@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-1" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.131226-2" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -475,7 +475,7 @@ async function pintarSeg(){const v=document.getElementById('v-seg'),h=new Date()
   const obras=[...new Set(EQ.map(x=>x.cod_proyec).filter(Boolean))].sort();
   const ctl=`<div class="fr" style="margin-bottom:10px"><span class="lb">Obra</span><select id="sgObra" style="height:28px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:12px"><option value="">Todas</option>${obras.map(o=>`<option ${o===SEG.obra?'selected':''}>${esc(o)}</option>`).join('')}</select>
     <span class="lb">Periodo</span><span class="chs" id="sgPer">${[['7','7 días'],['14','14 días'],['30','30 días'],['m','Mes actual']].map(([k,t])=>`<button data-k="${k}" class="${k===SEG.k?'on':''}">${t}</button>`).join('')}</span>
-    <div class="spacer"></div><span class="dim" style="font-size:11.5px">Cada registro en que el técnico figura como personal suma 1 · X = sin reportes · clic en un número abre sus registros · los puestos incluidos se marcan en Configuración → Puestos de trabajo</span></div>`;
+    <div class="spacer"></div><span class="dim" style="font-size:11.5px">Cada registro en que el técnico figura como personal suma 1 · X = sin reportes · clic en un número abre sus registros · los puestos incluidos se marcan en Datos maestros → Puestos de trabajo</span></div>`;
   v.innerHTML=ctl+'<div class="card vacio">Cargando…</div>';
   const enlaza=()=>{sgObra.onchange=()=>{SEG.obra=sgObra.value;pintarSeg();};document.querySelectorAll('#sgPer button').forEach(b=>b.onclick=()=>{SEG.k=b.dataset.k;pintarSeg();});};enlaza();
   let L=[];for(let d=0;;d+=1000){let q=sb.from('pdm_registros').select('fecha,tecnicos,obra').eq('anulado',false).gte('fecha',dias[0]).lte('fecha',hoy);if(SEG.obra)q=q.eq('obra',SEG.obra);

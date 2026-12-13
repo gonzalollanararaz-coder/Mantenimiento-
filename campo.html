@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-9" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-10" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -345,6 +345,11 @@ select.hsel{font-size:19px;font-weight:700;text-align:center}
 .chips span,.tec span,.grow{transition:box-shadow .15s,border-color .15s,background .15s,color .15s}
 .chips span.on,.grow.on{background:rgba(255,194,14,.10);border-color:#FFC20E;color:#FFC20E;font-weight:800;box-shadow:0 0 0 1px #FFC20E,0 0 12px rgba(255,194,14,.40),inset 0 0 10px rgba(255,194,14,.10)}
 .grow.on{color:var(--tx)}
+.grow.gc{grid-template-columns:24px 1fr 62px;gap:6px;padding:5px 8px;margin:0 0 4px;font-size:14px;min-height:0}
+.grow.gc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grow.gc small{font-size:12px;font-weight:500;color:#8b96a1}
+.grow.gc input[type=checkbox]{width:20px;height:20px}.grow.gc input[type=number]{padding:5px;font-size:15px}.grow.gt{grid-template-columns:26px 1fr}
+.gdet{margin:0 0 8px 14px;padding-left:8px;border-left:2px solid #3a434d}.gsub{font-size:11px;font-weight:800;color:#5fa8ff;letter-spacing:.5px;margin:6px 0 3px}
+.eqr.na{opacity:.4}
 .chips span.on.op{background:rgba(34,197,94,.10);border-color:#22c55e;color:#4ade80;box-shadow:0 0 0 1px #22c55e,0 0 12px rgba(34,197,94,.40),inset 0 0 10px rgba(34,197,94,.10)}
 .chips span.on.in{background:rgba(239,68,68,.10);border-color:#ef4444;color:#f87171;box-shadow:0 0 0 1px #ef4444,0 0 12px rgba(239,68,68,.45),inset 0 0 10px rgba(239,68,68,.10)}
 .chips span.on.nt,.tec span.on{background:rgba(59,130,246,.10);border-color:#3b82f6;color:#93c5fd;font-weight:700;box-shadow:0 0 0 1px #3b82f6,0 0 12px rgba(59,130,246,.40),inset 0 0 10px rgba(59,130,246,.10)}
@@ -895,6 +900,15 @@ const nkA=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function getModelo(e){if(!e||e.otro)return null;const m=nkA(e.modelo);if(!m)return null;let best=null;
   new Set((S.GETM||[]).map(x=>x.modelo)).forEach(k=>{const kk=nkA(k);if(!kk||!m.startsWith(kk))return;if(/\d$/.test(kk)&&/^\d/.test(m.slice(kk.length)))return;if(!best||kk.length>nkA(best).length)best=k;});
   return best;}
+/* familia del equipo = letras 2 y 3 del código (EEX040 → EX). GETs: familias del maestro de GETs; llantas: familias
+   de los equipos del maestro de neumáticos (las de orugas, como excavadoras y tractores, no aplican). Sin maestro, todo aplica. */
+const famEq=e=>e&&!e.otro?String(e.cod_sap||'').slice(1,3).toUpperCase():'';
+function aplicaMod(mod,e){if(!e||e.otro)return true;
+  if(mod==='GETS'){const G=S.GETM||[];return !G.length||G.some(x=>x.familia===famEq(e));}
+  if(mod==='LLANTAS'){const N=S.NEUE||[];return !N.length||N.some(x=>String(x.equipo||'').slice(1,3).toUpperCase()===famEq(e));}
+  return true;}
+const NO_APL={GETS:'No aplica uso de GETs para este equipo',LLANTAS:'No aplica uso de llantas para este equipo'};
+const noAplica=(mod,e)=>`<div class="c"><div class="warn">⛔ ${NO_APL[mod]} (${esc(e.equipo||tipoEq(e))}). Elige otro equipo.</div></div>`;
 const valOtroF=k=>S.F[k]==='OTRO'?up(S.F[k+'_o']||''):(S.F[k]||'');
 /* celda de la tabla de llantas: lista desplegable con OTRO → se convierte en casillero para escribir */
 function celLL(i,f,arr,fijo){const t=S.F.tp[i];t.x=t.x||{};const v=t[f]||'';
@@ -1150,7 +1164,8 @@ const P={
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+insumos('INSUMO',null,'Insumo y cantidad')+cierre(),
- LLANTAS:()=>{const e=eqDe(S.F.eq),NE=neuEq(e),nk=e&&!e.otro?e.cod_sap:'';
+ LLANTAS:()=>{const e=eqDe(S.F.eq);if(e&&!aplicaMod('LLANTAS',e))return cabecera(true)+noAplica('LLANTAS',e);
+  const NE=neuEq(e),nk=e&&!e.otro?e.cod_sap:'';
   if(S.F.nk!==nk){const antes=S.F.nk;S.F.nk=nk;// al elegir el equipo: posiciones y medidas según el maestro de neumáticos
     const vacio=!S.F.tp||S.F.tp.every(t=>!t.m&&!t.b&&!t.o&&(t.c===''||t.c==null));
     if(NE.length&&(antes||vacio)){const M=[];NE.forEach(x=>{for(let i=0;i<(+x.cant||0);i++)M.push(up(x.medida));});
@@ -1178,35 +1193,39 @@ const P={
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
   </div>`+cierre();},
  GETS:()=>{const e=eqDe(S.F.eq), fam=e&&!e.otro?String(e.cod_sap).slice(1,3).toUpperCase():'';
+  if(e&&!aplicaMod('GETS',e))return cabecera(true)+noAplica('GETS',e);
   const CON=e&&e.otro?[]:M('GET').filter(m=>m.familia), L=CON.filter(m=>m.familia===fam);
-  /* maestro único «GETs por equipo» (pdm_get_modelo): por modelo; si el modelo no está, los de toda su familia */
+  /* maestro único «GETs por equipo» (pdm_get_modelo): por modelo; si el modelo no está, los de toda su familia (sin N/P ni cantidad) */
   const GM=S.GETM||[], gm=getModelo(e), LF=fam?GM.filter(x=>x.familia===fam):[];
   const armarG=(LM,key,datos)=>{if(S.F.gk===key)return;LM=LM.slice().sort((a,b)=>(a.orden||0)-(b.orden||0));
     const ap=[...new Set(LM.map(x=>up(x.sistema||'')))],gr=[...new Set(LM.map(x=>up(x.grupo||'')))],vis=new Set();
     LM=LM.sort((a,b)=>ap.indexOf(up(a.sistema||''))-ap.indexOf(up(b.sistema||''))||gr.indexOf(up(a.grupo||''))-gr.indexOf(up(b.grupo||''))||(a.orden||0)-(b.orden||0));
-    S.F.gk=key;S.F.g=[];LM.forEach(m=>{const o={n:up(m.descripcion),gr:up(m.grupo||''),ap:up(m.sistema||''),np:datos?m.nro_parte||'':'',req:datos&&m.cant!=null?String(m.cant):'',q:'',on:false};
+    S.F.gk=key;S.F.gi={};S.F.gg={};S.F.g=[];LM.forEach(m=>{const o={n:up(m.descripcion),gr:up(m.grupo||''),ap:up(m.sistema||''),np:datos?m.nro_parte||'':'',req:datos&&m.cant!=null?String(m.cant):'',q:'',on:false};
       const k=o.ap+'|'+o.gr+'|'+o.n;if(!datos&&vis.has(k))return;vis.add(k);S.F.g.push(o);});};
   let cuerpo='';
   if(gm){armarG(GM.filter(x=>x.modelo===gm),'M|'+gm,true);
     cuerpo=`<div class="hint" style="margin-top:8px">Componentes del modelo <b>${esc(gm)}</b> según el maestro de GETs.</div>`;}
-  else if(LF.length){armarG(LF,'F|'+fam,false);
-    cuerpo=`<div class="warn" style="margin-top:8px">El modelo ${esc(e.modelo||'')} no está en el maestro de GETs: se muestran los componentes de la familia ${esc(fam)} (sin N° de parte ni cantidad). Avisa al administrador para agregarlo.</div>`;}
-  else if(GM.length){S.F.g=[];S.F.gk=null;cuerpo=!e?'<div class="hint" style="margin-top:8px">Elige primero el equipo: se mostrarán solo sus herramientas de corte.</div>'
-    :`<div class="warn" style="margin-top:8px">No hay GETs registrados para este tipo de equipo (${esc(fam||'—')}). Si debería tenerlos, avisa al administrador para agregarlos en Configuración → GETs por equipo.</div>`;}
+  else if(LF.length)armarG(LF,'F|'+fam,false);
+  else if(GM.length){S.F.g=[];S.F.gk=null;cuerpo=!e?'<div class="hint" style="margin-top:8px">Elige primero el equipo: se mostrarán solo sus herramientas de corte.</div>':'';}
   else if(!CON.length){ // (respaldo si falta la tabla) lista antigua sin familias: se muestran todos
     const G=MV('GET');if(S.F.gk!=='*'){S.F.gk='*';S.F.g=G.map(n=>({n,gr:'',q:'',on:false}));}
   }else if(!e){S.F.g=[];S.F.gk=null;cuerpo='<div class="hint" style="margin-top:8px">Elige primero el equipo: se mostrarán solo sus herramientas de corte.</div>';}
-  else if(!L.length){S.F.g=[];S.F.gk=null;cuerpo=`<div class="warn" style="margin-top:8px">No hay GETs registrados para este tipo de equipo (${esc(fam)}). Si debería tenerlos, avisa al administrador para agregarlos en Datos maestros.</div>`;}
-  else{// todos los componentes de la familia, agrupados por aplicación (Ripper, Hoja, Cucharón…)
-    const apls=[...new Set(L.slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(m=>m.aplicacion||'—'))];
-    const LL=L.slice().sort((a,b)=>apls.indexOf(a.aplicacion||'—')-apls.indexOf(b.aplicacion||'—')||(a.orden||0)-(b.orden||0)), key=fam+'|todo';
-    if(S.F.gk!==key){S.F.gk=key;S.F.g=LL.map(m=>({n:m.valor,gr:m.grupo||'',ap:m.aplicacion||'',q:'',on:false}));}}
-  const nAp=new Set(S.F.g.map(x=>x.ap||'')).size, hayGr=S.F.g.some(x=>x.gr&&x.ap);
-  const filas=S.F.g.map((x,i)=>`${(nAp>1||hayGr)&&(i===0||S.F.g[i-1].ap!==x.ap||(hayGr&&S.F.g[i-1].gr!==x.gr))?`<div class="eqg" style="margin:10px 0 4px;text-transform:uppercase">${esc([x.ap||'—',hayGr&&x.gr].filter(Boolean).join(' · '))}</div>`:''}<label class="grow ${x.on?'on':''}"><input type="checkbox" ${x.on?'checked':''} onchange="tglGet(${i},this.checked)"><span>${esc(x.n)}${x.np||x.req?`<small class="dim" style="display:block">${[x.np&&'N/P '+esc(x.np),x.req&&'Req. '+esc(x.req)].filter(Boolean).join(' · ')}</small>`:''}</span><input type="number" inputmode="numeric" min="0" placeholder="Cant." value="${esc(x.q)}" oninput="S.F.g[${i}].q=this.value;if(this.value&&!S.F.g[${i}].on)tglGet(${i},true)"></label>`).join('');
+  else if(!L.length){S.F.g=[];S.F.gk=null;cuerpo=`<div class="warn" style="margin-top:8px">${NO_APL.GETS} (${esc(e.equipo||tipoEq(e))}).</div>`;}
+  else{const key=fam+'|todo';if(S.F.gk!==key){S.F.gk=key;S.F.gi={};S.F.gg={};S.F.g=L.slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(m=>({n:m.valor,gr:up(m.grupo||''),ap:up(m.aplicacion||''),q:'',on:false}));}}
+  const chT=chips('trabGet',['EVALUACION','CAMBIO','ROTACION'],'CAMBIO'), T=S.F.ch.trabGet||'CAMBIO';
+  /* 1.º se marca el implemento; al marcarlo aparecen sus componentes (CAMBIO: con N/P, req. y cantidad = repuestos)
+     o sus tipos de GET (EVALUACIÓN / ROTACIÓN: sin N/P ni cantidad) */
+  const imps=gImps();if(!S.F.gi){S.F.gi={};S.F.g.forEach(x=>{if(x.on)S.F.gi[x.ap||'']=true;});}S.F.gg=S.F.gg||{};
+  const plano=imps.length===1&&!imps[0];
+  const fila=(x,i)=>`<label class="grow gc ${x.on?'on':''}"><input type="checkbox" ${x.on?'checked':''} onchange="tglGet(${i},this.checked)"><span><b>${esc(x.n)}</b>${x.np?` <small>${esc(x.np)}</small>`:''}</span><input type="number" inputmode="numeric" min="0" placeholder="${x.req?'× '+esc(x.req):'Cant.'}" value="${esc(x.q)}" oninput="S.F.g[${i}].q=this.value;if(this.value&&!S.F.g[${i}].on)tglGet(${i},true)"></label>`;
+  const tipos=ap=>gTipos().map((t,k)=>t.ap!==ap?'':`<label class="grow gc gt ${S.F.gg[t.k]?'on':''}"><input type="checkbox" ${S.F.gg[t.k]?'checked':''} onchange="tglGG(${k},this.checked)"><span><b>${esc(t.n)}</b></span></label>`).join('');
+  const comps=ap=>{let h='',g0=null;S.F.g.forEach((x,i)=>{if((x.ap||'')!==ap)return;if(x.gr&&x.gr!==g0){g0=x.gr;h+=`<div class="gsub">${esc(x.gr)}</div>`;}h+=fila(x,i);});return h;};
+  const det=ap=>T==='CAMBIO'?comps(ap):tipos(ap);
+  const lista=plano?det(''):imps.map((ap,k)=>{const on=!!S.F.gi[ap];return `<label class="grow gimp ${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="tglImp(${k},this.checked)"><span>${esc(ap||'—')}</span></label>${on?`<div class="gdet">${det(ap)}</div>`:''}`;}).join('');
   return cabecera(true)+`<div class="c"><div class="sec">GETs (herramientas de corte)</div>
-   <label>Trabajo realizado</label>${chips('trabGet',['EVALUACION','CAMBIO','ROTACION'],'CAMBIO')}
+   <label>Trabajo realizado</label>${chT}
    ${cuerpo}
-   ${S.F.g.length?`<label style="margin-top:12px">Marca lo que se trabajó y su cantidad</label>${filas}`:''}
+   ${S.F.g.length?`<label style="margin-top:12px">${plano?(T==='CAMBIO'?'Marca los componentes cambiados y su cantidad':'Marca el tipo de GET'):`Marca el implemento${T==='CAMBIO'?' y luego los componentes cambiados':' y luego el tipo de GET'}`}</label>${lista}`:''}
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
    <label>Origen de la falla</label>${chips('origen',origenes())}
    <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
@@ -1312,6 +1331,7 @@ async function guardar(){
   guardarCampos();
   const mod=S.pant, e=eqDe(S.F.eq);
   if(!e)return toast('Elige el equipo');
+  if(NO_APL[mod]&&!aplicaMod(mod,e))return toast(NO_APL[mod]);
   if(e.otro&&!up(val('otroDesc')))return toast('Describe el equipo (tipo, marca, modelo o placa)');
   if(!S.F.tec.length)return toast('Elige al menos un técnico');
   const fecha=val('fecha')||hoyIso();
@@ -1343,9 +1363,14 @@ async function guardar(){
     if(S.F.ch.trabLL==='CAMBIO'){r.detalle.cambio={pos:val('llPos')?+val('llPos'):null,marca:valOtro('llMarca')||null,estado:val('llEstado')||null,diseno:valOtro('llDis')||null,medida:valOtro('llMed')||null,serie:up(val('llSerie'))||null};
       const c=r.detalle.cambio;agregarLL(c.medida,c.marca,c.diseno);}
     if(!pos.length)return toast('Registra al menos una posición');}
-  else if(mod==='GETS'){const g=(S.F.g||[]).filter(x=>x.on).map(x=>({n:x.n,grupo:x.gr||null,aplicacion:x.ap||null,cant:x.q===''?null:+x.q,...(x.np?{nro_parte:x.np}:{}),...(x.req?{cant_req:+x.req}:{})}));const apl=[...new Set(g.map(x=>x.aplicacion).filter(Boolean))].join(' / ')||S.F.ch.aplG||null;
-    Object.assign(r,{trabajo:S.F.ch.trabGet,sistema:'HERRAMIENTAS DE CORTE',componente:apl,estado_equipo:S.F.ch.estado||'OPERATIVO'});r.detalle={implemento:apl,componentes:g};
-    if(!g.length)return toast('Marca al menos un componente');}
+  else if(mod==='GETS'){const T=S.F.ch.trabGet||'CAMBIO',imps=gImps(),plano=imps.length===1&&!imps[0],gi=S.F.gi||{},ok=x=>plano||gi[x.ap||''];
+    if(!plano&&!imps.some(a=>gi[a]))return toast('Marca el implemento');
+    const g=T==='CAMBIO'?(S.F.g||[]).filter(x=>x.on&&ok(x)).map(x=>({n:x.n,grupo:x.gr||null,aplicacion:x.ap||null,cant:x.q===''?null:+x.q,...(x.np?{nro_parte:x.np}:{}),...(x.req?{cant_req:+x.req}:{})}))
+      :gTipos().filter(t=>(S.F.gg||{})[t.k]&&(plano||gi[t.ap])).map(t=>({n:t.n,grupo:t.n,aplicacion:t.ap||null,cant:null}));
+    const apl=(plano?[...new Set(g.map(x=>x.aplicacion).filter(Boolean))]:imps.filter(a=>gi[a])).join(' / ')||S.F.ch.aplG||null;
+    Object.assign(r,{trabajo:T,sistema:'HERRAMIENTAS DE CORTE',componente:apl,estado_equipo:S.F.ch.estado||'OPERATIVO'});r.detalle={implemento:apl,componentes:g};
+    if(!g.length)return toast(T==='CAMBIO'?'Marca al menos un componente cambiado':'Marca al menos un tipo de GET');
+    if(T==='CAMBIO')r.insumos=g.map(x=>({n:x.n+(x.nro_parte?' (N/P '+x.nro_parte+')':''),q:x.cant,u:'UND'}));}   // lo cambiado va como repuestos (WhatsApp e informe PDF)
   else if(mod==='MNTTO_PREV'){const T=MV('TAREA_PM');Object.assign(r,{especialidad:'MECANICO',trabajo:S.F.ch.pm||null,sistema:'MNTTO PREVENTIVO',insumos:insL});
     r.detalle={pm:S.F.ch.pm||null,tareas:T.filter((_,i)=>S.F.tar[i])};if(!r.trabajo)return toast('Elige el tipo de PM');}
   else if(mod==='PENDIENTE'){Object.assign(r,{trabajo:'PENDIENTE',estado_equipo:S.F.ch.estado});if(!r.backlog)return toast('Describe el pendiente');}
@@ -1432,7 +1457,7 @@ function itemsInf(r){
   const falla=r.descripcion||(d.parada&&d.parada.falla)||'';
   if(r.modulo==='MECANICO'||r.modulo==='LUBRICACION')add('Sistema',[capWA(r.sistema),capWA(d.subsistema),capWA(r.componente)].filter(Boolean).join(' · '));
   if(r.modulo==='LUBRICACION')add('Punto',capWA(d.punto));
-  if(r.modulo==='GETS')add('Aplicación',capWA(d.implemento));
+  if(r.modulo==='GETS')add('Implemento',capWA(d.implemento));
   add('Falla',capWA(falla));
   add('Modo de falla',capWA(d.modo_falla));
   add('Causa raíz',capWA(d.causa_raiz));
@@ -1440,9 +1465,9 @@ function itemsInf(r){
   else if(r.modulo!=='PENDIENTE')add('Trabajo realizado',capWA(r.trabajo));
   if(r.modulo==='LLANTAS'){(d.posiciones||[]).forEach(q=>B.push({k:'P'+q.pos,v:`${[q.medida,q.marca,q.modelo].filter(Boolean).join(' · ')}${q.cocada!=null?' · cocada '+q.cocada+' mm':''}${q.presion!=null?' · '+q.presion+' psi':''}`}));
     const c=d.cambio;if(c&&(c.marca||c.medida||c.diseno||c.serie||c.pos))B.push({k:`Llanta nueva P${c.pos||'?'}`,v:`${[c.marca,c.medida,c.diseno,c.estado].filter(Boolean).join(' · ')}${c.serie?' · S/N '+c.serie:''}`});}
-  if(r.modulo==='GETS'&&(d.componentes||[]).length)B.push({k:'Componentes',lista:d.componentes.map(c=>`${capWA(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`)});
+  if(r.modulo==='GETS'&&(d.componentes||[]).length&&!(r.insumos&&r.insumos.length))B.push({k:'Componentes',lista:d.componentes.map(c=>`${capWA(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`)});
   if(r.modulo==='MNTTO_PREV'&&(d.tareas||[]).length)B.push({k:'Tareas ejecutadas',lista:d.tareas.map(x=>capWA(x))});
-  if(r.insumos&&r.insumos.length)add('Insumos',r.insumos.map(x=>{const u=String(x.u||'');return `${capWA(x.n)}${x.q!=null&&x.q!==''?' × '+x.q+(u?' '+(/^[A-Z]{2,}$/.test(u)?u.toLowerCase():u):''):''}`;}).join(', '));
+  if(r.insumos&&r.insumos.length)add(r.modulo==='GETS'?'Repuestos':'Insumos',r.insumos.map(x=>{const u=String(x.u||'');return `${capWA(x.n)}${x.q!=null&&x.q!==''?' × '+x.q+(u?' '+(/^[A-Z]{2,}$/.test(u)?u.toLowerCase():u):''):''}`;}).join(', '));
   add('Observación',capWA(r.observacion));
   const C=[];   // cierre
   C.push({k:'Estado final',v:r.estado_equipo||'—'});
@@ -1515,6 +1540,12 @@ async function whatsapp(r){
   else if(files.length)foto='(se envía aparte)';
   window.open('https://wa.me/?text='+encodeURIComponent(textoWA(r,foto)),'_blank');}
 function tglGet(i,v){guardarCampos();const x=S.F.g[i];x.on=v;if(v&&!x.q)x.q=x.req||'1';if(!v)x.q='';pintar();}
+/* GETs: implementos y tipos de GET (grupo; si no hay grupo, el componente) de la lista del equipo */
+const gImps=()=>[...new Set((S.F.g||[]).map(x=>x.ap||''))];
+function gTipos(){const v=new Map();(S.F.g||[]).forEach(x=>{const n=x.gr||x.n,k=(x.ap||'')+'|'+n;if(!v.has(k))v.set(k,{k,ap:x.ap||'',n});});return [...v.values()];}
+function tglImp(k,v){guardarCampos();const ap=gImps()[k];S.F.gi=S.F.gi||{};S.F.gi[ap]=v;
+  if(!v){(S.F.g||[]).forEach(x=>{if((x.ap||'')===ap){x.on=false;x.q='';}});gTipos().forEach(t=>{if(t.ap===ap)delete (S.F.gg||{})[t.k];});}pintar();}
+function tglGG(k,v){guardarCampos();const t=gTipos()[k];S.F.gg=S.F.gg||{};if(v)S.F.gg[t.k]=true;else delete S.F.gg[t.k];pintar();}
 function regEn(mod,cod){ir(mod);const e=eqDe(cod);if(e){S.F.eq=e.cod_sap;S.F.eqTxt=e.cod_sap+' · '+(e.equipo||'');pintar();}}
 function verReg(id){const it=S.COLA.find(x=>x.id===id);if(!it)return;prepararCollage(it.reg);S.ult={reg:it.reg,enviado:!!it.enviado};ir('hecho');}
 function whatsappId(id){const it=S.COLA.find(x=>x.id===id);if(it)whatsapp(it.reg);}
@@ -1996,7 +2027,9 @@ function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
     const otroR=ctx==='cq'?'':(!Q||'OTRO'.includes(Q)||!L.length)?`<div class="eqr ${sel==='OTRO'?'on':''}" style="border-top:1px dashed #3a434d;font-style:italic" onclick="event.stopPropagation();pickEq('f','OTRO')">OTRO · equipo que no está en la lista</div>`:'';
     if(!L.length)return '<div class="dim" style="padding:10px">'+(eqObra().length?'Ningún código coincide':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}. Revisa su status en la pestaña Equipos o usa OTRO.`)+'</div>'+otroR;
     const mk=c=>{const i=Q?c.toUpperCase().indexOf(Q):-1;return i<0?esc(c):esc(c.slice(0,i))+'<b>'+esc(c.slice(i,i+Q.length))+'</b>'+esc(c.slice(i+Q.length));};
-    return L.map(x=>`<div class="eqr ${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${mk(x.cod_sap)}${ctx==='cq'?` <small class="dim" style="font-size:13px">· ${esc(tipoEq(x))}</small>`:''}</div>`).join('')+otroR;}
+    return L.map(x=>{const na=ctx==='f'&&NO_APL[S.pant]&&!aplicaMod(S.pant,x);
+      return na?`<div class="eqr na" onclick="event.stopPropagation();toast(NO_APL[S.pant]+' (${esc(tipoEq(x))})')">${mk(x.cod_sap)} <small style="font-size:12px">· no aplica</small></div>`
+      :`<div class="eqr ${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${mk(x.cod_sap)}${ctx==='cq'?` <small class="dim" style="font-size:13px">· ${esc(tipoEq(x))}</small>`:''}</div>`;}).join('')+otroR;}
   eqObra().filter(x=>!q||nrm(x.cod_sap+' '+tipoEq(x)+' '+(x.equipo||'')).includes(q)).forEach(x=>{const t=tipoEq(x);(G[t]=G[t]||[]).push(x);});
   const K=Object.keys(G).sort();if(!K.length)return '<div class="dim" style="padding:8px">'+(eqObra().length?'Sin equipos con ese filtro.':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}.`)+'</div>';
   return K.map(t=>`<div class="eqg">${esc(t)} <small>(${String(G[t].length).padStart(2,'0')})</small></div><div class="eqc">${G[t].sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap)).map(x=>`<span class="${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${esc(x.cod_sap)}</span>`).join('')}</div>`).join('');}
