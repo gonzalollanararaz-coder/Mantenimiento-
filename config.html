@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-1" data-pagina="Configuración">
+<meta name="gllr-version" content="V.131226-2" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -96,6 +96,8 @@ const G=[
  {g:'Generales',it:[
   {id:'logo',l:'Logo de la empresa',u:['pdm','app'],tb:'gllr_ajustes',custom:'logo',cols:[{k:'clave',l:'Clave'}],
    d:'Logo que sale en el encabezado del Informe PDF del reporte (app y web) y que usarán los demás formatos. Sube un PNG o JPG: se recortan solos los bordes vacíos y se guarda reducido (máx. 600 px), conservando la transparencia.'},
+  {id:'fotos',l:'Fotos de equipos',u:['eq','app'],tb:'eq_fotos',custom:'fotos',cols:[{k:'clave',l:'Clave'},{k:'autor',l:'Autor'}],
+   d:'Foto que sale en la Ficha del equipo (app y web), una por MARCA + MODELO del maestro. Búscala en internet entre imágenes de uso libre (Wikimedia Commons y Openverse, con su autor y licencia) o sube una propia. Sin foto, la ficha muestra una silueta según el tipo de equipo.'},
   pdm('ESPECIALIDAD','Puestos de trabajo',['pdm','app'],[C_VAL,C_ORD,C_ACT,C_SEG],'Lista «Puesto de trabajo» del registro de la app REPORTE (y especialidades del parte diario). Desactivar oculta el valor y lo conserva en los registros antiguos. «En seguimiento»: marca los puestos cuyos colaboradores aparecen en Seguimiento de reportes (web y app).'),
   pdm('UNIDAD','Unidades de medida',['pdm','app']),
   pdm('FRENTE','Frentes de trabajo',['pdm','app']),
@@ -143,14 +145,15 @@ const D={},E={}; let YO={}, sel=null;
 const filasDe=x=>{let r=D[x.tb]||[];if(x.filtro)r=r.filter(o=>Object.entries(x.filtro).every(([k,v])=>o[k]===v));
   if(x.orden)r=r.slice().sort((a,b)=>String(a[x.orden]??'').localeCompare(String(b[x.orden]??''),'es',{numeric:true}));
   else if(r.length&&'orden' in r[0])r=r.slice().sort((a,b)=>(a.familia||'').localeCompare(b.familia||'')||(a.especialidad||'').localeCompare(b.especialidad||'')||(a.orden||0)-(b.orden||0));return r;};
+const SEL={eq_fotos:'clave,marca,modelo,mini,autor,licencia,fuente,actualizado,actualizado_por'};   // sin la foto grande
 async function cargarDatos(){const tbs=[...new Set(L_ALL.map(x=>x.tb))];
-  await Promise.all(tbs.map(async t=>{let L=[],er=null;for(let i=0;;i+=1000){const {data,error}=await sb.from(t).select('*').range(i,i+999);if(error){er=error;break;}L=L.concat(data||[]);if(!data||data.length<1000)break;}
+  await Promise.all(tbs.map(async t=>{let L=[],er=null;for(let i=0;;i+=1000){const {data,error}=await sb.from(t).select(SEL[t]||'*').range(i,i+999);if(error){er=error;break;}L=L.concat(data||[]);if(!data||data.length<1000)break;}
     if(er){E[t]=er.message;D[t]=[];}else{D[t]=L;delete E[t];}}));}
 /* ═════ lateral ═════ */
 function q(){return nrm($('q').value);}
 const coincide=(x,t)=>!t||nrm(x.l+' '+x.d).includes(t)||filasDe(x).some(r=>nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t));
 function pintarSide(){const t=q();
-  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>!x.oculto&&coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel||(x.id==='falla'&&sel==='fallat')?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.custom==='logo'?(logoFila()&&logoFila().valor?'✓':'—'):x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
+  $('side').innerHTML=G.map(g=>{const L=g.it.filter(x=>!x.oculto&&coincide(x,t));if(!L.length)return'';return `<h5>${g.g}</h5>${L.map(x=>`<div class="it ${x.id===sel||(x.id==='falla'&&sel==='fallat')?'on':''}" data-id="${x.id}" tabindex="0"><span>${x.l}</span>${E[x.tb]?'<span class="e">⚠</span>':`<span class="n">${x.custom==='logo'?(logoFila()&&logoFila().valor?'✓':'—'):x.custom==='fotos'?(D.eq_fotos||[]).length:x.single?'':filasDe(x).length}</span>`}</div>`).join('')}`;}).join('')||'<div class="vacio">Sin resultados.</div>';
   $('side').querySelectorAll('.it').forEach(e=>{e.onclick=()=>abrirLista(e.dataset.id);e.onkeydown=ev=>{if(ev.key==='Enter')e.click();};});}
 /* ═════ editor ═════ */
 function ctl(c,v,attr){
@@ -162,6 +165,7 @@ function ctl(c,v,attr){
 function leer(c,el){if(c.t==='bool')return el.checked;const v=el.value.trim();if(v==='')return null;if(c.t==='num')return Number(v);return c.up?v.toUpperCase():v;}
 function pintarEd(){const x=L_ALL.find(i=>i.id===sel);if(!x){$('ed').innerHTML='<div class="vacio">Elige una lista a la izquierda.</div>';return;}
   if(x.custom==='logo')return logoPintar(x);
+  if(x.custom==='fotos')return fotPintar(x);
   if(x.custom)return falPintar(x);
   const t=q(), R=filasDe(x).filter(r=>!t||nrm(x.l).includes(t)||nrm(x.cols.map(c=>r[c.k]).join(' ')).includes(t)), ro=!x.key;
   const head=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div><span class="sp"></span>${x.accion?`<button class="btn u" id="acc">${x.accion.t}</button>`:''}<button class="btn" id="xOne">⬇ Excel</button>${ro||x.single?'':'<label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="imp" accept=".xlsx,.xls,.csv" class="hide"></label>'}</div>
@@ -231,6 +235,84 @@ function logoPreparar(f){return new Promise((ok,ko)=>{const u=URL.createObjectUR
     const o=document.createElement('canvas');o.width=Math.max(1,Math.round(cw*k));o.height=Math.max(1,Math.round(ch*k));
     o.getContext('2d').drawImage(c,x0,y0,cw,ch,0,0,o.width,o.height);ok(o.toDataURL('image/png'));};
   im.src=u;});}
+/* ═════ Fotos de equipos (eq_fotos, una por MARCA + MODELO) ═════ */
+const fNrm=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const fClave=(ma,mo)=>fNrm(ma)+'|'+fNrm(mo);
+let FMOD=null,fFil='TODOS',fTxt='';
+async function fotModelos(){if(FMOD)return FMOD;const M=new Map();
+  for(let i=0;;i+=1000){const {data,error}=await sb.from('maestro').select('marca,modelo,equipo,status').range(i,i+999);if(error)break;
+    (data||[]).forEach(e=>{const k=fClave(e.marca,e.modelo);if(k==='|')return;const m=M.get(k)||{clave:k,marca:fNrm(e.marca),modelo:fNrm(e.modelo),equipo:fNrm(e.equipo),n:0,mov:0};
+      m.n++;if(/MOVIL|POR MOV|TRANS/i.test(e.status||'')&&!/DESMOV/i.test(e.status||''))m.mov++;M.set(k,m);});
+    if(!data||data.length<1000)break;}
+  FMOD=[...M.values()].sort((a,b)=>(b.mov>0)-(a.mov>0)||a.marca.localeCompare(b.marca)||a.modelo.localeCompare(b.modelo,'es',{numeric:true}));return FMOD;}
+async function fotPintar(x){
+  $('ed').innerHTML=`<div class="eh"><div><h2>${x.l}</h2><p>${esc(x.d)}</p></div></div>
+   ${E[x.tb]?`<div class="err">No se pudo leer la tabla <b>${x.tb}</b>: ${esc(E[x.tb])}<br>Ejecuta <b>eq_fotos.sql</b> en Supabase → SQL Editor.</div>`:''}
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px">
+    <input id="fTx" placeholder="Buscar marca, modelo o equipo…" value="${esc(fTxt)}" style="height:30px;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-width:240px">
+    <select id="fFi" style="height:30px;border:1px solid var(--line);border-radius:9px">${['TODOS','SIN FOTO','CON FOTO'].map(o=>`<option ${o===fFil?'selected':''}>${o}</option>`).join('')}</select>
+    <span id="fCnt" style="font-size:12px;color:#6b747d"></span></div>
+   <div id="fLs"><div class="vacio">Cargando modelos del maestro…</div></div>`;
+  $('fTx').oninput=e=>{fTxt=e.target.value;fotLista();};$('fFi').onchange=e=>{fFil=e.target.value;fotLista();};
+  await fotModelos();fotLista();}
+function fotLista(){const b=$('fLs');if(!b||!FMOD)return;const F=new Map((D.eq_fotos||[]).map(r=>[r.clave,r]));const t=fNrm(fTxt);
+  const L=FMOD.filter(m=>(!t||(m.marca+' '+m.modelo+' '+m.equipo).includes(t))&&(fFil==='TODOS'||(fFil==='CON FOTO')===F.has(m.clave)));
+  $('fCnt').textContent=`${L.length} de ${FMOD.length} modelos · ${FMOD.filter(m=>F.has(m.clave)).length} con foto`;
+  b.innerHTML=L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${L.map(m=>{const f=F.get(m.clave);
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;gap:10px;align-items:center;background:#fff">
+      <div style="width:96px;height:68px;flex:none;border-radius:8px;background:#eef1f4;display:flex;align-items:center;justify-content:center;overflow:hidden">${f&&f.mini?`<img src="${f.mini}" style="max-width:100%;max-height:100%">`:'<span style="font-size:10.5px;color:#8a939d">sin foto</span>'}</div>
+      <div style="min-width:0;flex:1"><b style="font-size:13px">${esc(m.marca||'—')} ${esc(m.modelo||'—')}</b><div style="font-size:11.5px;color:#6b747d">${esc(m.equipo)} · ${m.n} equipo${m.n>1?'s':''}${m.mov?` (${m.mov} movilizado${m.mov>1?'s':''})`:''}</div>
+       ${f?`<div style="font-size:10.5px;color:#8a939d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc([f.autor,f.licencia].filter(Boolean).join(' · ')||'Foto propia')}</div>`:''}
+       <div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><button class="btn" style="height:26px" data-fb="${esc(m.clave)}">🔍 Buscar</button>
+        <label class="btn" style="height:26px;cursor:pointer">⬆ Subir<input type="file" accept="image/*" class="hide" data-fu="${esc(m.clave)}"></label>
+        ${f?`<button class="btn" style="height:26px;color:#B91C1C" data-fx="${esc(m.clave)}">✕</button>`:''}</div></div></div>`;}).join('')}</div>`:'<div class="vacio">Sin modelos que coincidan.</div>';
+  const M=k=>FMOD.find(m=>m.clave===k);
+  b.querySelectorAll('[data-fb]').forEach(el=>el.onclick=()=>fotBuscar(M(el.dataset.fb)));
+  b.querySelectorAll('[data-fu]').forEach(el=>el.onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const u=URL.createObjectURL(f);
+    try{await fotGuardar(M(el.dataset.fu),await fotPreparar(u,false),{autor:'Foto propia',licencia:'',fuente:''});}catch(er){alert('No se pudo leer la imagen: '+(er.message||er));}finally{URL.revokeObjectURL(u);}});
+  b.querySelectorAll('[data-fx]').forEach(el=>el.onclick=async()=>{const m=M(el.dataset.fx);if(!confirm(`¿Quitar la foto de ${m.marca} ${m.modelo}? La ficha mostrará la silueta.`))return;
+    const {error}=await sb.from('eq_fotos').delete().eq('clave',m.clave);if(error)return alert('No se pudo quitar: '+error.message);
+    D.eq_fotos=(D.eq_fotos||[]).filter(r=>r.clave!==m.clave);fotLista();pintarSide();});}
+/* imagen (URL) → {foto: JPEG máx. 900 px, mini: 200 px}. cors=true para imágenes de internet */
+function fotPreparar(url,cors){return new Promise((ok,ko)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';
+  im.onerror=()=>ko(new Error('no se pudo cargar la imagen'));
+  im.onload=()=>{try{const out=mx=>{const k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.84);};
+    ok({foto:out(900),mini:out(200)});}catch(er){ko(er);}};
+  im.src=url;});}
+async function fotGuardar(m,img,meta){const fila={clave:m.clave,marca:m.marca,modelo:m.modelo,foto:img.foto,mini:img.mini,autor:meta.autor||null,licencia:meta.licencia||null,fuente:meta.fuente||null,actualizado:new Date().toISOString(),actualizado_por:YO.nombre||null};
+  const {error}=await sb.from('eq_fotos').upsert(fila);
+  if(error){alert('No se pudo guardar la foto: '+error.message+(/relation|does not exist|schema cache/i.test(error.message)?'\n\nEjecuta eq_fotos.sql en Supabase → SQL Editor.':''));return false;}
+  const {foto,...sinFoto}=fila;D.eq_fotos=(D.eq_fotos||[]).filter(r=>r.clave!==m.clave).concat([sinFoto]);delete E.eq_fotos;fotLista();pintarSide();return true;}
+const fTag=h=>{const d=document.createElement('div');d.innerHTML=String(h||'');return (d.textContent||'').replace(/\s+/g,' ').trim();};
+/* búsqueda en bancos de imágenes de uso libre: Wikimedia Commons y Openverse (gratis, sin clave) */
+async function fotCommons(q){const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=900';
+  const j=await (await fetch(u)).json();return Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>{const i=(p.imageinfo||[])[0]||{},md=i.extmetadata||{};
+    return i.thumburl&&/jpe?g|png|webp/i.test(i.mime||'')?{ver:i.thumburl,img:i.thumburl,titulo:fTag(p.title).replace(/^File:|\.[a-z]+$/gi,''),autor:fTag(md.Artist&&md.Artist.value).slice(0,80),licencia:fTag(md.LicenseShortName&&md.LicenseShortName.value),fuente:i.descriptionurl||''}:null;}).filter(Boolean);}
+async function fotOpenverse(q){const j=await (await fetch('https://api.openverse.org/v1/images/?page_size=24&q='+encodeURIComponent(q))).json();
+  return (j.results||[]).map(r=>({ver:r.thumbnail||r.url,img:r.url,alt:r.thumbnail,titulo:r.title||'',autor:String(r.creator||'').slice(0,80),licencia:('CC '+String(r.license||'').toUpperCase()+' '+(r.license_version||'')).replace(/^CC (PDM|CC0)/,'$1').trim(),fuente:r.foreign_landing_url||''}));}
+function fotBuscar(m){if(!m)return;let fuente='commons',R=[];
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#0008;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px';
+  ov.innerHTML=`<div style="background:#fff;border-radius:14px;width:880px;max-width:100%;padding:14px 16px">
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">Foto para ${esc(m.marca)} ${esc(m.modelo)}</b><span style="font-size:12px;color:#6b747d">${esc(m.equipo)}</span><span style="flex:1"></span><button class="btn" id="fbX">✕ Cerrar</button></div>
+   <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap"><input id="fbQ" value="${esc((m.marca+' '+m.modelo).trim())}" style="flex:1;min-width:220px;height:30px;border:1px solid var(--line);border-radius:9px;padding:0 10px">
+    <select id="fbS" style="height:30px;border:1px solid var(--line);border-radius:9px"><option value="commons">Wikimedia Commons</option><option value="openverse">Openverse (Flickr y otros)</option></select>
+    <button class="btn pri" id="fbG">🔍 Buscar</button></div>
+   <div style="font-size:11.5px;color:#6b747d;margin-bottom:8px">Solo imágenes de uso libre (Creative Commons / dominio público). Elige la que coincida con la marca y el modelo; se guarda con su autor y licencia, que salen al pie de la foto. Si no aparece, prueba solo el modelo (p. ej. «336»), o marca + tipo de equipo.</div>
+   <div id="fbR" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;min-height:120px"></div></div>`;
+  document.body.appendChild(ov);const cerrar=()=>ov.remove();$('fbX').onclick=cerrar;ov.onclick=e=>{if(e.target===ov)cerrar();};
+  const buscar=async()=>{const q=$('fbQ').value.trim();fuente=$('fbS').value;if(!q)return;$('fbR').innerHTML='<div class="vacio">Buscando…</div>';
+    try{R=fuente==='commons'?await fotCommons(q):await fotOpenverse(q);}catch(er){$('fbR').innerHTML=`<div class="err">No se pudo buscar: ${esc(er.message||er)}. Revisa la conexión o prueba la otra fuente.</div>`;return;}
+    $('fbR').innerHTML=R.length?R.map((r,i)=>`<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer" data-i="${i}" title="Usar esta foto">
+       <div style="height:140px;background:#eef1f4;display:flex;align-items:center;justify-content:center"><img src="${esc(r.ver)}" loading="lazy" style="max-width:100%;max-height:100%"></div>
+       <div style="padding:5px 7px;font-size:11px;line-height:1.3"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.titulo)}</b><span style="color:#6b747d">${esc([r.autor,r.licencia].filter(Boolean).join(' · '))}</span></div></div>`).join('')
+      :'<div class="vacio">Sin resultados. Prueba con otras palabras o la otra fuente.</div>';
+    $('fbR').querySelectorAll('[data-i]').forEach(el=>el.onclick=async()=>{const r=R[+el.dataset.i];el.style.opacity=.5;
+      let img=null;for(const u of [r.img,r.alt].filter(Boolean)){try{img=await fotPreparar(u,true);break;}catch(_){}}
+      el.style.opacity=1;
+      if(!img)return alert('Esta imagen no se puede copiar directamente.\n\nÁbrela en su página, descárgala y súbela con «⬆ Subir»:\n'+r.fuente);
+      if(await fotGuardar(m,img,r))cerrar();});};
+  $('fbG').onclick=buscar;$('fbQ').onkeydown=e=>{if(e.key==='Enter')buscar();};$('fbS').onchange=buscar;buscar();}
 function abrirEnSos(){try{parent.irPestana('sos','eqAbrir');}catch(_){alert('Abre esta página desde la web principal.');}}
 /* ═════ Modos de falla: árbol Sistema → Subsistema → Modo → Causa (pdm_falla) y tipos de equipo (pdm_falla_tipo) ═════ */
 const NIV=['SISTEMA','SUBSISTEMA','MODO','CAUSA'], NIVL=['Sistemas','Subsistemas','Modos de falla','Causas raíz probables'];
@@ -356,7 +438,8 @@ async function falImportar(f){if(!window.XLSX)return alert('No se cargó la libr
     if(r.cat&&c.categoria!==r.cat){const {error}=await sb.from('pdm_falla').update({categoria:r.cat}).eq('id',c.id);if(error)err.push(error.message);else c.categoria=r.cat;}}
   await cargarDatos();pintarSide();pintarEd();alert(err.length?`Importado con ${err.length} error(es):\n${[...new Set(err)].slice(0,3).join('\n')}`:'✓ Modos de falla importados.');}
 /* ═════ Excel ═════ */
-function hoja(x){if(x.custom==='logo'){const r=logoFila();return [{CLAVE:'LOGO',CARGADO:r&&r.valor?'SI':'NO',ACTUALIZADO:r?String(r.actualizado||'').slice(0,16).replace('T',' '):'',POR:r?r.actualizado_por||'':''}];}
+function hoja(x){if(x.custom==='fotos')return (D.eq_fotos||[]).map(r=>({MARCA:r.marca||'',MODELO:r.modelo||'',AUTOR:r.autor||'',LICENCIA:r.licencia||'',FUENTE:r.fuente||'',ACTUALIZADO:String(r.actualizado||'').slice(0,16).replace('T',' ')}));
+  if(x.custom==='logo'){const r=logoFila();return [{CLAVE:'LOGO',CARGADO:r&&r.valor?'SI':'NO',ACTUALIZADO:r?String(r.actualizado||'').slice(0,16).replace('T',' '):'',POR:r?r.actualizado_por||'':''}];}
   if(x.custom)return falHoja(x);const R=x.single?(D[x.tb]||[]).filter(o=>o.id===1):filasDe(x);
   return R.map(r=>{const o={};if(x.key&&!x.single)o.ID=r[x.key];x.cols.forEach(c=>o[c.l]=c.t==='bool'?(r[c.k]?'SI':'NO'):(r[c.k]??''));return o;});}
 function exportar(L){if(!window.XLSX)return alert('No se cargó la librería de Excel.');const wb=XLSX.utils.book_new();

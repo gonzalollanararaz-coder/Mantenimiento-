@@ -1,7 +1,7 @@
 /* Service Worker — Maestro de Equipos UDE
    Guarda la app en el navegador para que abra sin internet.
    Los datos NO se guardan aquí: eso lo maneja IndexedDB en cada página. */
-const CACHE = 'gllr-app-v72';
+const CACHE = 'gllr-app-v73';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ARCHIVOS = [
   './supabase.js',
   './demo.js',
   './desfase.js',
+  './ficha.js',
   './campo.html',
   './campo.webmanifest',
   './campo-192.png',

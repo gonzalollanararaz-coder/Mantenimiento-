@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-2" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-3" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -27,6 +27,7 @@ var st=document.createElement('style');st.textContent='html{-webkit-text-size-ad
 <script src="supabase.js"></script>
 <script src="demo.js"></script>
 <script src="desfase.js"></script>
+<script src="ficha.js"></script>
 <style>
 :root{--navy:#1F3864;--azul:#4254A5;--oro:#FFCD11;--line:#e3e6e9;--muted:#6b747d;--bg:#f2f4f7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -445,11 +446,14 @@ const stN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpp
 const eqVale=e=>/^(MOVILIZ|PORMOVIL|ENTRANSIT|TRANSIT)/.test(stN(e.status));
 function eqActivos(L){const M=new Map();(L||[]).filter(eqVale).forEach(e=>{const k=e.cod_sap,o=M.get(k);
   if(!o||(/^MOVILIZ/.test(stN(e.status))&&!/^MOVILIZ/.test(stN(o.status))))M.set(k,e);});return [...M.values()];}
+/* columnas del maestro: las del reporte + las de la ficha del equipo (si alguna no existe, se lee sin la ficha) */
+const EQ_COLS='id,cod_sap,equipo,marca,modelo,cod_proyec,familia,status,contador,hrkm_actual,fecha_lectura,hr_dia,hrkm_ult_mntto,frecuencia';
+const EQ_FICHA='serie_placa,anio,color,potencia,capacidad,peso_bruto,tanque_comb,fecha_ingreso,hrkm_ingreso,propietario,certif_operat,soat,poliza,rev_tec,tarjeta_circ,fecha_ult_mntto';
 async function refrescarDatos(){
   if(!S.online)return;
   try{
     const [eq,co,ma]=await Promise.all([
-      sb.from('maestro').select('id,cod_sap,equipo,marca,modelo,cod_proyec,familia,status,contador,hrkm_actual,fecha_lectura,hr_dia,hrkm_ult_mntto,frecuencia').order('cod_sap'),
+      (async()=>{const r=await sb.from('maestro').select(EQ_COLS+','+EQ_FICHA).order('cod_sap');return r.error?await sb.from('maestro').select(EQ_COLS).order('cod_sap'):r;})(),
       sb.from('pdm_colaboradores').select('*').eq('activo',true).order('ap_paterno'),
       sb.from('pdm_maestros').select('*').eq('activo',true)]);
     if(!eq.error){S.EQ=eqActivos(eq.data||[]);DB.set('eq',S.EQ);}
@@ -1970,17 +1974,11 @@ const espDe=r=>ESPN[r.especialidad]||({LUBRICACION:'Lubricador',LLANTAS:'Llanter
 const SOSP={CRITICO:['p-b','Crítico'],PRECAUCION:['p-w','Precaución'],NORMAL:['p-ok','Normal']};
 async function consultar(){const c=String(S.cq||'').split('·')[0].trim().toUpperCase(), e=eqDe(c), box=$('cqRes');if(!box)return;
   if(!c){box.innerHTML='';return;} if(!e){box.innerHTML='<div class="c dim">Equipo no encontrado.</div>';return;}
-  const u=e.contador==='Km'?'km':'h';
-  const prox=+e.frecuencia?(+e.hrkm_ult_mntto||0)+(+e.frecuencia):null, rest=prox!=null&&e.hrkm_actual!=null?prox-(+e.hrkm_actual):null;
-  const dsf=window.GLLR_DSF&&GLLR_DSF.de(e.cod_sap).length;
-  const pct=rest==null?0:Math.max(0,Math.min(100,100-rest/(+e.frecuencia)*100));
-  box.innerHTML=`<div class="hero"><div class="dim">${esc(e.equipo||'')} · ${esc(e.marca||'')} ${esc(e.modelo||'')}</div><div class="code">${esc(e.cod_sap)}</div>
-    <div class="stats"><div class="st"><span>${e.contador==='Km'?'Kilometraje':'Horómetro'}</span><b>${e.hrkm_actual!=null?f0(e.hrkm_actual)+' '+u:'—'}</b><small class="sub">fecha: ${e.fecha_lectura?fd(e.fecha_lectura):'—'}</small>${dsf?'<small class="pill p-a">⟲ desfase</small>':''}</div>
-     <div class="st"><span>Próximo PM</span><b style="color:${rest==null?'inherit':rest<0?'#f87171':rest<(+e.frecuencia*0.1)?'#fbbf24':'#4ade80'}">${rest==null?'—':rest<0?'vencido '+f0(-rest):'faltan '+f0(rest)}</b>${rest==null?'':`<div class="pbar"><i style="width:${pct}%;background:${rest<0?'#ef4444':rest<(+e.frecuencia*0.1)?'#f59e0b':'#22c55e'}"></i></div>`}<small class="sub">Último servicio: ${e.hrkm_ult_mntto!=null&&e.hrkm_ult_mntto!==''?f0(e.hrkm_ult_mntto)+' '+u:'—'}</small></div>
-     <div class="st tap ${S.cqVer==='sos'?'abierto':''}" onclick="verCq('sos')"><span>SOS aceite</span><b id="cqSos">…</b></div><div class="st tap ${S.cqVer==='pend'?'abierto':''}" onclick="verCq('pend')"><span>Pendientes</span><b id="cqPend">…</b></div></div></div>
-    ${(()=>{const ab=paradaAbierta(e.cod_sap);return ab?`<div class="parbx rojo" style="margin-top:10px"><b>⛔ Inoperativo desde ${fhTxt(ab.inicio)}</b><div>${esc(ab.motivo||'')} · ${esc(ab.turnos)} · lleva <b>${f1(horasParada(ab.inicio,new Date().toISOString(),ab.turnos))} h</b></div></div>`:'';})()}
-    <div id="cqDet"></div>
-    <div class="lblc">Historial</div><div id="cqL" class="tlx dim">${S.online?'Cargando…':''}</div>`;
+  const dsf=window.GLLR_DSF&&GLLR_DSF.de(e.cod_sap).length, ab=paradaAbierta(e.cod_sap);
+  box.innerHTML=GLLR_FICHA.html(e,{inop:!!ab,kpi:{dsf,onSos:"verCq('sos')",onPend:"verCq('pend')",abierto:S.cqVer},
+    estado:(ab?`<div class="parbx rojo" style="margin-top:10px"><b>⛔ Inoperativo desde ${fhTxt(ab.inicio)}</b><div>${esc(ab.motivo||'')} · ${esc(ab.turnos)} · lleva <b>${f1(horasParada(ab.inicio,new Date().toISOString(),ab.turnos))} h</b></div></div>`:'')+'<div id="cqDet"></div>',
+    historial:`<div id="cqL" class="tlx dim">${S.online?'Cargando…':''}</div>`});
+  GLLR_FICHA.foto(S.online?sb:null,e);
   // pendientes abiertos del equipo
   let np=(S.PEND||[]).filter(p=>p.cod_sap===e.cod_sap).length;
   if(S.online){const {data}=await sb.from('pdm_registros').select('id').eq('cod_sap',e.cod_sap).eq('backlog_estado','ABIERTO').eq('anulado',false);if(data)np=data.length;}
@@ -2070,9 +2068,9 @@ async function verPendiente(){const box=$('pdBox');if(!box||!S.pid)return;let r=
   if((r.fotos||[]).length&&S.online){try{const {data}=await sb.storage.from('pdm-fotos').createSignedUrls(r.fotos,3600);const f=$('pdFotos');
     if(f&&data)f.innerHTML=data.filter(x=>x.signedUrl).map(x=>`<a href="${x.signedUrl}" target="_blank"><img src="${x.signedUrl}" alt=""></a>`).join('')||'<span class="dim">Sin fotos.</span>';}catch(_){}}}
 /* ── ficha: detalle SOS y pendientes del equipo ── */
-async function verCq(t,refresco){if(!refresco)S.cqVer=S.cqVer===t?null:t;document.querySelectorAll('.st.tap').forEach(x=>x.classList.remove('abierto'));
+async function verCq(t,refresco){if(!refresco)S.cqVer=S.cqVer===t?null:t;document.querySelectorAll('.st.tap,.gf-t.tap').forEach(x=>x.classList.remove('abierto'));
   const box=$('cqDet');if(!box)return;if(!S.cqVer){box.innerHTML='';return;}
-  const tiles=document.querySelectorAll('.st.tap');(S.cqVer==='sos'?tiles[0]:tiles[1])?.classList.add('abierto');
+  const tiles=document.querySelectorAll('.st.tap,.gf-t.tap');(S.cqVer==='sos'?tiles[0]:tiles[1])?.classList.add('abierto');
   const e=S.cqE;if(!e)return;
   if(S.cqVer==='sos'){const L=(S.cqSos||[]).slice().sort((a,b)=>({CRITICO:3,PRECAUCION:2,NORMAL:1}[b.estado_std]||0)-({CRITICO:3,PRECAUCION:2,NORMAL:1}[a.estado_std]||0));
     box.innerHTML=`<div class="dcard"><h5>SOS · último resultado por sistema</h5>${L.length?L.map(m=>{const t=SOSP[m.estado_std];return `<div class="sosi"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#fff">${esc(m.sistema||'—')}</b><span class="pill ${t?t[0]:'p-a'}">${esc(t?t[1]:(m.estado_std||'—'))}</span></div>
