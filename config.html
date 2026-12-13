@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-2" data-pagina="Configuración">
+<meta name="gllr-version" content="V.131226-3" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -96,8 +96,8 @@ const G=[
  {g:'Generales',it:[
   {id:'logo',l:'Logo de la empresa',u:['pdm','app'],tb:'gllr_ajustes',custom:'logo',cols:[{k:'clave',l:'Clave'}],
    d:'Logo que sale en el encabezado del Informe PDF del reporte (app y web) y que usarán los demás formatos. Sube un PNG o JPG: se recortan solos los bordes vacíos y se guarda reducido (máx. 600 px), conservando la transparencia.'},
-  {id:'fotos',l:'Fotos de equipos',u:['eq','app'],tb:'eq_fotos',custom:'fotos',cols:[{k:'clave',l:'Clave'},{k:'autor',l:'Autor'}],
-   d:'Foto que sale en la Ficha del equipo (app y web), una por MARCA + MODELO del maestro. Búscala en internet entre imágenes de uso libre (Wikimedia Commons y Openverse, con su autor y licencia) o sube una propia. Sin foto, la ficha muestra una silueta según el tipo de equipo.'},
+  {id:'fotos',l:'Fotos de equipos',u:['app'],tb:'eq_fotos',custom:'fotos',cols:[{k:'clave',l:'Clave'},{k:'autor',l:'Autor'}],
+   d:'Foto que sale en la Ficha del equipo de la app REPORTE, una por MARCA + MODELO del maestro. Búscala en internet entre imágenes de uso libre (Wikimedia Commons y Openverse, con su autor y licencia) o sube una propia. Sin foto, la ficha no muestra imagen.'},
   pdm('ESPECIALIDAD','Puestos de trabajo',['pdm','app'],[C_VAL,C_ORD,C_ACT,C_SEG],'Lista «Puesto de trabajo» del registro de la app REPORTE (y especialidades del parte diario). Desactivar oculta el valor y lo conserva en los registros antiguos. «En seguimiento»: marca los puestos cuyos colaboradores aparecen en Seguimiento de reportes (web y app).'),
   pdm('UNIDAD','Unidades de medida',['pdm','app']),
   pdm('FRENTE','Frentes de trabajo',['pdm','app']),
@@ -270,7 +270,7 @@ function fotLista(){const b=$('fLs');if(!b||!FMOD)return;const F=new Map((D.eq_f
   b.querySelectorAll('[data-fb]').forEach(el=>el.onclick=()=>fotBuscar(M(el.dataset.fb)));
   b.querySelectorAll('[data-fu]').forEach(el=>el.onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const u=URL.createObjectURL(f);
     try{await fotGuardar(M(el.dataset.fu),await fotPreparar(u,false),{autor:'Foto propia',licencia:'',fuente:''});}catch(er){alert('No se pudo leer la imagen: '+(er.message||er));}finally{URL.revokeObjectURL(u);}});
-  b.querySelectorAll('[data-fx]').forEach(el=>el.onclick=async()=>{const m=M(el.dataset.fx);if(!confirm(`¿Quitar la foto de ${m.marca} ${m.modelo}? La ficha mostrará la silueta.`))return;
+  b.querySelectorAll('[data-fx]').forEach(el=>el.onclick=async()=>{const m=M(el.dataset.fx);if(!confirm(`¿Quitar la foto de ${m.marca} ${m.modelo}? La ficha quedará sin imagen.`))return;
     const {error}=await sb.from('eq_fotos').delete().eq('clave',m.clave);if(error)return alert('No se pudo quitar: '+error.message);
     D.eq_fotos=(D.eq_fotos||[]).filter(r=>r.clave!==m.clave);fotLista();pintarSide();});}
 /* imagen (URL) → {foto: JPEG máx. 900 px, mini: 200 px}. cors=true para imágenes de internet */

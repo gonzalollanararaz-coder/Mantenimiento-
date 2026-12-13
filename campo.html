@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-4" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-5" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1224,7 +1224,7 @@ const P={
    ${r.val_obs?`<div class="c" style="border-color:#7f1d1d"><div class="sec">Observación anterior (ya corregida)</div>${esc(r.val_obs)}</div>`:''}
    <button class="btn b-g" onclick="informePDF(S.vdet)">${icm('PDF',18)} Ver informe PDF</button>
    ${r.val_estado==='POR_VALIDAR'||(r.val_estado==='VALIDADO'&&veJefe()&&!(r.val_jefe&&r.val_jefe.estado==='VALIDADO'))?`<div class="r2" style="margin-top:8px"><button class="btn b-r" onclick="accionVal('OBSERVAR',[S.vdet.id])">✗ Observar</button><button class="btn b-v" onclick="accionVal('${r.val_estado==='VALIDADO'?'APROBAR':'VALIDAR'}',[S.vdet.id])">✓ ${r.val_estado==='VALIDADO'?'Aprobar':'Validar'}</button></div>`:''}`;},
- consulta:()=>`<div class="c" style="position:relative;z-index:5"><label>Equipo</label>${eqCombo('cq')}</div><div id="cqRes"></div>`,
+ consulta:()=>`<div class="c" style="position:relative;z-index:5">${eqCombo('cq','Cód. de Equipo')}</div><div id="cqRes"></div>`,
  ino:()=>pantallaIno(),
  pdet:()=>`<div id="pdBox"><div class="c dim">${S.online?'Cargando…':'Sin señal'}</div></div>`,
  pend:()=>`<div class="c"><h4>📌 Pendientes · ${esc(S.obra||'todas las obras')}</h4><div id="pdRes" class="dim">${S.online?'Cargando…':'Sin señal: se muestran los últimos descargados.'}</div></div>
@@ -1949,28 +1949,28 @@ const FAM_R=[[/RETRO\s*EXCAVADORA/,'RETROEXCAVADORA'],[/EXCAVADORA.*(RUEDA|LLANT
 function tipoEq(e){const s=String(e&&e.equipo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();for(const [re,n] of FAM_R)if(re.test(s))return n;return s.split(' ')[0]||'OTROS';}
 /* ── lista desplegable de equipos (ficha y formularios): códigos agrupados por tipo ── */
 const eqSel=ctx=>ctx==='cq'?S.cq:S.F.eq;
-function eqCombo(ctx,ph){const sel=eqSel(ctx),e=sel?eqDe(sel):null,ab=S.eqAb===ctx||(ctx==='cq'&&!sel);
-  return `<div class="eqcb ${ab?'ab':''} ${ctx==='f'?'fino':''}" id="eqCb" data-ctx="${ctx}">
+function eqCombo(ctx,ph){const sel=eqSel(ctx),e=sel?eqDe(sel):null,ab=S.eqAb===ctx;
+  return `<div class="eqcb ${ab?'ab':''} ${ctx==='f'||ctx==='cq'?'fino':''}" id="eqCb" data-ctx="${ctx}" data-ph="${esc(ph||'')}">
    <input id="eqIn" class="eqin up" ${(ctx==='cq'||!(ab&&S.eqf))?'readonly':''} autocomplete="off" placeholder="${ph||''}" value="${ab?esc(S.eqf||''):sel?esc(sel):''}" onclick="tocarEq('${ctx}')" oninput="S.eqf=this.value;$('eqLst').innerHTML=eqGrupos('${ctx}')">
    <i onclick="event.stopPropagation();tglEq('${ctx}')">${ab?'▲':'▼'}</i>
    <div class="eqdrop" id="eqLst" style="${ab?'':'display:none'}">${ab?eqGrupos(ctx):''}</div></div>`;}
 function eqGrupos(ctx){const q=nrm(S.eqf||''),sel=eqSel(ctx);const G={};
-  if(ctx==='f'){const Q=String(S.eqf||'').toUpperCase().trim(),L=eqObra().filter(x=>!Q||String(x.cod_sap).toUpperCase().includes(Q)).sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap));
-    const otroR=(!Q||'OTRO'.includes(Q)||!L.length)?`<div class="eqr ${sel==='OTRO'?'on':''}" style="border-top:1px dashed #3a434d;font-style:italic" onclick="event.stopPropagation();pickEq('f','OTRO')">OTRO · equipo que no está en la lista</div>`:'';
+  if(ctx==='f'||ctx==='cq'){const Q=String(S.eqf||'').toUpperCase().trim(),L=eqObra().filter(x=>!Q||String(x.cod_sap).toUpperCase().includes(Q)||(ctx==='cq'&&nrm(tipoEq(x)+' '+(x.equipo||'')).includes(nrm(Q)))).sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap));
+    const otroR=ctx==='cq'?'':(!Q||'OTRO'.includes(Q)||!L.length)?`<div class="eqr ${sel==='OTRO'?'on':''}" style="border-top:1px dashed #3a434d;font-style:italic" onclick="event.stopPropagation();pickEq('f','OTRO')">OTRO · equipo que no está en la lista</div>`:'';
     if(!L.length)return '<div class="dim" style="padding:10px">'+(eqObra().length?'Ningún código coincide':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}. Revisa su status en la pestaña Equipos o usa OTRO.`)+'</div>'+otroR;
     const mk=c=>{const i=Q?c.toUpperCase().indexOf(Q):-1;return i<0?esc(c):esc(c.slice(0,i))+'<b>'+esc(c.slice(i,i+Q.length))+'</b>'+esc(c.slice(i+Q.length));};
-    return L.map(x=>`<div class="eqr ${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('f','${esc(x.cod_sap)}')">${mk(x.cod_sap)}</div>`).join('')+otroR;}
+    return L.map(x=>`<div class="eqr ${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${mk(x.cod_sap)}${ctx==='cq'?` <small class="dim" style="font-size:13px">· ${esc(tipoEq(x))}</small>`:''}</div>`).join('')+otroR;}
   eqObra().filter(x=>!q||nrm(x.cod_sap+' '+tipoEq(x)+' '+(x.equipo||'')).includes(q)).forEach(x=>{const t=tipoEq(x);(G[t]=G[t]||[]).push(x);});
   const K=Object.keys(G).sort();if(!K.length)return '<div class="dim" style="padding:8px">'+(eqObra().length?'Sin equipos con ese filtro.':`No hay equipos MOVILIZADOS ni en tránsito en ${esc(S.obra||'esta obra')}.`)+'</div>';
   return K.map(t=>`<div class="eqg">${esc(t)} <small>(${String(G[t].length).padStart(2,'0')})</small></div><div class="eqc">${G[t].sort((a,b)=>a.cod_sap.localeCompare(b.cod_sap)).map(x=>`<span class="${sel===x.cod_sap?'on':''}" onclick="event.stopPropagation();pickEq('${ctx}','${esc(x.cod_sap)}')">${esc(x.cod_sap)}</span>`).join('')}</div>`).join('');}
 function abrirEq(ctx,si){const cb=$('eqCb'),l=$('eqLst'),i=$('eqIn');if(!cb)return;S.eqf='';
   if(si){S.eqAb=ctx;cb.classList.add('ab');l.innerHTML=eqGrupos(ctx);l.style.display='';i.value='';i.readOnly=true;i.placeholder='toca otra vez para escribir';cb.querySelector('i').textContent='▲';
     setTimeout(()=>{const z=$('eqLst');if(z&&z.scrollIntoView&&S.eqAb===ctx)z.scrollIntoView({block:'nearest',behavior:'smooth'});},350);}   // si el teclado tapa la lista, se desplaza para mostrarla
-  else{if(ctx==='cq'&&!S.cq)return;S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=true;i.placeholder='';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
+  else{S.eqAb=null;cb.classList.remove('ab');l.style.display='none';i.readOnly=true;i.placeholder=cb.dataset.ph||'';const sel=eqSel(ctx),e=sel&&eqDe(sel);i.value=sel||'';cb.querySelector('i').textContent='▼';}}
 function tglEq(ctx){abrirEq(ctx,!$('eqCb').classList.contains('ab'));}
 /* 1er toque: abre la lista (sin teclado) · 2do toque: escribir para filtrar */
 function tocarEq(ctx){const i=$('eqIn');if(!$('eqCb').classList.contains('ab')){abrirEq(ctx,true);return;}
-  if(i&&i.readOnly){i.readOnly=false;i.placeholder=ctx==='f'?'escribe el número (ej. 14)':'escribe código o tipo…';i.focus();}}
+  if(i&&i.readOnly){i.readOnly=false;i.placeholder=ctx==='f'||ctx==='cq'?'escribe el número (ej. 14)':'escribe código o tipo…';i.focus();}}
 function pickEq(ctx,c){S.eqAb=null;S.eqf='';if(ctx==='cq')return elegirCq(c);
   guardarCampos();const e=eqDe(c);S.F.eq=c;S.F.eqTxt=c+' · '+(e&&e.equipo||'');S.F.ch.estado=paradaAbierta(c)?'INOPERATIVO':'OPERATIVO';S.F.ch.parTur=null;pintar();}
 document.addEventListener('click',ev=>{const cb=$('eqCb');if(cb&&cb.classList.contains('ab')&&!ev.target.closest('#eqCb'))abrirEq(cb.dataset.ctx,false);
@@ -1997,7 +1997,7 @@ async function consultar(){const c=String(S.cq||'').split('·')[0].trim().toUppe
     if(error)({data}=await sb.from('sos_muestras').select('sistema,estado_std,f_muestreo').eq('cod_sap',e.cod_sap).order('f_muestreo',{ascending:false}).limit(80));
     if(data){const ult={};data.forEach(m=>{const k=m.sistema||'-';if(!ult[k]||String(m.f_muestreo)>String(ult[k].f_muestreo))ult[k]=m;});S.cqSos=Object.values(ult);DB.set('sosd_'+e.cod_sap,S.cqSos);
       const rk={CRITICO:3,PRECAUCION:2,NORMAL:1};sos=Object.values(ult).sort((a,b)=>(rk[b.estado_std]||0)-(rk[a.estado_std]||0)||String(b.f_muestreo).localeCompare(String(a.f_muestreo)))[0]||null;DB.set('sos_'+e.cod_sap,sos);}}
-  if($('cqSos')){const t=sos&&SOSP[sos.estado_std];$('cqSos').innerHTML=sos?`<span style="color:${sos.estado_std==='CRITICO'?'#f87171':sos.estado_std==='PRECAUCION'?'#fbbf24':'#4ade80'}">${esc(t?t[1]:sos.estado_std)}</span><small class="dim" style="display:block;font-size:12px;font-weight:400">${fd(sos.f_muestreo)}</small>`:'—';}
+  if($('cqSos')){const t=sos&&SOSP[sos.estado_std];$('cqSos').innerHTML=sos?`<span style="color:${sos.estado_std==='CRITICO'?'#dc2626':sos.estado_std==='PRECAUCION'?'#d97706':'#16a34a'}">${esc(t?t[1]:sos.estado_std)}</span><small class="dim" style="display:block;font-size:12px;font-weight:400">${fd(sos.f_muestreo)}</small>`:'—';}
   if(S.cqVer)verCq(S.cqVer,true);
   // historial
   let regs=S.REC.filter(r=>r.cod_sap===e.cod_sap).concat(S.COLA.filter(x=>!x.enviado&&x.reg.cod_sap===e.cod_sap).map(x=>x.reg));
