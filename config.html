@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.121226-1" data-pagina="Configuración">
+<meta name="gllr-version" content="V.131226-1" data-pagina="Configuración">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Configuración &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -205,13 +205,13 @@ function logoPintar(x){const r=logoFila(),v=r&&r.valor;
    ${E[x.tb]?`<div class="err">No se pudo leer la tabla <b>${x.tb}</b>: ${esc(E[x.tb])}<br>Ejecuta <b>ajustes.sql</b> en Supabase → SQL Editor.</div>`:''}
    <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start">
     <div><div style="font-size:10.5px;font-weight:800;color:#6b747d;text-transform:uppercase;margin-bottom:4px">Así se ve en el encabezado del informe</div>
-     <div style="width:304px;height:144px;border:1px solid #969fac;display:flex;align-items:center;justify-content:center;background:#fff">
-      ${v?`<img src="${v}" alt="Logo" style="max-width:288px;max-height:128px">`:'<span style="color:#6b7580;font-size:12px;text-align:center">ESPACIO PARA<br>LOGO</span>'}</div>
+     <div style="width:320px;height:144px;${v?'border:1px dashed #e1e5ea':'border:1px solid #969fac'};display:flex;align-items:center;justify-content:${v?'flex-start':'center'};background:#fff">
+      ${v?`<img src="${v}" alt="Logo" style="max-width:320px;max-height:144px">`:'<span style="color:#6b7580;font-size:12px;text-align:center">ESPACIO PARA<br>LOGO</span>'}</div>
      <div class="meta">${v?`<span>Actualizado: ${esc(String(r.actualizado||'').slice(0,16).replace('T',' '))}${r.actualizado_por?' · '+esc(r.actualizado_por):''}</span><span>${Math.round(v.length*0.75/1024)} KB</span>`:'<span>Sin logo: el informe muestra «Espacio para logo».</span>'}</div></div>
     <div style="display:flex;flex-direction:column;gap:8px;min-width:220px">
      <label class="btn pri" style="cursor:pointer;height:34px">⬆ ${v?'Cambiar logo':'Subir logo'}<input type="file" id="lgF" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hide"></label>
      ${v?'<button class="btn" id="lgX" style="height:34px;color:#B91C1C;border-color:#f3b0b0">✕ Quitar logo</button>':''}
-     <small style="color:#6b747d;max-width:34ch">Recomendado: logo horizontal con fondo transparente (PNG). El recuadro del informe mide 38 × 18 mm.</small></div></div>`;
+     <small style="color:#6b747d;max-width:34ch">Recomendado: logo horizontal con fondo transparente (PNG). En el informe sale sin recuadro, hasta 40 × 18 mm.</small></div></div>`;
   $('lgF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
     let u;try{u=await logoPreparar(f);}catch(er){return alert('No se pudo leer la imagen: '+(er.message||er));}
     const fila={clave:'LOGO',valor:u,actualizado:new Date().toISOString(),actualizado_por:YO.nombre||null};

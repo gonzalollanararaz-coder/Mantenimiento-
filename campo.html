@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1608,10 +1608,9 @@ function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
   const k=Object.keys(RECO_CAT).find(x=>c.startsWith(x.normalize('NFD').replace(/[̀-ͯ]/g,'')));if(k)L.push(RECO_CAT[k]);
   if(r.origen_falla==='FALLA DE OPERACIÓN'&&k!=='OPERACI')L.push(RECO_CAT.OPERACI);
   if(r.estado_equipo==='INOPERATIVO')L.push('Mantener el equipo fuera de servicio hasta completar la reparación y confirmar su funcionamiento con una prueba bajo carga.');
-  else if(mec)L.push(`Verificar en las próximas 50 horas de operación que la falla no se repita${d.subsistema?', con atención al sub-sistema de '+lw(d.subsistema):r.sistema?', con atención al sistema de '+lw(r.sistema):''}.`);
   else if(r.modulo==='MNTTO_PREV')L.push('Programar el siguiente mantenimiento preventivo según el horómetro del equipo.');
-  else L.push('Continuar con las inspecciones de rutina del equipo.');
-  return L.join('\n');}
+  L.push('Continuar con las inspecciones de rutina del equipo.');
+  return L[0];}   // una sola recomendación: la primera que aplica (desde 13/12/2026)
 /* la conclusión se muestra solo si va a generar el informe PDF (marcado, o ya tiene conclusión guardada) */
 const pdfOn=()=>{const u=S.ult;if(!u)return false;if(u.pdf==null){const d=(u.reg&&u.reg.detalle)||{};u.pdf=!!(d.conclusion||d.recomendacion);}return u.pdf;};
 /* ── Parada + puesta en operación = un solo informe ──
@@ -1669,9 +1668,10 @@ async function armarPDF(r){
   const borde=()=>{doc.setDrawColor(...GR);doc.setLineWidth(0.3);};
   const titulo=r.modulo==='MECANICO'?'REPORTE MECÁNICO':'REPORTE · '+(TIT_WA[r.modulo]||'MANTENIMIENTO');
   const LG=S.LOGO&&/^data:image\/(png|jpe?g)/.test(S.LOGO)?await new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok(null);im.src=S.LOGO;}):null;
-  const encabezado=()=>{borde();doc.rect(M,10,38,18);
-    if(LG&&LG.w&&LG.h){const k=Math.min(35/LG.w,15/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M+(38-lw)/2,10+(18-lh)/2,lw,lh,'LOGO');}catch(_){}}
-    else{fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});}
+  const encabezado=()=>{
+    /* logo libre, sin recuadro (máx. 40 × 18 mm, alineado a la izquierda y centrado en alto); sin logo queda el recuadro «Espacio para logo» */
+    if(LG&&LG.w&&LG.h){const k=Math.min(40/LG.w,18/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M,10+(18-lh)/2,lw,lh,'LOGO');}catch(_){}}
+    else{borde();doc.rect(M,10,38,18);fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,18,{align:'center'});doc.text('LOGO',M+19,21.5,{align:'center'});}
     let fs=15;fuente('bold',fs,NV);const tt=T(`${titulo} N° ${id8}`);while(doc.getTextWidth(tt)>90&&fs>10){fs-=.5;doc.setFontSize(fs);}
     doc.text(tt,M+38+(CW-38-52)/2,18,{align:'center'});fuente('normal',8,[107,117,128]);doc.text('Parte diario de Equipos',M+38+(CW-38-52)/2,23,{align:'center'});
     const X=W-M-52;[['CÓDIGO','UDE-FO-PDM-001'],['REVISIÓN','01'],['N° REG.',`RM-${r.obra||''}-${id8}`],['PÁGINA','']].forEach((q,i)=>{const Y=10+i*4.5;borde();doc.rect(X,Y,17,4.5);doc.rect(X+17,Y,35,4.5);
@@ -1727,7 +1727,9 @@ async function armarPDF(r){
   sec(mec?'3.1. INFORME DE SERVICIO':'3. INFORME DE SERVICIO');
   const tInt=`${fd(r.fecha)} ${hh(r.hora_ini)}${r.hora_fin?' – '+fd(r.fecha)+' '+hh(r.hora_fin):''}${du?' · '+du:''}`;
   let F=[];
-  if(mec){const an=[analisisTxt(r),d.falla_cod?'Código de falla: '+d.falla_cod:''].filter(Boolean).join('\n');
+  /* análisis de falla en viñetas (desde 13/12/2026): · Sistema: Motor. · Subsistema: … · Modo de falla: … · Causa raíz: … */
+  const pto=t=>{t=oracion(capWA(t)).replace(/[.\s]+$/,'');return t?t+'.':'';};
+  if(mec){const an=[['Sistema',r.sistema],['Subsistema',d.subsistema],['Modo de falla',d.modo_falla],['Causa raíz',d.causa_raiz]].filter(x=>x[1]).map(x=>`• ${x[0]}: ${pto(x[1])}`).join('\n');
     F=[['DESCRIPCIÓN DE FALLA',oracion(capWA(r.descripcion))],['ANÁLISIS DE FALLA',an],['TRABAJO REALIZADO',oracion(capWA(r.trabajo))],['ORIGEN DE FALLA',capWA(r.origen_falla)],['TIEMPO DE INTERVENCIÓN',tInt],['TRABAJO PENDIENTE',oracion(capWA(r.backlog))||'Ninguno']];
     if(FN){const tf=trabFin(FN),tI=`${fd(FN.fecha)} ${hh(FN.hora_ini)}${FN.hora_fin?' – '+hh(FN.hora_fin):''}${durTxt(FN)?' · '+durTxt(FN):''}`;
       F=[F[0],F[1],[`TRABAJO AL PARAR (${fd(r.fecha)} ${hh(r.hora_ini)})`,oracion(capWA(r.trabajo))],
@@ -1759,7 +1761,7 @@ async function armarPDF(r){
   else{fuente('normal',8.8,[107,117,128]);doc.text('Sin fotografías.',M+1,y+4);y+=8;}
   /* 6. Conclusión y recomendación */
   sec('6. CONCLUSIÓN Y RECOMENDACIÓN');
-  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',cr.r.split('\n').filter(Boolean).map(t=>'• '+t).join('\n')]]);
+  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',(L=>L.length>1?L.map(t=>'• '+t).join('\n'):L.join(''))(cr.r.split('\n').filter(Boolean))]]);
   /* 4. Firmas y validación al pie de cada hoja + número de página */
   const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?(x=>{const z=n=>String(n).padStart(2,'0');return isNaN(x)?'':`${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;})(new Date(fc)):'';
   const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:''},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
