@@ -1,0 +1,138 @@
+-- GETs por equipo: une «Componentes GET por familia» (pdm_maestros, tipo GET) y «GETs por modelo de equipo» (pdm_get_modelo)
+-- en una sola tabla, pdm_get_modelo, con el Excel «Gets_unificado» revisado por Gonzalo (13/12/2026, 113 filas).
+-- Columnas: tipo_equipo · familia · modelo · sistema (= Implemento) · grupo (Grupo GET) · descripcion (= Componente) · nro_parte
+--           · cant (cantidad requerida) · unidad · orden · activo. Se quita la columna cod_sap (código SAP del material).
+-- Requiere haber ejecutado antes gets_neumaticos.sql. Se puede ejecutar varias veces: la carga del Excel reemplaza
+-- el contenido SOLO la primera vez (mientras ninguna fila tenga familia); después no pisa lo editado en Configuración.
+
+alter table public.pdm_get_modelo add column if not exists tipo_equipo text;
+alter table public.pdm_get_modelo add column if not exists familia     text;
+alter table public.pdm_get_modelo add column if not exists grupo       text;
+alter table public.pdm_get_modelo add column if not exists unidad      text default 'UND';
+alter table public.pdm_get_modelo alter column modelo drop not null;   -- modelo vacío = toda la familia
+alter table public.pdm_get_modelo drop column if exists cod_sap;
+
+do $$
+begin
+  if not exists (select 1 from public.pdm_get_modelo where familia is not null) then
+    delete from public.pdm_get_modelo;
+    insert into public.pdm_get_modelo (tipo_equipo, familia, modelo, sistema, grupo, descripcion, nro_parte, cant, unidad, orden, activo)
+    values
+  ('EXCAVADORA', 'EX', '336DL', 'CUCHARÓN', 'PUNTAS', 'PUNTA', '505-4113', 4, 'UND', 1, true),
+  ('EXCAVADORA', 'EX', '336DL', 'CUCHARÓN', 'PUNTAS', 'PUNTA', '597-6033', 4, 'UND', 2, true),
+  ('EXCAVADORA', 'EX', '336DL', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER CTRL', null, null, 'UND', 3, true),
+  ('EXCAVADORA', 'EX', '336DL', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER RH', null, 1, 'UND', 4, true),
+  ('EXCAVADORA', 'EX', '336DL', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER LH', null, 1, 'UND', 5, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'RIPPER', 'PUNTAS', 'PUNTA RIPPER', '9W-2451', 1, 'UND', 6, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'RIPPER', 'PUNTAS', 'SEGURO', '8E-4743', 1, 'UND', 7, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'RIPPER', 'PUNTAS', 'PIN', '6Y-3394', 1, 'UND', 8, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'RIPPER', 'PROTECTORES', 'PROTECTOR RIPPER', '8E-1848', 1, 'UND', 9, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'RIPPER', 'PROTECTORES', 'PASADOR', '6Y-3394', 2, 'UND', 10, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA LATERAL', '6Y-5540', 2, 'UND', 11, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA CTRL', '460-4973', 1, 'UND', 12, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CUCHILLAS', 'PERNO', '4J-9058', 19, 'UND', 13, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CUCHILLAS', 'TUERCA', '2J-3507', 19, 'UND', 14, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CUCHILLAS', 'ARANDELA', '5P-8250', 19, 'UND', 15, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CANTONERAS', 'CANTONERA', '8E-4193', 1, 'UND', 16, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CANTONERAS', 'CANTONERA', '8E-4194', 1, 'UND', 17, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CANTONERAS', 'PERNO', '4J-9058', 14, 'UND', 18, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CANTONERAS', 'TUERCA', '2J-3507', 14, 'UND', 19, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D8', 'LAMPÓN', 'CANTONERAS', 'ARANDELA', '5P-8250', 14, 'UND', 20, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'RIPPER', 'PUNTAS', 'PUNTA RIPPER', 'HXD1757831230', 1, 'UND', 21, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'RIPPER', 'PUNTAS', 'PASADOR', 'HX0924402508', 1, 'UND', 22, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'RIPPER', 'PROTECTORES', 'PROTECTOR RIPPER', 'HXD1957821320', 1, 'UND', 23, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'RIPPER', 'PROTECTORES', 'PASADOR', 'HX0924402508', 2, 'UND', 24, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CANTONERAS', 'CANTONERA RH', 'HX1757122282B', 1, 'UND', 25, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CANTONERAS', 'CANTONERA LH', 'HX1757122272B', 1, 'UND', 26, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CANTONERAS', 'PERNO', '8J2935', 14, 'UND', 27, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CANTONERAS', 'TUERCA', '2J3505', 14, 'UND', 28, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CANTONERAS', 'ARANDELA', 'CR2614', 14, 'UND', 29, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA', 'HX1757026310B', 3, 'UND', 30, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CUCHILLAS', 'PERNO', '8J2935', 21, 'UND', 31, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CUCHILLAS', 'TUERCA', '2J3505', 21, 'UND', 32, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D155AX', 'LAMPÓN', 'CUCHILLAS', 'ARANDELA', 'CR2614', 21, 'UND', 33, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'PROTECTORES', 'PROTECTOR LATERAL', 'HXVS40', 4, 'UND', 34, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'PROTECTORES', 'KIT PERNO/TUERCA', 'HXAC10412', 8, 'UND', 35, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER CTRL', 'HX1050P040', 3, 'UND', 36, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER LATERAL', 'HX6050P040', 2, 'UND', 37, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'PUNTAS', 'PUNTA', 'HXP040RC', 5, 'UND', 38, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'PUNTAS', 'PUNTA', 'HXKH40EX', 5, 'UND', 39, true),
+  ('EXCAVADORA', 'EX', 'PC390LC', 'CUCHARÓN', 'PUNTAS', 'PASADOR', 'HXKH40P', 5, 'UND', 40, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'RIPPER', 'PUNTAS', 'PUNTA DE RIPPER', 'D2347851121', 5, 'UND', 41, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'RIPPER', 'PUNTAS', 'PASADOR', 'D1137821170P', 5, 'UND', 42, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'ESCARIFICADOR', 'PUNTAS', 'PUNTA ESCARIFICADOR', '232-71-51320', 9, 'UND', 43, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'HOJA VERTEDERA', 'CUCHILLAS', 'CUCHILLA', '5D9559', 2, 'UND', 44, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'HOJA VERTEDERA', 'CUCHILLAS', 'KIT PERNO/TUERCA', 'A58212', 30, 'UND', 45, true),
+  ('MOTONIVELADORA', 'MN', 'GD555-5', 'HOJA VERTEDERA', 'CUCHILLAS', 'ARANDELA', '5P8247', 30, 'UND', 46, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER', '201-1234', 5, 'UND', 47, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'CUCHARÓN', 'PUNTAS', 'PUNTA', '208-5235', 5, 'UND', 48, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'CUCHARÓN', 'PUNTAS', 'SEGURO', '201-1239', 5, 'UND', 49, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'CUCHARÓN', 'PUNTAS', 'PIN', '500-0269', 5, 'UND', 50, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA', '9W-8215', 2, 'UND', 51, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'LAMPÓN', 'CUCHILLAS', 'TUERCA', '4K-0367', 8, 'UND', 52, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'LAMPÓN', 'CUCHILLAS', 'PERNO', '3F-5108', 8, 'UND', 53, true),
+  ('RETROEXCAVADORA', 'PR', '420', 'LAMPÓN', 'CUCHILLAS', 'ARANDELA', '8T-4122', 8, 'UND', 54, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'PUNTAS', 'PUNTA', '4238471140RP2', 9, 'UND', 55, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'PUNTAS', 'SEGURO', 'D1757821740P', 9, 'UND', 56, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'SEGMENTOS', 'SEGMENTO CTRL', 'HX4218381110B', 6, 'UND', 57, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'SEGMENTOS', 'SEGMENTO LATERAL', 'HX4218381120B', 2, 'UND', 58, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'SEGMENTOS', 'KIT PERNO/TUERCA', 'HXA10312', 16, 'UND', 59, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'SEGMENTOS', 'ARANDELA', 'HX5P8250', 16, 'UND', 60, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER CTRL', 'D4238471111', 7, 'UND', 61, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER RH', 'D4238471131', 1, 'UND', 62, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER LH', 'D4238471121', 1, 'UND', 63, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'ADAPTERS', 'PERNO', '02090-11490', 21, 'UND', 64, true),
+  ('CARGADOR FRONTAL', 'CF', 'WA470-6R', 'CUCHARÓN', 'ADAPTERS', 'TUERCA', '09218-12219', 21, 'UND', 65, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'PUNTAS', 'PUNTA', '505-3990', 8, 'UND', 66, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'SEGMENTOS', 'SEGMENTO', '313-5550', 7, 'UND', 67, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'SEGMENTOS', 'TUERCA', '3K-9770', 14, 'UND', 68, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'SEGMENTOS', 'PERNO', '5P-8823', 14, 'UND', 69, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER CTRL', '505-4044', 6, 'UND', 70, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER RH', '505-4045', 1, 'UND', 71, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'ADAPTER LH', '505-4046', 1, 'UND', 72, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'TUERCA', '5P-8362', 12, 'UND', 73, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'PERNO', '5P-8361', 12, 'UND', 74, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'TUERCA', '2J-5997', 4, 'UND', 75, true),
+  ('CARGADOR FRONTAL', 'CF', '966', 'CUCHARÓN', 'ADAPTERS', 'PERNO', '5P-8823', 4, 'UND', 76, true),
+  ('MARTILLO HIDRAULICO', 'MH', 'UGH 3300', 'MARTILLO', 'PUNTAS', 'PUNTA P/MARTILLO', null, 1, 'UND', 77, true),
+  ('MARTILLO HIDRAULICO', 'MH', 'UG400', 'MARTILLO', 'PUNTAS', 'PUNTA P/MARTILLO', null, 1, 'UND', 78, true),
+  ('MARTILLO HIDRAULICO', 'MH', 'JTHB350', 'MARTILLO', 'PUNTAS', 'PUNTA P/MARTILLO', '415192414', 1, 'UND', 79, true),
+  ('MARTILLO HIDRAULICO', 'MH', 'H140GC', 'MARTILLO', 'PUNTAS', 'PUNTA P/MARTILLO', '566-1539 (374-7055)', 1, 'UND', 80, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'RIPPER', 'PUNTAS', 'PUNTA RIPPER', '195-78-21331HX', 1, 'UND', 81, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'RIPPER', 'PUNTAS', 'PASADOR/RETEN', 'D1757821740P', 1, 'UND', 82, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'RIPPER', 'PROTECTORES', 'PROTECTOR RIPPER', '17M-78-21330', 1, 'UND', 83, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'RIPPER', 'PROTECTORES', 'PIN', '09244-02508', 2, 'UND', 84, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CANTONERAS', 'CANTONERA RH', '17M-71-21940RH', 1, 'UND', 85, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CANTONERAS', 'CANTONERA LH', '17M-71-21930LH', 1, 'UND', 86, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CANTONERAS', 'KIT PERNO/TUERCA', 'A10400', 14, 'UND', 87, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CANTONERAS', 'ARANDELA', '01643-22460', 14, 'UND', 88, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA CTRL', '195-71-11654B', 1, 'UND', 89, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA LATERAL', '17M-71-21550B', 2, 'UND', 90, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CUCHILLAS', 'KIT PERNO/TUERCA', 'A10400', 19, 'UND', 91, true),
+  ('TRACTOR SOBRE ORUGAS', 'TO', 'D275AX', 'LAMPÓN', 'CUCHILLAS', 'ARANDELA', '01643-22460', 19, 'UND', 92, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'CUCHILLAS', 'CUCHILLA', 'HX47R620508Z', 1, 'UND', 93, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'CUCHILLAS', 'KIT PERNO/TUERCA', 'HXA58214', 8, 'UND', 94, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'CUCHILLAS', 'ARANDELA', 'HX5P8247', 8, 'UND', 95, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'PUNTAS', 'PUNTA CTRL', 'HX42N8331390', 8, 'UND', 96, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'PUNTAS', 'KIT PERNO/TUERCA', 'HXA58234', 16, 'UND', 97, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'LAMPÓN', 'PUNTAS', 'ARANDELA', 'HX5P8247', 16, 'UND', 98, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'PUNTAS', 'PUNTA CTRL', 'HX42N8331390', 2, 'UND', 99, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'PUNTAS', 'KIT PERNO/TUERCA', 'HXA58234', 4, 'UND', 100, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'PUNTAS', 'ARANDELA', 'HX5P8247', 4, 'UND', 101, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'PUNTA CANTONERA LH', 'HX42N8121220', 1, 'UND', 102, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'PUNTA CANTONERA RH', 'HX42N8121230', 1, 'UND', 103, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'KIT PERNO/TUERCA', 'HXA58234', 4, 'UND', 104, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'ARANDELA', 'HX5P8247', 4, 'UND', 105, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'PERNO PARA PUNTA CANTONERA', 'KT0101061645', 4, 'UND', 106, true),
+  ('RETROEXCAVADORA', 'PR', 'WB93R-5E0', 'CUCHARÓN', 'CANTONERAS', 'TUERCA PARA PUNTA CANTONERA', 'KT0158001613', 4, 'UND', 107, true),
+  ('MINICARGADOR', 'MC', '246', 'CUCHARÓN', 'CUCHILLAS', 'CUCHILLA', null, 1, 'UND', 108, true),
+  ('MOTONIVELADORA', 'MN', '140K', 'HOJA VERTEDERA', 'CUCHILLAS', 'CUCHILLA', null, null, 'UND', 109, true),
+  ('MOTONIVELADORA', 'MN', '140K', 'HOJA VERTEDERA', 'CANTONERAS', 'CANTONERA', null, null, 'UND', 110, true),
+  ('MOTONIVELADORA', 'MN', '140K', 'HOJA VERTEDERA', 'CANTONERAS', 'SOBRECANTONERA', null, null, 'UND', 111, true),
+  ('MOTONIVELADORA', 'MN', '140K', 'RIPPER', 'PUNTAS', 'PUNTA DE RIPPER', null, null, 'UND', 112, true),
+  ('MOTONIVELADORA', 'MN', '140K', 'ESCARIFICADOR', 'PUNTAS', 'PUNTA ESCARIFICADOR', null, null, 'UND', 113, true);
+  end if;
+end $$;
+
+-- La lista antigua «Componentes GET por familia» deja de usarse: se desactiva (no se borra; los reportes antiguos no cambian)
+update public.pdm_maestros set activo = false where tipo = 'GET' and activo is distinct from false;
