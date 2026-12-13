@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-10" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-11" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1203,8 +1203,7 @@ const P={
     S.F.gk=key;S.F.gi={};S.F.gg={};S.F.g=[];LM.forEach(m=>{const o={n:up(m.descripcion),gr:up(m.grupo||''),ap:up(m.sistema||''),np:datos?m.nro_parte||'':'',req:datos&&m.cant!=null?String(m.cant):'',q:'',on:false};
       const k=o.ap+'|'+o.gr+'|'+o.n;if(!datos&&vis.has(k))return;vis.add(k);S.F.g.push(o);});};
   let cuerpo='';
-  if(gm){armarG(GM.filter(x=>x.modelo===gm),'M|'+gm,true);
-    cuerpo=`<div class="hint" style="margin-top:8px">Componentes del modelo <b>${esc(gm)}</b> según el maestro de GETs.</div>`;}
+  if(gm)armarG(GM.filter(x=>x.modelo===gm),'M|'+gm,true);
   else if(LF.length)armarG(LF,'F|'+fam,false);
   else if(GM.length){S.F.g=[];S.F.gk=null;cuerpo=!e?'<div class="hint" style="margin-top:8px">Elige primero el equipo: se mostrarán solo sus herramientas de corte.</div>':'';}
   else if(!CON.length){ // (respaldo si falta la tabla) lista antigua sin familias: se muestran todos
@@ -1222,13 +1221,18 @@ const P={
   const comps=ap=>{let h='',g0=null;S.F.g.forEach((x,i)=>{if((x.ap||'')!==ap)return;if(x.gr&&x.gr!==g0){g0=x.gr;h+=`<div class="gsub">${esc(x.gr)}</div>`;}h+=fila(x,i);});return h;};
   const det=ap=>T==='CAMBIO'?comps(ap):tipos(ap);
   const lista=plano?det(''):imps.map((ap,k)=>{const on=!!S.F.gi[ap];return `<label class="grow gimp ${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="tglImp(${k},this.checked)"><span>${esc(ap||'—')}</span></label>${on?`<div class="gdet">${det(ap)}</div>`:''}`;}).join('');
-  return cabecera(true)+`<div class="c"><div class="sec">GETs (herramientas de corte)</div>
-   <label>Trabajo realizado</label>${chT}
-   ${cuerpo}
-   ${S.F.g.length?`<label style="margin-top:12px">${plano?(T==='CAMBIO'?'Marca los componentes cambiados y su cantidad':'Marca el tipo de GET'):`Marca el implemento${T==='CAMBIO'?' y luego los componentes cambiados':' y luego el tipo de GET'}`}</label>${lista}`:''}
+  /* mismo orden que el reporte mecánico; la elección de GETs va como «Repuestos utilizados», con la matriz del maestro */
+  const titG={CAMBIO:'GETs cambiados (repuestos utilizados)',EVALUACION:'GETs evaluados',ROTACION:'GETs rotados'}[T]||'GETs';
+  return cabecera(true)+`<div class="c"><div class="sec">Reporte</div>
    <label>Estado del equipo</label>${chips('estado',['OPERATIVO','INOPERATIVO'],'OPERATIVO')}${parBox()}
+   <label>Trabajo realizado</label>${chT}
+   <label>Descripción del trabajo realizado</label><textarea class="up" rows="2" data-k="trabDesc">${esc(vF('trabDesc'))}</textarea>
    <label>Origen de la falla</label>${chips('origen',origenes())}
-   <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}" placeholder="OPCIONAL">
+   <label>Trabajo pendiente (backlog)</label><input class="up" data-k="backlog" value="${esc(vF('backlog'))}">
+   <label>Frente de trabajo</label>${selOtro('frente',MV('FRENTE'),'Escribe el frente (quedará en la lista)')}
+  </div><div class="c nb"><div class="sec">${titG}</div>
+   ${cuerpo}
+   ${S.F.g.length?`<label>${plano?(T==='CAMBIO'?'Marca los componentes cambiados y su cantidad':'Marca el tipo de GET'):`Marca el implemento${T==='CAMBIO'?' y luego los componentes cambiados':' y luego el tipo de GET'}`}</label>${lista}`:''}
   </div>`+cierre();},
  MNTTO_PREV:()=>{const e=eqDe(S.F.eq);const T=MV('TAREA_PM');if(!S.F.tar)S.F.tar=T.map(()=>true);
   const prox=e&&+e.frecuencia?(+e.hrkm_ult_mntto||0)+(+e.frecuencia):null;
@@ -1368,7 +1372,9 @@ async function guardar(){
     const g=T==='CAMBIO'?(S.F.g||[]).filter(x=>x.on&&ok(x)).map(x=>({n:x.n,grupo:x.gr||null,aplicacion:x.ap||null,cant:x.q===''?null:+x.q,...(x.np?{nro_parte:x.np}:{}),...(x.req?{cant_req:+x.req}:{})}))
       :gTipos().filter(t=>(S.F.gg||{})[t.k]&&(plano||gi[t.ap])).map(t=>({n:t.n,grupo:t.n,aplicacion:t.ap||null,cant:null}));
     const apl=(plano?[...new Set(g.map(x=>x.aplicacion).filter(Boolean))]:imps.filter(a=>gi[a])).join(' / ')||S.F.ch.aplG||null;
-    Object.assign(r,{trabajo:T,sistema:'HERRAMIENTAS DE CORTE',componente:apl,estado_equipo:S.F.ch.estado||'OPERATIVO'});r.detalle={implemento:apl,componentes:g};
+    const td=up(val('trabDesc'))||null;if(!td)return toast('Escribe la descripción del trabajo realizado');
+    Object.assign(r,{trabajo:T,sistema:'HERRAMIENTAS DE CORTE',componente:apl,estado_equipo:S.F.ch.estado||'OPERATIVO',frente:valOtro('frente')||null});r.detalle={implemento:apl,componentes:g,trabajo_desc:td};
+    if(val('frente')==='OTRO'&&r.frente)agregarMaestro('FRENTE',r.frente);
     if(!g.length)return toast(T==='CAMBIO'?'Marca al menos un componente cambiado':'Marca al menos un tipo de GET');
     if(T==='CAMBIO')r.insumos=g.map(x=>({n:x.n+(x.nro_parte?' (N/P '+x.nro_parte+')':''),q:x.cant,u:'UND'}));}   // lo cambiado va como repuestos (WhatsApp e informe PDF)
   else if(mod==='MNTTO_PREV'){const T=MV('TAREA_PM');Object.assign(r,{especialidad:'MECANICO',trabajo:S.F.ch.pm||null,sistema:'MNTTO PREVENTIVO',insumos:insL});
@@ -1463,6 +1469,7 @@ function itemsInf(r){
   add('Causa raíz',capWA(d.causa_raiz));
   if(r.modulo==='MNTTO_PREV')add('Mantenimiento',capWA(r.trabajo));
   else if(r.modulo!=='PENDIENTE')add('Trabajo realizado',capWA(r.trabajo));
+  if(d.trabajo_desc)add('Descripción del trabajo',capWA(d.trabajo_desc));
   if(r.modulo==='LLANTAS'){(d.posiciones||[]).forEach(q=>B.push({k:'P'+q.pos,v:`${[q.medida,q.marca,q.modelo].filter(Boolean).join(' · ')}${q.cocada!=null?' · cocada '+q.cocada+' mm':''}${q.presion!=null?' · '+q.presion+' psi':''}`}));
     const c=d.cambio;if(c&&(c.marca||c.medida||c.diseno||c.serie||c.pos))B.push({k:`Llanta nueva P${c.pos||'?'}`,v:`${[c.marca,c.medida,c.diseno,c.estado].filter(Boolean).join(' · ')}${c.serie?' · S/N '+c.serie:''}`});}
   if(r.modulo==='GETS'&&(d.componentes||[]).length&&!(r.insumos&&r.insumos.length))B.push({k:'Componentes',lista:d.componentes.map(c=>`${capWA(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`)});
@@ -1803,7 +1810,7 @@ async function armarPDF(r){
         [`PUESTA EN OPERACIÓN (${PA.fin?fhIso(PA.fin):fd(FN.fecha)})`,oracion(capWA(tf))||'Puesta en operación del equipo.'],F[3],
         ['TIEMPO DE INTERVENCIÓN',`Al parar: ${tInt}\nPuesta en operación: ${tI}`],
         ['TRABAJO PENDIENTE',oracion(capWA(FN.backlog))||'Ninguno']];}}
-  else{F=B.filter(x=>x.k!=='Insumos').map(x=>[up(x.k),x.lista?x.lista.map(t=>'• '+t).join('\n'):x.v]);F.push(['TIEMPO DE INTERVENCIÓN',tInt]);if(r.backlog)F.push(['TRABAJO PENDIENTE',capWA(r.backlog)]);}
+  else{F=B.filter(x=>x.k!=='Insumos'&&x.k!=='Repuestos').map(x=>[up(x.k),x.lista?x.lista.map(t=>'• '+t).join('\n'):x.v]);F.push(['TIEMPO DE INTERVENCIÓN',tInt]);if(r.backlog)F.push(['TRABAJO PENDIENTE',capWA(r.backlog)]);}
   const p=d.parada;if(!FN&&p&&p.inicio)F.push(['PARADA DEL EQUIPO',p.fin?`${fhTxt(p.inicio)} – ${fhTxt(p.fin)}`:'Parado desde '+fhTxt(p.inicio)]);
   kvPag(40,F.filter(x=>x[1]));
   /* 3.2 Repuestos */
