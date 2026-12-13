@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-3" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.131226-4" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1823,8 +1823,15 @@ async function cargarVal(){if(!S.VAL){S.VAL=(await DB.get('val').catch(()=>null)
   if(!S.online||!S.col||Date.now()-(S._valT||0)<20000)return;S._valT=Date.now();
   const desde=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
   const {data,error}=await sb.from('pdm_registros').select('id,cod_sap,fecha,hora_ini,modulo,val_estado,val_obs,val_sup,val_jefe').eq('registrado_por',S.col.codigo).eq('anulado',false).gte('fecha',desde).not('val_estado','is',null).limit(400);
+  limpiarRec();
   if(error)return;const N={};(data||[]).forEach(x=>N[x.id]=x);const cambio=JSON.stringify(N)!==JSON.stringify(S.VAL);S.VAL=N;DB.set('val',N);
   if(!cambio)return;if(S.pant==='home'){const b=$('valAviso');if(b)b.innerHTML=avisoObs();}else if(S.pant==='envios')pintar();}
+/* Envíos: quita del celular los reportes propios que se borraron o anularon en la base (no en MODO PRUEBA) */
+async function limpiarRec(){if(!S.online||!S.col||(window.GLLR_DEMO&&GLLR_DEMO.activo()))return;
+  const ids=(S.REC||[]).filter(r=>r&&r.id&&r.registrado_por===S.col.codigo).map(r=>r.id);if(!ids.length)return;const ok=new Set();
+  for(let i=0;i<ids.length;i+=100){const {data,error}=await sb.from('pdm_registros').select('id').in('id',ids.slice(i,i+100)).eq('anulado',false);if(error)return;(data||[]).forEach(x=>ok.add(x.id));}
+  const fuera=new Set(ids.filter(id=>!ok.has(id)));if(!fuera.size)return;
+  S.REC=S.REC.filter(r=>!fuera.has(r&&r.id));DB.set('rec',S.REC);if(S.pant==='envios')pintar();}
 /* reportes por validar (validadores): contador de Inicio y lista */
 async function cargarValPend(lista){if(!miVal()||!S.online)return;
   const jefe=veJefe();
