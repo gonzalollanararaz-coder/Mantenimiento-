@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-12" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.141226-1" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -334,6 +334,13 @@ select.hsel{font-size:19px;font-weight:700;text-align:center}
 .tlx small{color:var(--mu);font-size:13.5px}
 #nav2{display:flex;background:var(--bg);border-top:1px solid #262c33;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom)}
 #nav2 button{flex:1;border:none;background:none;color:#cfd5db;font:inherit;font-size:17px;font-weight:700;padding:15px;cursor:pointer}#nav2 button+button{border-left:1px solid #262c33;color:var(--am)}
+#pdfVer{position:fixed;inset:0;background:#0b0f14;z-index:90;display:flex;flex-direction:column}
+#pdfVer .pvh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #2a323c;color:#FFC20E;font-size:16px}
+#pdfVer .pvx{font-size:22px;padding:0 6px;cursor:pointer;color:#e9ecef}
+#pdfVer .pvc{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#3a414a}
+#pdfVer .pvc canvas{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#pdfVer .pvb{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #2a323c}
+#pdfVer .pvb .btn{margin:0}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dlgc{background:#1d2228;border:1px solid #2f363e;border-radius:18px;padding:18px;width:100%;max-width:460px;margin-bottom:env(safe-area-inset-bottom)}
 .dlgc b{font-size:20px;color:#fff}.dlgc p{color:var(--mu);margin:6px 0 4px}.dlgb{display:flex;gap:10px}.dlgb .btn{flex:1}
@@ -640,6 +647,7 @@ try{history.replaceState({r:0},'');}catch(_){} hPush();
 window.addEventListener('popstate',()=>{_D=Math.max(0,_D-1);if(_saliendo)return;
   // «Atrás» del celular: primero cierra lo que esté abierto encima (lista, calendario, cámara, firma, diálogo, lista de equipos o técnicos)
   if($('lsWrap')){$('lsWrap').remove();hPush();return;}
+  if($('pdfVer')){cerrarPDF();return;}
   if($('camWrap')){cerrarCamara();hPush();return;}
   if($('pantFirma')){const v=$('pfVol');if(v)v.click();hPush();return;}
   const dl=document.querySelector('.dlg:not(#dlgSalir)');if(dl){const no=dl.querySelector('#vmNo,#dvNo');no?no.click():dl.remove();hPush();return;}
@@ -654,7 +662,7 @@ function pedirSalir(){if(document.getElementById('dlgSalir'))return;const d=docu
   document.body.appendChild(d);}
 function cerrarSalir(){const d=document.getElementById('dlgSalir');if(d)d.remove();}
 function salirApp(){cerrarSalir();_saliendo=true;try{window.close();}catch(_){}history.go(-(_D+1));setTimeout(()=>{_saliendo=false;},1500);}
-function nuevoF(){const yo=S.col&&!/SUPERV/.test(String(S.col.especialidad||'').toUpperCase())?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
+function nuevoF(){const yo=S.col&&!esValid(S.col)?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
 const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',clave:'Crea tu clave',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
   MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',
   pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta',val:'Validación',vdet:'Reporte'};
@@ -712,7 +720,9 @@ function horaOpts(sel,ph){sel=String(sel||'').slice(0,5);const L=[];for(let h=0;
   if(sel&&!L.includes(sel))L.push(sel),L.sort();return (ph!=null?`<option value="">${ph}</option>`:'')+L.map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v}</option>`).join('');}
 /* técnicos: solo personal de la obra, sin supervisores */
 const esSup=c=>/SUPERV/.test(String(c.especialidad||'').toUpperCase());
-function tecsObra(){return S.COL.filter(c=>!esSup(c)&&(!S.obra||String(c.obra||'').toUpperCase()===String(S.obra).toUpperCase())).sort((a,b)=>String(a.ap_paterno).localeCompare(String(b.ap_paterno)));}
+/* supervisores y jefes de equipos solo validan: no salen como técnicos ejecutores */
+const esValid=c=>/SUPERV|JEFE/.test(String(c.especialidad||'').toUpperCase());
+function tecsObra(){return S.COL.filter(c=>!esValid(c)&&(!S.obra||String(c.obra||'').toUpperCase()===String(S.obra).toUpperCase())).sort((a,b)=>String(a.ap_paterno).localeCompare(String(b.ap_paterno)));}
 function tecSelTxt(){return S.F.tec.length?S.F.tec.map(c=>`<b class="tg">${esc(c)}</b>`).join(' '):'&nbsp;';}
 /* OTRO: personal que no está en Colaboradores (taller tercero, representante de la marca). Se guarda como «OTRO: NOMBRE». */
 const esOtroTec=c=>/^OTRO:/.test(String(c));
@@ -1269,7 +1279,7 @@ const P={
  hecho:()=>`<div class="c okmin">${S.ult&&S.ult.enviado?'✅ Registro enviado':'💾 Guardado en el celular <small>· se enviará con señal</small>'}</div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
    <div class="hecho2 t3"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',20)} WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',18)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',18)} Editar</button></div></div>
-   <label class="c" style="display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;text-transform:none;letter-spacing:0;color:#e9ecef"><input type="checkbox" style="width:24px;height:24px;flex-shrink:0" ${pdfOn()?'checked':''} onchange="S.ult.pdf=this.checked;$('crBox').style.display=this.checked?'':'none'"><b style="font-size:16px">¿Va a generar informe en PDF?</b></label>
+   <label class="c" style="display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;text-transform:none;letter-spacing:0;color:#e9ecef"><input type="checkbox" id="crChk" style="width:24px;height:24px;flex-shrink:0" ${pdfOn()?'checked':''} onchange="marcarCR(this.checked)"><b style="font-size:16px">¿Va a generar informe en PDF?</b></label>
    <div class="c" id="crBox" ${pdfOn()?'':'style="display:none"'}><div class="sec">Conclusión y recomendación <span class="dim">(informe PDF)</span></div>
     <div class="dim" style="font-size:12px;margin:-2px 0 6px">Se arman solas con los datos del reporte. Puedes cambiar o agregar texto y tocar Guardar.</div>
     <label>Conclusión</label><textarea id="crC" rows="5">${esc(crDe(S.ult.reg).c)}</textarea>
@@ -1410,6 +1420,7 @@ async function guardar(){
   if(e.otro)r.detalle={...(r.detalle||{}),otro:{desc:up(val('otroDesc'))}};
   if(!prepararParada(r))return;const parNueva=r._parada||null;delete r._parada;
   if(S.F._concl||S.F._reco)r.detalle={...(r.detalle||{}),conclusion:S.F._concl||null,recomendacion:S.F._reco||null};
+  if(S.F._crpdf!=null)r.detalle={...(r.detalle||{}),cr_pdf:S.F._crpdf};
   if(!(await pedirFirma()))return;r.firma=firmaTxt()||null;
   const edit=S.F._edit||null;if(edit){const v=S.COLA.find(x=>x.id===edit);r.id=edit;if(v)r.created_local=v.reg.created_local;}
   const item={id:r.id,reg:r,fotos:S.F.fotos.map(f=>f.blob),enviado:false,error:null,edit:!!edit,F:(()=>{const b=borradorDe();delete b._edit;b._guardado=false;return b;})()};
@@ -1705,7 +1716,20 @@ function recoAuto(r){const d=r.detalle||{},L=[],mec=r.modulo==='MECANICO';
   L.push('Continuar con las inspecciones de rutina del equipo.');
   return L[0];}   // una sola recomendación: la primera que aplica (desde 13/12/2026)
 /* la conclusión se muestra solo si va a generar el informe PDF (marcado, o ya tiene conclusión guardada) */
-const pdfOn=()=>{const u=S.ult;if(!u)return false;if(u.pdf==null){const d=(u.reg&&u.reg.detalle)||{};u.pdf=!!(d.conclusion||d.recomendacion);}return u.pdf;};
+/* casilla «¿Va a generar informe en PDF?» (detalle.cr_pdf): sin marcar, el informe no lleva Conclusión y recomendación.
+   Reportes sin la marca: va si tienen conclusión guardada. Parada + puesta en operación: manda la del cierre. */
+const crOn=r=>{const d=(r&&r.detalle)||{};return d.cr_pdf!=null?!!d.cr_pdf:!!(d.conclusion||d.recomendacion);};
+const crOnPar=r=>{const pr=PAR.get(r.id);if(!pr)return crOn(r);const df=pr.fin.detalle||{},di=pr.ini.detalle||{};return df.cr_pdf!=null?!!df.cr_pdf:di.cr_pdf!=null?!!di.cr_pdf:crOn(pr.fin)||crOn(pr.ini);};
+const pdfOn=()=>{const u=S.ult;if(!u)return false;if(u.pdf==null)u.pdf=u.reg?crOnPar(u.reg):false;return u.pdf;};
+async function marcarCR(si){const r=S.ult&&S.ult.reg;if(!r)return;
+  if(cerrado(r.id)){toast('Este reporte ya fue validado: no se puede modificar.',5000);const c=$('crChk');if(c)c.checked=!si;return;}
+  S.ult.pdf=si;$('crBox').style.display=si?'':'none';
+  r.detalle={...(r.detalle||{}),cr_pdf:si};await guardarDet(r);prepararPDF(r);}
+/* guarda el detalle del reporte en el celular y, si ya se envió, en la base */
+async function guardarDet(r){const it=S.COLA.find(x=>x.id===r.id);if(!it)return;it.reg=r;if(it.F&&r.detalle&&r.detalle.cr_pdf!=null)it.F._crpdf=r.detalle.cr_pdf;
+  if(it.enviado&&S.online){const {error}=await sb.from('pdm_registros').update({detalle:r.detalle}).eq('id',r.id);if(error){it.enviado=false;it.edit=true;}}
+  else if(it.enviado){it.enviado=false;it.edit=true;}
+  await DB.poner(it);}
 /* ── Parada + puesta en operación = un solo informe ──
    El reporte que dejó el equipo INOPERATIVO (abre la parada) y el que lo devuelve a OPERATIVO (la cierra) llevan el mismo
    detalle.parada.id. buscarPar(r) encuentra la pareja desde cualquiera de los dos; el PDF muestra los dos como uno. */
@@ -1728,11 +1752,8 @@ const crDe=r=>{const d=r.detalle||{},pr=PAR.get(r.id);
   return {c:d.conclusion||concluAuto(r),r:d.recomendacion||recoAuto(r)};};
 async function guardarCR(){const r=S.ult&&S.ult.reg;if(!r)return;if(cerrado(r.id))return toast('Este reporte ya fue validado: no se puede modificar.',5000);const it=S.COLA.find(x=>x.id===r.id);
   const c=$('crC').value.trim(),rc=$('crR').value.trim();
-  r.detalle={...(r.detalle||{}),conclusion:c||null,recomendacion:rc||null};
-  if(it){it.reg=r;if(it.F){it.F._concl=c;it.F._reco=rc;}
-    if(it.enviado&&S.online){const {error}=await sb.from('pdm_registros').update({detalle:r.detalle}).eq('id',r.id);if(error){it.enviado=false;it.edit=true;}}
-    else if(it.enviado){it.enviado=false;it.edit=true;}
-    await DB.poner(it);}
+  r.detalle={...(r.detalle||{}),conclusion:c||null,recomendacion:rc||null,cr_pdf:true};
+  if(it){if(it.F){it.F._concl=c;it.F._reco=rc;it.F._crpdf=true;}await guardarDet(r);}
   toast('✓ Conclusión y recomendación guardadas');prepararPDF(r);}
 function crAuto(){const r=S.ult&&S.ult.reg;if(!r)return;const pr=PAR.get(r.id);
   $('crC').value=pr?concluAuto(pr.ini,pr.fin):concluAuto(r);$('crR').value=pr?recoAuto({...pr.ini,backlog:pr.fin.backlog,estado_equipo:pr.fin.estado_equipo}):recoAuto(r);}
@@ -1748,10 +1769,12 @@ const nomPers=c=>{if(esOtroTec(c))return ['EXTERNO',nombreOtro(c),'Externo'];con
    3.2 Repuestos · 4 Firmas y validación (al pie de cada hoja) · 5 Registro fotográfico · 6 Conclusión y recomendación).
    Títulos en MAYÚSCULAS; textos de los recuadros en tipo oración. */
 async function armarPDF(r){
-  const conVal=x=>{const sv=S.VAL&&S.VAL[x.id];return sv?{...x,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs}:x;};
+  /* firmas de validación siempre al día: con señal se leen de la base antes de armar (el celular del técnico puede tener una copia antigua) */
+  const conVal=x=>{const sv=(S.VALX&&S.VALX[x.id])||(S.VAL&&S.VAL[x.id]);return sv?{...x,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs}:x;};
+  const PR=await buscarPar(r);await valFresca([r.id,PR&&PR.ini.id,PR&&PR.fin.id]);
   r=conVal(r);
   /* parada + puesta en operación: un solo informe (base = reporte de la parada; validación = la del reporte que lo cierra) */
-  const PR=await buscarPar(r),FN=PR?conVal(PR.fin):null;if(PR)r=conVal(PR.ini);
+  const FN=PR?conVal(PR.fin):null;if(PR)r=conVal(PR.ini);
   const PA=FN?(FN.detalle||{}).parada||{}:null;
   const {jsPDF}=await cargarJsPDF(),doc=new jsPDF({unit:'mm',format:'a4'});
   const {e,d,B}=itemsInf(r),km=e.contador==='Km',W=210,M=12,CW=W-2*M,NV=[31,58,95],GR=[150,160,172],FO=[238,242,246],TX=[31,41,51];
@@ -1853,8 +1876,8 @@ async function armarPDF(r){
     y+=fh+7;}
   else{fuente('normal',8.8,[107,117,128]);doc.text('Sin fotografías.',M+1,y+4);y+=8;}
   /* 6. Conclusión y recomendación */
-  sec('6. CONCLUSIÓN Y RECOMENDACIÓN');
-  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',(L=>L.length>1?L.map(t=>'• '+t).join('\n'):L.join(''))(cr.r.split('\n').filter(Boolean))]]);
+  if(crOnPar(r)){sec('6. CONCLUSIÓN Y RECOMENDACIÓN');
+  const cr=crDe(r);kvPag(34,[['CONCLUSIÓN',cr.c],['RECOMENDACIÓN',(L=>L.length>1?L.map(t=>'• '+t).join('\n'):L.join(''))(cr.r.split('\n').filter(Boolean))]]);}
   /* 4. Firmas y validación al pie de cada hoja + número de página */
   const fc=r.created_local||r.created_at,fi=firmaImg(r.firma),reg=nomPers(r.registrado_por||''),fhR=fc?(x=>{const z=n=>String(n).padStart(2,'0');return isNaN(x)?'':`${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;})(new Date(fc)):'';
   const vv=v=>v?{...v,nombre:tcN(v.nombre)}:{estado:''},vf=v=>v&&v.estado!=='OBSERVADO'&&v.firma?firmaImg(v.firma):null;
@@ -1874,18 +1897,50 @@ async function armarPDF(r){
     fuente('normal',6.6,[90,100,112]);doc.text(`${i} de ${n}`,W-M-52+18.5,10+3*4.5+3.2);
     fuente('normal',6.2,[150,160,172]);doc.text(T(`Registrado en App REPORTE por ${r.registrado_por||''}${fhR?' · '+fhR:''}`),M,293);doc.text(T('Reg. '+id8),W-M,293,{align:'right'});}
   return new File([doc.output('blob')],nomPDF(r),{type:'application/pdf'});}
+/* estado de validación leído de la base (máx. 6 s; sin señal, el guardado en el celular) */
+async function valFresca(ids){ids=[...new Set(ids.filter(Boolean))];if(!S.online||!ids.length||typeof sb==='undefined'||!sb)return;
+  try{const q=sb.from('pdm_registros').select('id,val_estado,val_obs,val_sup,val_jefe').in('id',ids);
+    const {data,error}=await Promise.race([q,new Promise(ok=>setTimeout(()=>ok({error:1}),6000))]);if(error||!data)return;
+    S.VALX=S.VALX||{};data.forEach(x=>{S.VALX[x.id]=x;if(S.VAL&&S.VAL[x.id]){Object.assign(S.VAL[x.id],x);}});if(S.VAL)DB.set('val',S.VAL);}catch(_){}}
 /* el PDF se prepara por adelantado (al abrir el registro) para que el menú Compartir se abra al instante */
 const _pdf=new Map(),_pdfOk=new Map();
-const llavePDF=r=>{const it=S.COLA.find(x=>x.id===r.id),t=JSON.stringify(r)+'|'+((it&&it.fotos||[]).length)+'|'+JSON.stringify(S.VAL&&S.VAL[r.id]||'')+'|'+String(S.LOGO||'').length;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.id+':'+h;};
+const llavePDF=r=>{const it=S.COLA.find(x=>x.id===r.id),t=JSON.stringify(r)+'|'+((it&&it.fotos||[]).length)+'|'+JSON.stringify(S.VAL&&S.VAL[r.id]||'')+JSON.stringify(S.VALX&&S.VALX[r.id]||'')+'|'+String(S.LOGO||'').length;let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return r.id+':'+h;};
 function prepararPDF(r){const k=llavePDF(r);if(_pdf.has(k))return _pdf.get(k);
   const p=armarPDF(r).then(f=>{_pdfOk.set(k,f);return f;}).catch(e=>{_pdf.delete(k);S.pdfErr=String(e&&e.message||e);return null;});_pdf.set(k,p);return p;}
-async function informePDF(r){const k=llavePDF(r);let f=_pdfOk.get(k)||null;
-  if(!f){toast('Armando el informe PDF…');f=await prepararPDF(r);if(!f)return toast('No se pudo generar el PDF: '+(S.pdfErr||'error'),6000);}
+/* Informe PDF: primero se arma (con las firmas de validación al día) y se muestra en una vista previa; desde ahí se envía */
+async function informePDF(r){toast('Armando el informe PDF…');
+  await valFresca([r.id]);const k=llavePDF(r);let f=_pdfOk.get(k)||null;
+  if(!f){f=await prepararPDF(r);if(!f)return toast('No se pudo generar el PDF: '+(S.pdfErr||'error'),6000);}
+  /* el armado vuelve a leer la validación: si cambió, se arma de nuevo con la versión al día */
+  const k2=llavePDF(r);if(k2!==k){const g=_pdfOk.get(k2)||await prepararPDF(r);if(g)f=g;}
+  verPDF(f);}
+async function enviarPDF(f){
   if(navigator.canShare&&navigator.canShare({files:[f]})){
     try{await navigator.share({files:[f],title:f.name.replace(/\.pdf$/,'').replace(/_/g,' ')});return;}
-    catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')return toast('El PDF ya está listo: toca otra vez «Informe PDF» para enviarlo',5000);}}
-  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+    catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')return toast('Toca otra vez «Enviar» para compartir el PDF',5000);}}
+  descargarPDF(f);}
+function descargarPDF(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);toast('✓ Informe PDF descargado');}
+/* vista previa: las hojas del PDF dibujadas con pdf.js (jsdelivr, gratis; precargado en sw.js para verlo sin señal) */
+const PDFJS_URL='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',PDFJS_WK='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';let _pjs=null;
+function cargarPdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(_pjs)return _pjs;
+  _pjs=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src=PDFJS_URL;
+    sc.onload=()=>{if(!window.pdfjsLib)return ko(new Error('visor no disponible'));window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WK;ok(window.pdfjsLib);};
+    sc.onerror=()=>{_pjs=null;sc.remove();ko(new Error('sin señal para cargar el visor'));};document.head.appendChild(sc);});
+  return _pjs;}
+let _pvF=null;
+async function verPDF(f){cerrarPDF();_pvF=f;const d=document.createElement('div');d.id='pdfVer';
+  d.innerHTML=`<div class="pvh"><b>Vista previa del informe</b><span class="pvx" onclick="history.back()">✕</span></div>
+   <div class="pvc" id="pvC"><div class="dim" style="padding:30px;text-align:center">Cargando la vista previa…</div></div>
+   <div class="pvb"><button class="btn b-g" onclick="history.back()">Cerrar</button><button class="btn b-g" onclick="descargarPDF(_pvF)">⬇ Descargar</button><button class="btn b-y" onclick="enviarPDF(_pvF)">Enviar</button></div>`;
+  document.body.appendChild(d);hPush();
+  try{const lib=await cargarPdfJs(),doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,C=$('pvC');if(!C)return;C.innerHTML='';
+    const ancho=Math.min(C.clientWidth||360,900)-16,dpr=Math.min(2,window.devicePixelRatio||1);
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),sc=ancho/v0.width,v=pg.getViewport({scale:sc*dpr});
+      const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;cv.style.width=ancho+'px';cv.style.height=(v.height/dpr)+'px';
+      if(!$('pvC'))return;C.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;}}
+  catch(e){const C=$('pvC');if(C)C.innerHTML=`<div class="dim" style="padding:30px;text-align:center">No se pudo mostrar la vista previa (${esc(e&&e.message||'error')}).<br>Puedes enviarlo o descargarlo igual.</div>`;}}
+function cerrarPDF(){const d=$('pdfVer');if(d)d.remove();}
 function pdfId(id){const it=S.COLA.find(x=>x.id===id);if(it)informePDF(it.reg);}
 
 /* ═══════════════════════ VALIDACIÓN (supervisor → jefe de equipos) ═══════════════════════
@@ -1898,7 +1953,7 @@ const esSuper=()=>!!(S.perfil&&S.perfil.superadmin);
 const veJefe=()=>miVal()==='JEFE'||esSuper();
 const VALN={POR_VALIDAR:'Por validar',OBSERVADO:'Observado',VALIDADO:'✓ Validado',APROBADO:'✓ Aprobado'},VALC={POR_VALIDAR:'p-w',OBSERVADO:'p-b',VALIDADO:'p-ok',APROBADO:'p-ok'};
 const tcN=s=>String(s||'').toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
-const valDe=id=>(S.VAL&&S.VAL[id])||((S.COLA.find(x=>x.id===id)||{}).reg)||{};
+const valDe=id=>(S.VALX&&S.VALX[id])||(S.VAL&&S.VAL[id])||((S.COLA.find(x=>x.id===id)||{}).reg)||{};
 const cerrado=id=>['VALIDADO','APROBADO'].includes(valDe(id).val_estado);
 const obsL=()=>Object.values(S.VAL||{}).filter(x=>x.val_estado==='OBSERVADO');
 function avisoObs(){const L=obsL();if(!L.length)return '';
