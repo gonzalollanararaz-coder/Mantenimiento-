@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.131226-4" data-pagina="Parte diario mecánico">
+<meta name="gllr-version" content="V.221226-1" data-pagina="Parte diario mecánico">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parte diario mecánico &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -183,7 +183,7 @@ const up=s=>String(s??'').toUpperCase().replace(/\s+/g,' ').trim();
 const f0=n=>Number(n).toLocaleString('es-PE',{maximumFractionDigits:0});
 const fd=v=>{if(!v)return'';const p=String(v).slice(0,10).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(2)}`:String(v);};
 const isoDe=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
+const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente',CHECKLIST:'Check list'};
 const codigoBase=(n,a)=>{const x=nrm(n).split(' ')[0]||'',y=nrm(a).replace(/[^A-Z]/g,'');return (x[0]||'')+y;};
 let perfil=null, EQ=[], COL=[], MAE=[], FAL=[], REG=[], vista='reg', tipoSel='ESPECIALIDAD', pagina=0;
 const PASO=200;
@@ -202,9 +202,9 @@ function pintar(){({reg:pintarReg,seg:pintarSeg,pen:pintarPen,col:pintarCol,mae:
 
 /* ═══════════ REGISTROS · filtros ═══════════ */
 const ORIG3=['FALLA DE OPERACIÓN','TIEMPO DE SERVICIO','SIN PARADA'];
-const TIPOSF=[['MEC','Mecánico'],['ELE','Eléctrico'],['SOL','Soldadura'],['LUB','Lubricación'],['LLA','Llantas'],['GET','GETs'],['PM','PM'],['PEN','Pendiente']];
+const TIPOSF=[['MEC','Mecánico'],['ELE','Eléctrico'],['SOL','Soldadura'],['LUB','Lubricación'],['LLA','Llantas'],['GET','GETs'],['PM','PM'],['PEN','Pendiente'],['CHK','Check list']];
 const TIPOF={MEC:'and(modulo.eq.MECANICO,or(especialidad.is.null,especialidad.not.in.(ELECTRICISTA,SOLDADOR)))',ELE:'and(modulo.eq.MECANICO,especialidad.eq.ELECTRICISTA)',SOL:'and(modulo.eq.MECANICO,especialidad.eq.SOLDADOR)',
-  LUB:'modulo.eq.LUBRICACION',LLA:'modulo.eq.LLANTAS',GET:'modulo.eq.GETS',PM:'modulo.eq.MNTTO_PREV',PEN:'modulo.eq.PENDIENTE'};
+  LUB:'modulo.eq.LUBRICACION',LLA:'modulo.eq.LLANTAS',GET:'modulo.eq.GETS',PM:'modulo.eq.MNTTO_PREV',PEN:'modulo.eq.PENDIENTE',CHK:'modulo.eq.CHECKLIST'};
 const MSD=[['obra','Obra'],['eq','Equipo'],['tec','Técnico'],['est','Estado'],['ori','Origen de la falla'],['val','Validación']];
 const FIL={obra:new Set(),eq:new Set(),tec:new Set(),est:new Set(),ori:new Set(),val:new Set(),tipos:new Set(),kInop:false,kPen:false,txt:''};
 let CNT={inop:0,pen:0}, PER='7', VREG='tabla', GB='dia', AGMODE=null, SEC={};
@@ -295,7 +295,7 @@ const dtF=(iso,full)=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?''
 const dtH=iso=>{if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':`${pad(d.getHours())}:${pad(d.getMinutes())}`;};
 const hhmm=h=>{if(h==null||!isFinite(h)||h<0)return'';const m=Math.round(h*60);return `${Math.floor(m/60)}:${pad(m%60)}`;};
 const tipoDe=r=>{const m=r.modulo;if(m==='MECANICO'){const e=nrm(r.especialidad);return /ELECT/.test(e)?'ELÉCTRICO':/SOLD/.test(e)?'SOLDADURA':'MECÁNICO';}
-  return {LUBRICACION:'LUBRICACIÓN',LLANTAS:'LLANTAS (NEUMÁTICOS)',GETS:'HERRAM. CORTE (GETS)',MNTTO_PREV:'PM (PREVENTIVO)',PENDIENTE:'PENDIENTE'}[m]||m||'';};
+  return {LUBRICACION:'LUBRICACIÓN',LLANTAS:'LLANTAS (NEUMÁTICOS)',GETS:'HERRAM. CORTE (GETS)',MNTTO_PREV:'PM (PREVENTIVO)',PENDIENTE:'PENDIENTE',CHECKLIST:'CHECK LIST'}[m]||m||'';};
 function fila(r,PM){const x=(PM||PARX)[r.id],p=x?x.p:null,e=eqDeR(r)||{};let hrs='',curso=false;
   if(p){if(p.fin){hrs=hhmm(p.horas!=null?+p.horas:(new Date(p.fin)-new Date(p.inicio))/3600000);}else{hrs=hhmm((Date.now()-new Date(p.inicio))/3600000);curso=true;}}
   return {r,e,p,hrs,curso};}
@@ -649,6 +649,11 @@ function detTxt(r){const d=r.detalle||{};
   if(r.modulo==='GETS')return `${d.trabajo_desc?esc(d.trabajo_desc)+'<br>':''}${esc(d.implemento||'')}<br>${(d.componentes||[]).map(c=>`• ${esc(c.n)}${c.cant!=null?' × '+c.cant:''}${c.desgaste!=null?' · desgaste '+c.desgaste+'%':''}`).join('<br>')}`;
   if(r.modulo==='MNTTO_PREV')return (d.tareas||[]).map(t=>'✔ '+esc(t)).join('<br>');
   if(r.modulo==='LUBRICACION')return esc(d.punto||'');
+  if(r.modulo==='CHECKLIST'){const c=d.ck||{},it=c.items||[],n=v=>it.filter(x=>x.v===v).length,ob=it.filter(x=>['M','R','F','PE'].includes(x.v));
+    return `<b>${esc(c.tipo||r.trabajo||'')}</b> ${c.tipo==='CHECK-IN'?'(llegada)':'(salida)'} · ${esc(c.fmt_n||'')}<br>${esc(c.proc||'—')} → ${esc(c.dest||'—')}${c.fenv?' · envío '+esc(fd(c.fenv)):''} · combustible ${esc(c.comb||'—')}${c.urea_n?' · urea '+esc(c.urea_n):''}<br>`
+      +['B','M','R','F','NA','PE'].map(v=>n(v)?`${v==='NA'?'N/A':v} ${n(v)}`:'').filter(Boolean).join(' · ')
+      +(ob.length?'<br>'+ob.map(x=>`• ${esc(x.i)} (${x.v==='NA'?'N/A':x.v})${x.o?': '+esc(x.o):''}`).join('<br>'):'')
+      +(c.obs?'<br>'+esc(c.obs):'')+(c.per?`<br>${c.tipo==='CHECK-IN'?'Recibe':'Entrega'}: ${esc(c.per.nom||'')} · DNI ${esc(c.per.dni||'')}`:'');}
   return '';}
 async function detalle(r){const e=eqDeR(r);
   document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="md"><div class="mc"><div class="mh"><h3>${esc(MODN[r.modulo]||r.modulo)} · ${esc(r.cod_sap)} · ${fd(r.fecha)}</h3><div class="spacer"></div>

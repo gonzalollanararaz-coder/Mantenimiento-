@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.141226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.221226-1" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -361,6 +361,27 @@ select.hsel{font-size:19px;font-weight:700;text-align:center}
 .chips span.on.in{background:rgba(239,68,68,.10);border-color:#ef4444;color:#f87171;box-shadow:0 0 0 1px #ef4444,0 0 12px rgba(239,68,68,.45),inset 0 0 10px rgba(239,68,68,.10)}
 .chips span.on.nt,.tec span.on{background:rgba(59,130,246,.10);border-color:#3b82f6;color:#93c5fd;font-weight:700;box-shadow:0 0 0 1px #3b82f6,0 0 12px rgba(59,130,246,.40),inset 0 0 10px rgba(59,130,246,.10)}
 .tec span.on b{color:#bfdbfe}
+/* check list de movilización */
+.ckbar{background:var(--card);border:1px solid #262c33;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px}.ckbar div{height:6px;background:#2f363e;border-radius:4px;margin-top:6px}.ckbar i{display:block;height:6px;background:var(--am);border-radius:4px}
+.cksc{background:var(--card);border:1px solid #262c33;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.cksh{display:flex;align-items:center;gap:8px;padding:12px;cursor:pointer}.cksh b{flex:1;font-size:15px;color:#fff}.cksh em{font-style:normal;font-size:12px;border-radius:9px;padding:2px 8px;background:#2f363e;color:var(--mu)}
+.cksh em.ok{background:#14361f;color:#4ade80}.cksh em.bad{background:#3b1414;color:#f87171}
+.cktd{display:flex;gap:8px;padding:0 12px 8px}.cktd span{font-size:13px;border:1px dashed #6b5a12;color:var(--am);border-radius:8px;padding:5px 10px;cursor:pointer}
+.ckit{border-top:1px solid #2a3038;padding:8px 12px}.ckn{font-size:14.5px;color:#e9ecef;margin-bottom:6px}
+.ckv{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.ckv span{text-align:center;font-size:13px;font-weight:800;border:1px solid #39414a;border-radius:8px;padding:8px 0;cursor:pointer;color:var(--mu);user-select:none}
+.ckv span.B.on{background:#14532d;border-color:#22c55e;color:#bbf7d0}.ckv span.R.on{background:#4a3d0a;border-color:var(--am);color:var(--am)}
+.ckv span.M.on,.ckv span.F.on{background:#4c1010;border-color:#f87171;color:#fecaca}.ckv span.NA.on,.ckv span.PE.on{background:#2f363e;border-color:#9aa4ae;color:#fff}
+.ckq{display:flex;align-items:center;gap:8px;margin-top:6px}.ckq label{margin:0;flex:1}.ckq input{width:110px}
+.ckob{display:flex;gap:6px;margin-top:6px;align-items:center}.ckob input{flex:1;border-color:#f87171}.ckob span{cursor:pointer}
+.ckcmp{font-size:12.5px;color:#f9a8d4;margin-top:4px}
+.ckfot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.ckfot div{aspect-ratio:1;border:1px dashed #39414a;border-radius:10px;background:#232930 center/cover;position:relative;display:flex;align-items:flex-end;padding:5px;cursor:pointer}
+.ckfot div span{font-size:11.5px;color:#e9ecef;background:rgba(0,0,0,.55);border-radius:5px;padding:1px 4px;line-height:1.2}.ckfot div em{position:absolute;top:4px;left:5px;font-style:normal;font-size:9.5px;color:var(--am)}
+.ckfot div.ok{border-style:solid;border-color:#22c55e}.ckfot div i{position:absolute;top:3px;right:4px;font-style:normal;background:#22c55e;color:#06210f;border-radius:9px;font-size:11px;font-weight:800;padding:0 6px}
+.cklf{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.cklf div{width:74px;height:74px;border-radius:8px;background:#232930 center/cover;position:relative}.cklf i{position:absolute;right:-5px;top:-5px;background:#DC2626;color:#fff;border-radius:50%;width:20px;height:20px;font-size:13px;font-style:normal;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cklf small{position:absolute;left:0;right:0;bottom:0;font-size:9px;background:rgba(0,0,0,.6);color:#fff;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckneu{border-top:1px solid #2a3038;padding:8px 0}.ckneu .g3{display:grid;grid-template-columns:40px 1fr 1fr 1fr;gap:5px;align-items:center}.ckneu .g4{display:grid;grid-template-columns:40px 1fr 1fr 1fr;gap:5px;margin-top:5px}
+.ckneu input,.ckneu select{padding:8px 6px;font-size:14px;min-width:0;width:100%}.ckneu b{color:var(--am)}
+.ckchk{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;color:#e9ecef;font-weight:400;font-size:14px;margin:6px 0}.ckchk input{width:20px;height:20px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -438,7 +459,7 @@ const M=(tipo,esp)=>S.MAE.filter(m=>m.tipo===tipo&&m.activo!==false&&(!esp||!m.e
 const MV=(tipo,esp)=>M(tipo,esp).map(m=>m.valor);
 /* OTRO = equipo que no está en el Maestro: solo queda como registro (sin parada, sin horómetro del Maestro, sin PM) */
 const EQ_OTRO={cod_sap:'OTRO',equipo:'EQUIPO NO REGISTRADO',marca:'',modelo:'',cod_proyec:null,contador:'Hr',hrkm_actual:null,fecha_lectura:null,id:null,otro:true};
-const eqDe=c=>c==='OTRO'?EQ_OTRO:(S.EQ.find(e=>e.cod_sap===c)||null);
+const eqDe=c=>c==='OTRO'?EQ_OTRO:(S.EQ.find(e=>e.cod_sap===c)||(S.EQD||[]).find(e=>e.cod_sap===c)||null);
 const colDe=c=>S.COL.find(x=>x.codigo===c)||null;
 
 /* ═══════════════════════ RED ═══════════════════════ */
@@ -451,11 +472,14 @@ async function cargarCache(){
   const [eq,co,ma,df,pe,rc]=await Promise.all(['eq','col','mae','dsf','perfil','rec'].map(k=>DB.get(k).catch(()=>null)));
   S.EQ=eqActivos(eq||[]);S.COL=co||[];S.MAE=ma||[];S.REC=rc||[];if(df&&window.GLLR_DSF)GLLR_DSF.lista=df;if(pe)S.perfil=pe;
   S.NEU=(await DB.get('neu').catch(()=>null))||{};S.FAL=(await DB.get('fal').catch(()=>null))||[];S.FALT=(await DB.get('falt').catch(()=>null))||[];S.REPH=(await DB.get('reph').catch(()=>null))||{};S.LOGO=(await DB.get('logo').catch(()=>null))||null;S.PARS=(await DB.get('par').catch(()=>null))||[];S.GETM=(await DB.get('getm').catch(()=>null))||[];S.NEUE=(await DB.get('neue').catch(()=>null))||[];
+  S.CKF=(await DB.get('ckf').catch(()=>null))||[];S.CKI=(await DB.get('cki').catch(()=>null))||[];S.CKP=(await DB.get('ckp').catch(()=>null))||[];S.EQD=(await DB.get('eqd').catch(()=>null))||[];
   S.COLA=await DB.cola().catch(()=>[]);
 }
 /* solo equipos MOVILIZADOS o EN TRÁNSITO (por movilizar); los desmovilizados y por desmovilizar no aparecen en ninguna lista */
 const stN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
 const eqVale=e=>/^(MOVILIZ|PORMOVIL|ENTRANSIT|TRANSIT)/.test(stN(e.status));
+/* por desmovilizar: solo para el check list de salida (no salen en las demás listas) */
+const eqDesmov=L=>{const a=new Set(S.EQ.map(e=>e.cod_sap)),M=new Map();(L||[]).filter(e=>/^PORDESMOV/.test(stN(e.status))&&!a.has(e.cod_sap)).forEach(e=>M.set(e.cod_sap,e));return [...M.values()];};
 function eqActivos(L){const M=new Map();(L||[]).filter(eqVale).forEach(e=>{const k=e.cod_sap,o=M.get(k);
   if(!o||(/^MOVILIZ/.test(stN(e.status))&&!/^MOVILIZ/.test(stN(o.status))))M.set(k,e);});return [...M.values()];}
 /* columnas del maestro: las del reporte + las de la ficha del equipo (si alguna no existe, se lee sin la ficha) */
@@ -468,14 +492,18 @@ async function refrescarDatos(){
       (async()=>{const r=await sb.from('maestro').select(EQ_COLS+','+EQ_FICHA).order('cod_sap');return r.error?await sb.from('maestro').select(EQ_COLS).order('cod_sap'):r;})(),
       sb.from('pdm_colaboradores').select('*').eq('activo',true).order('ap_paterno'),
       sb.from('pdm_maestros').select('*').eq('activo',true)]);
-    if(!eq.error){S.EQ=eqActivos(eq.data||[]);DB.set('eq',S.EQ);}
+    if(!eq.error){S.EQ=eqActivos(eq.data||[]);DB.set('eq',S.EQ);
+      S.EQD=eqDesmov(eq.data||[]);DB.set('eqd',S.EQD);}
     if(!co.error){S.COL=co.data||[];DB.set('col',S.COL);}
     if(!ma.error){S.MAE=ma.data||[];DB.set('mae',S.MAE);subirMaePend();}
     try{const {data:pa,error:pe}=await sb.from('pdm_paradas').select('*').is('fin',null);if(!pe){S.PARS=pa||[];DB.set('par',S.PARS);}subirParadas();}catch(_){}
-    try{const b=await sb.from('neu_param_marca').select('medida,marca,modelo');if(!b.error){S.NEU={mar:b.data||[]};DB.set('neu',S.NEU);}}catch(_){}
+    try{const b=await sb.from('neu_param_marca').select('medida,marca,modelo,cocada_nueva');if(!b.error){S.NEU={mar:b.data||[]};DB.set('neu',S.NEU);}}catch(_){}
     /* maestros de GETs por modelo y neumáticos por equipo (Configuración → GETs / Neumáticos) */
     try{const [gm,ne]=await Promise.all([todasFilas('pdm_get_modelo','familia,modelo,sistema,grupo,descripcion,nro_parte,cant,orden,activo'),todasFilas('pdm_neu_equipo','tipo_equipo,marca,modelo,posicion,medida,medida2,cant,torque,retiro_mm,presion,orden,activo')]);
       if(!gm.error){S.GETM=gm.data.filter(x=>x.activo!==false);DB.set('getm',S.GETM);}if(!ne.error){S.NEUE=ne.data.filter(x=>x.activo!==false);DB.set('neue',S.NEUE);}}catch(_){}
+    /* check list de movilización (Datos maestros → Check list de movilización) */
+    try{const [cf,ci]=await Promise.all([todasFilas('pdm_check_formato','*'),todasFilas('pdm_check_item','formato,seccion,item,dato,tipos,orden,activo')]);
+      if(!cf.error){S.CKF=cf.data.filter(x=>x.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0));DB.set('ckf',S.CKF);}if(!ci.error){S.CKI=ci.data.filter(x=>x.activo!==false);DB.set('cki',S.CKI);}}catch(_){}
     try{const [fa,ft]=await Promise.all([todasFilas('pdm_falla','id,padre,nivel,nombre,codigo,categoria,mecanismo,orden,activo'),todasFilas('pdm_falla_tipo','tipo_equipo,subsistema')]);
       if(!fa.error){S.FAL=fa.data;DB.set('fal',S.FAL);}if(!ft.error){S.FALT=ft.data;DB.set('falt',S.FALT);}}catch(_){}
     /* historial de repuestos por subsistema (para ordenar la lista de repuestos) */
@@ -502,7 +530,12 @@ async function cargarObras(){try{const c=await DB.get('obras').catch(()=>null);i
   if(!o.error&&o.data){S.OBRAS=o.data.map(x=>typeof x==='string'?{c:x,n:''}:{c:x.codigo||x.obra||Object.values(x)[0],n:x.nombre||''});DB.set('obras',S.OBRAS);cambio=true;}
   if(!q.error&&q.data){S.PUESTOS=q.data.map(x=>typeof x==='string'?x:(x.pdm_puestos||Object.values(x)[0])).filter(Boolean);DB.set('puestos',S.PUESTOS);cambio=true;}
   if(cambio&&['alta','perfil'].includes(S.pant)){guardarCampos();pintar();}}catch(_){}}
-const eqObra=()=>S.EQ.filter(e=>!S.obra||e.cod_proyec===S.obra);
+const eqObra=()=>{const L=S.EQ.filter(e=>!S.obra||e.cod_proyec===S.obra);if(S.pant!=='CHECKLIST')return L;
+  /* check list: también los equipos por desmovilizar de la obra y los que llegan a ella (check-out con destino = la obra) */
+  const ex=new Set(L.map(e=>e.cod_sap)),add=e=>{if(e&&!ex.has(e.cod_sap)){ex.add(e.cod_sap);L.push(e);}};
+  (S.EQD||[]).filter(e=>!S.obra||e.cod_proyec===S.obra).forEach(add);
+  if(S.obra)ckPend().filter(p=>ckN(p.dest)===ckN(S.obra)).forEach(p=>add(eqDe(p.cod_sap)));
+  return L;};
 
 /* ═══════════════════════ SESIÓN ═══════════════════════ */
 async function arrancar(){
@@ -578,23 +611,23 @@ const IC={
  mas:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
  chev:'<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>',env:'<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>'};
 // íconos 3D (carpeta iconos/, 192 px, fondo transparente). PENDIENTE = registrar uno; PENDS = lista de pendientes (Consultar)
-const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp',PDF:'iconos/pdf.svg'};
+const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp',PDF:'iconos/pdf.svg',CHECKLIST:'iconos/checklist.webp',MOVIL:'iconos/movilizaciones.webp'};
 const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
-const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente']];
+const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente'],['CHECKLIST','Check list']];
 /* reporte mecánico: un solo botón para mecánico, eléctrico y soldadura (la especialidad sale del puesto de quien reporta) */
-const MODL={MECANICO:'Mecánico · Eléctrico · Soldadura',MNTTO_PREV:'Mantenimiento Preventivo'};
+const MODL={MECANICO:'Mecánico · Eléctrico · Soldadura',MNTTO_PREV:'Mantenimiento Preventivo',CHECKLIST:'Check list de movilización'};
 const gridReg=()=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="ir('${k}')">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${MODL[k]?`<span class="al">${MODL[k]}</span>`:l}</div>`).join('')}</div>`;
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]||''}</svg>`;
-const AVC={MECANICO:'a1',LUBRICACION:'a2',LLANTAS:'a3',GETS:'a4',MNTTO_PREV:'a5',PENDIENTE:'a6'};
+const AVC={MECANICO:'a1',LUBRICACION:'a2',LLANTAS:'a3',GETS:'a4',MNTTO_PREV:'a5',PENDIENTE:'a6',CHECKLIST:'a1'};
 const TABS=[];
-const FORMS=['MECANICO','LUBRICACION','LLANTAS','GETS','MNTTO_PREV','PENDIENTE'];
+const FORMS=['MECANICO','LUBRICACION','LLANTAS','GETS','MNTTO_PREV','PENDIENTE','CHECKLIST'];
 function li(av,ic,t,sub,der,on){return `<div class="li" ${on?`onclick="${on}"`:''}><div class="av ${ICO[ic]?'im':av}">${ICO[ic]?`<img src="${ICO[ic]}" alt="">`:svg(ic)}</div><div class="tx"><b>${t}</b><small>${sub}</small></div>${der||''}<span class="chev">${svg('chev')}</span></div>`;}
 /* ═══════════════════════ NAVEGACIÓN ═══════════════════════ */
 function ir(p,raiz){if(p==='home'&&NUEVA&&!_updIntento()){recargarApp();return;}salvarBorrador();S.eqAb=null;S.eqf='';if(p==='consulta'){S.cq=null;S.cqVer=null;}if(p==='ino'){S.inoSel=null;S.inoMsg='';}if(!raiz){S.pila.push(S.pant);hPush();}else S.pila=[];S.pant=p;if(!['hecho'].includes(p))S.F=nuevoF();pintar();$('main').scrollTop=0;if(FORMS.includes(p)){try{guardarCampos();}catch(_){}S.F._base=huella(S.F);recuperarBorrador(p);}}
 function atras(){if(S.pila.length){salvarBorrador();S.pant=S.pila.pop();pintar();if(FORMS.includes(S.pant))recuperarBorrador(S.pant);}}
 /* ── registro en curso: se guarda en el celular al salir, al cerrar la app y mientras se escribe ── */
 S.BOR={};
-function borradorDe(){const F=S.F;return {...F,fotos:(F.fotos||[]).map(f=>({blob:f.blob})),t:Date.now()};}
+function borradorDe(){const F=S.F;return {...F,fotos:(F.fotos||[]).map(f=>({blob:f.blob,lab:f.lab||''})),t:Date.now()};}
 /* huella del formulario: si no cambió nada desde que se abrió, no hay registro en curso */
 function huella(F){const o={};Object.keys(F||{}).sort().forEach(k=>{if(['_rec','_guardado','_base','fotos','firma','hrConv','eqTxt'].includes(k))return;o[k]=F[k];});
   o._nf=(F.fotos||[]).length;o._nfi=(F.firma||[]).filter(t=>t&&t.length>1).length;return JSON.stringify(o);}
@@ -605,7 +638,7 @@ function salvarBorrador(){if(!FORMS.includes(S.pant)||!S.F||S.F._guardado||S.F._
 async function recuperarBorrador(mod){const b=await DB.get('bor_'+mod).catch(()=>null);if(!b||S.pant!==mod||S.F._edit)return;
   if(!tieneDatos(b)){borrarBorrador(mod);return;}             // vacío o de una versión anterior
   if(S.F.eq&&b.eq&&S.F.eq!==b.eq)return;            // vino desde la ficha con otro equipo
-  const F={...b};F.fotos=(b.fotos||[]).filter(f=>f&&f.blob).map(f=>({blob:f.blob,url:URL.createObjectURL(f.blob)}));delete F.t;
+  const F={...b};F.fotos=(b.fotos||[]).filter(f=>f&&f.blob).map(f=>({blob:f.blob,lab:f.lab||'',url:URL.createObjectURL(f.blob)}));delete F.t;
   S.F=F;S.F._rec=b.t;pintar();toast('📝 Se recuperó tu registro en curso');}
 async function borrarBorrador(mod){delete S.BOR[mod];await DB.set('bor_'+mod,null).catch(()=>{});}
 async function cargarBorradores(){for(const [k] of MODS){const b=await DB.get('bor_'+k).catch(()=>null);if(b&&tieneDatos(b))S.BOR[k]=b.t;else{delete S.BOR[k];if(b)DB.set('bor_'+k,null).catch(()=>{});}}}
@@ -616,7 +649,7 @@ window.addEventListener('pagehide',salvarBorrador);
 /* editar un registro ya guardado (desde este celular, hasta 7 días) */
 function editarReg(id){if(cerrado(id))return toast('Este reporte ya fue validado: no se puede modificar.',5000);const it=S.COLA.find(x=>x.id===id);if(!it||!it.F)return toast('Este registro no se puede editar desde aquí (es anterior a esta versión).',5000);
   const mod=it.reg.modulo;S.pila=['home'];S.pant=mod;hPush();
-  const F={...it.F};F.fotos=(it.F.fotos||[]).filter(f=>f&&f.blob).map(f=>({blob:f.blob,url:URL.createObjectURL(f.blob)}));F._edit=id;F._guardado=false;S.F=F;
+  const F={...it.F};F.fotos=(it.F.fotos||[]).filter(f=>f&&f.blob).map(f=>({blob:f.blob,lab:f.lab||'',url:URL.createObjectURL(f.blob)}));F._edit=id;F._guardado=false;S.F=F;
   pintar();$('main').scrollTop=0;toast('✏ Editando el registro: corrige y presiona Guardar',4000);}
 /* descartar: p. ej. otro compañero ya registró el trabajo */
 function pedirDescartar(){if(document.getElementById('dlgSalir'))return;const d=document.createElement('div');d.id='dlgSalir';d.className='dlg';
@@ -634,6 +667,7 @@ async function avisoDup(){const box=$('dupAv');if(!box||!S.F.eq||S.F.eq==='OTRO'
   if(S.online){if(!_dupC[key]){try{const {data}=await sb.from('pdm_registros').select('id,cod_sap,fecha,modulo,trabajo,sistema,tecnicos,registrado_por,hora_ini').eq('cod_sap',S.F.eq).eq('fecha',fe).eq('modulo',mod).eq('anulado',false).limit(10);_dupC[key]=data||[];}catch(_){_dupC[key]=[];}}
     _dupC[key].forEach(d=>{if(d.id!==S.F._edit&&!L.some(x=>x.id===d.id))L.push(d);});}
   if(!$('dupAv')||S.pant!==mod||S.F.eq!==key.split('|')[1])return;
+  if(mod==='CHECKLIST')L=L.filter(x=>x.trabajo===S.F.ch.ckT);   // salida y llegada del mismo día no son duplicados
   box.innerHTML=L.length?`<div class="dupav"><b>⚠ Hoy ya ${L.length===1?'hay 1 registro':'hay '+L.length+' registros'} de ${esc(S.F.eq)} en ${esc(MODN[mod]||mod)}</b>
     ${L.slice(0,3).map(d=>`<div>• ${d.hora_ini?esc(String(d.hora_ini).slice(0,5))+' · ':''}${esc(d.trabajo||d.sistema||'—')} · <span>${esc((d.tecnicos||[]).join(', ')||d.registrado_por||'')}</span></div>`).join('')}
     <small>Si es el mismo trabajo, no lo registres otra vez: un registro sirve para todos los técnicos.</small>
@@ -664,7 +698,7 @@ function cerrarSalir(){const d=document.getElementById('dlgSalir');if(d)d.remove
 function salirApp(){cerrarSalir();_saliendo=true;try{window.close();}catch(_){}history.go(-(_D+1));setTimeout(()=>{_saliendo=false;},1500);}
 function nuevoF(){const yo=S.col&&!esValid(S.col)?[S.col.codigo]:[];return {tec:yo,ins:[],fotos:[],firma:[],ch:{}};}
 const TIT={cargando:'REPORTE',login:'Ingresar',alta:'Registro de colaborador',espera:'Cuenta en revisión',clave:'Crea tu clave',perfil:'Mis datos',home:'Inicio',reporte:'Reporte',
-  MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',
+  MECANICO:'1 · Reporte mecánico',LUBRICACION:'2 · Lubricación',LLANTAS:'3 · Llantas',GETS:'4 · GETs',MNTTO_PREV:'5 · Mntto preventivo',PENDIENTE:'Nuevo pendiente',CHECKLIST:'Check list de movilización',movil:'Movilizaciones',
   pend:'Pendientes',seg:'Seguimiento de reportes',ino:'Equipos inoperativos',pdet:'Detalle del pendiente',consulta:'Ficha del equipo',envios:'Envíos',hecho:'Registro guardado',mas:'Mi cuenta',val:'Validación',vdet:'Reporte'};
 TIT.home='REPORTE MECÁNICO';TIT.reporte='Nuevo reporte';
 function pintar(){
@@ -691,7 +725,7 @@ function chips(k,arr,def,cls){ if(S.F.ch[k]==null&&def!=null)S.F.ch[k]=def;
   return `<div class="chips" data-ch="${k}">${arr.map(v=>`<span class="${S.F.ch[k]===v?'on':''} ${v==='OPERATIVO'?'op':v==='INOPERATIVO'?'in':v==='NOCHE'?'nt':''}" data-v="${esc(v)}">${esc(v)}</span>`).join('')}</div>`;}
 document.addEventListener('click',ev=>{const s=ev.target.closest('.chips span');if(!s)return;const box=s.parentElement,k=box.dataset.ch;if(!k)return;
   S.F.ch[k]=s.dataset.v;box.querySelectorAll('span').forEach(x=>x.classList.toggle('on',x===s));if(box.dataset.re!=null||RE_CH.includes(k)){guardarCampos();pintar();}});
-const RE_CH=['acc','trabLL','neuN','aplG','estado','parTur'];
+const RE_CH=['acc','trabLL','neuN','aplG','estado','parTur','ckT','ckF','ckNeuN'];
 /* lee los campos visibles a S.F para no perderlos al repintar */
 function guardarCampos(){document.querySelectorAll('[data-k]').forEach(i=>{S.F[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;});}
 const val=k=>{const i=document.querySelector(`[data-k="${k}"]`);return i?(i.type==='checkbox'?i.checked:i.value):S.F[k];};
@@ -932,8 +966,9 @@ const famEq=e=>e&&!e.otro?String(e.cod_sap||'').slice(1,3).toUpperCase():'';
 function aplicaMod(mod,e){if(!e||e.otro)return true;
   if(mod==='GETS'){const G=S.GETM||[];return !G.length||G.some(x=>x.familia===famEq(e));}
   if(mod==='LLANTAS'){const N=S.NEUE||[];return !N.length||neuEq(e).R.length>0;}
+  if(mod==='CHECKLIST')return !(S.CKF||[]).length||!!ckFmt(e);
   return true;}
-const NO_APL={GETS:'No aplica uso de GETs para este equipo',LLANTAS:'No aplica uso de llantas para este equipo'};
+const NO_APL={GETS:'No aplica uso de GETs para este equipo',LLANTAS:'No aplica uso de llantas para este equipo',CHECKLIST:'No hay formato de check list para este tipo de equipo'};
 const noAplica=(mod,e)=>`<div class="c"><div class="warn">⛔ ${NO_APL[mod]} (${esc(e.equipo||tipoEq(e))}). Elige otro equipo.</div></div>`;
 const valOtroF=k=>S.F[k]==='OTRO'?up(S.F[k+'_o']||''):(S.F[k]||'');
 /* celda de la tabla de llantas: lista desplegable con OTRO → se convierte en casillero para escribir */
@@ -1027,9 +1062,9 @@ function cierre(){return `<div class="c nb"><div class="sec">Fotos (opcional, m�
    <div class="dim" style="margin-top:12px">✍ La firma para Guardar.</div>
 </div>`;}
 /* fotos: se comprimen en el celular (máx. 1280 px, JPEG ~70%) */
-async function agregarFotos(files){let n=0;
-  for(const f of files){if(S.F.fotos.length>=4){toast('Máximo 4 fotos');break;}
-    try{const b=await comprimir(f);S.F.fotos.push({blob:b,url:URL.createObjectURL(b)});n++;}catch(e){toast('No se pudo leer una foto');}}
+async function agregarFotos(files){let n=0;const ck=S.pant==='CHECKLIST',MX=ck?40:4,lab=ck?S._fotoLab||'':'';   // check list: hasta 40, cada una con su rótulo
+  for(const f of files){if(S.F.fotos.length>=MX){toast('Máximo '+MX+' fotos');break;}
+    try{const b=await comprimir(f);S.F.fotos.push({blob:b,url:URL.createObjectURL(b),lab});n++;}catch(e){toast('No se pudo leer una foto');}}
   if(n){pintar();toast(`📷 ${n} foto${n>1?'s':''} lista${n>1?'s':''}`);}}
 /* ── Cámara dentro de la app: abre siempre la cámara POSTERIOR (si falla, usa la del celular) ── */
 let CAMS=null;
@@ -1152,13 +1187,14 @@ const P={
    <div class="lin" onclick="ir('consulta')"><span class="li-ic im"><img src="${ICO.FICHA}" alt=""></span><div><b>Ficha del equipo</b><small>Horómetro, próximo PM, SOS, historial</small></div><span class="chev">${svg('chev')}</span></div>
    ${(()=>{const n=inoperativos().length;return `<div class="lin ${n?'linino':''}" onclick="ir('ino')"><span class="li-ic im"><img src="${ICO.INO}" alt=""></span><div><b>Equipos inoperativos</b></div>${n?`<span class="badge">${n}</span>`:''}<span class="chev">${svg('chev')}</span></div>`;})()}
    <div class="lin" onclick="ir('pend')"><span class="li-ic im"><img src="${ICO.PENDS}" alt=""></span><div><b>Pendientes</b></div><span class="badge" id="pendBadge" ${np?'':'style="display:none"'}>${np}</span><span class="chev">${svg('chev')}</span></div>
+   ${(()=>{const n=ckDeObra().length;return `<div class="lin" onclick="ir('movil')"><span class="li-ic im"><img src="${ICO.MOVIL}" alt=""></span><div><b>Movilizaciones</b><small>Equipos en tránsito · falta su check-in</small></div><span class="badge" id="ckBadge" ${n?'':'style="display:none"'}>${n}</span><span class="chev">${svg('chev')}</span></div>`;})()}
    <div class="lin" onclick="ir('envios')"><span class="li-ic im"><img src="${ICO.ENV}" alt=""></span><div><b>Envíos</b></div>${nq?`<span class="badge" style="background:#FFC20E;color:#1c1500">${nq}</span>`:''}<span class="chev">${svg('chev')}</span></div>
    <div class="lin" onclick="ir('seg')"><span class="li-ic im"><img src="${ICO.SEG}" alt=""></span><div><b>Seguimiento de reportes</b><small>Reportes por técnico · últimos días</small></div><span class="chev">${svg('chev')}</span></div>
    <div class="hbt" style="margin-top:14px"><button class="btn b-g" onclick="ir('perfil')">Mis datos</button><button class="btn b-g" onclick="actualizar()">Actualizar</button><button class="btn b-g" onclick="salir()">Salir</button></div>
    <div class="ver">${VERSION} · ${S.EQ.length} equipos · ${S.COL.length} colaboradores</div>`;},
  reporte:()=>`<div class="gh">Elige el tipo de reporte</div>
    ${[['MECANICO','REP. MECÁNICO','mecánico · eléctrico · soldadura'],['LUBRICACION','LUBRICACIÓN','engrase · rellenos'],['LLANTAS','LLANTAS','presión · cocada · cambios'],
-     ['GETS','GETs','puntas · cuchillas'],['MNTTO_PREV','MNTTO PREVENTIVO','PM1 · PM2 · PM3 · PM4'],['PENDIENTE','PENDIENTE','solo dejar un backlog']]
+     ['GETS','GETs','puntas · cuchillas'],['MNTTO_PREV','MNTTO PREVENTIVO','PM1 · PM2 · PM3 · PM4'],['PENDIENTE','PENDIENTE','solo dejar un backlog'],['CHECKLIST','CHECK LIST','movilización · desmovilización']]
      .map((m,i)=>li(AVC[m[0]],m[0],(i<5?(i+1)+' · ':'')+m[1],m[2],'',`ir('${m[0]}')`)).join('')}`,
  mas:()=>{const nq=S.COLA.filter(x=>!x.enviado).length;
   return `<div class="li" style="cursor:default"><div class="av a1" style="width:56px;height:56px">${svg('yo')}</div><div class="tx"><b>${esc(S.col.codigo)}</b><small>${esc(S.col.nombres)} ${esc(S.col.ap_paterno)} ${esc(S.col.ap_materno||'')}</small><small>${esc(S.obra||'sin obra')} · ${esc(S.col.especialidad||'')}</small></div></div>
@@ -1279,12 +1315,12 @@ const P={
  hecho:()=>`<div class="c okmin">${S.ult&&S.ult.enviado?'✅ Registro enviado':'💾 Guardado en el celular <small>· se enviará con señal</small>'}</div>
    <div class="c"><div class="sec">Vista del mensaje</div><div class="resumen">${esc(textoWA(S.ult.reg,nFotos(S.ult.reg)))}</div>${fotosDe(S.ult.reg).length?`<div class="fotos" style="margin-top:8px">${fotosDe(S.ult.reg).map(u=>`<div style="background-image:url(${u})"></div>`).join("")}</div>`:""}
    <div class="hecho2 t3"><button class="btn b-w wa" onclick="whatsapp(S.ult.reg)">${icm('WA',20)} WhatsApp</button><button class="btn b-g pdf" onclick="informePDF(S.ult.reg)">${icm('PDF',18)} Informe PDF</button><button class="btn b-g ed" onclick="editarReg(S.ult.reg.id)">${icm('EDIT',18)} Editar</button></div></div>
-   <label class="c" style="display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;text-transform:none;letter-spacing:0;color:#e9ecef"><input type="checkbox" id="crChk" style="width:24px;height:24px;flex-shrink:0" ${pdfOn()?'checked':''} onchange="marcarCR(this.checked)"><b style="font-size:16px">¿Va a generar informe en PDF?</b></label>
+   ${S.ult.reg.modulo==='CHECKLIST'?'':`<label class="c" style="display:flex;gap:12px;align-items:center;cursor:pointer;margin-bottom:12px;text-transform:none;letter-spacing:0;color:#e9ecef"><input type="checkbox" id="crChk" style="width:24px;height:24px;flex-shrink:0" ${pdfOn()?'checked':''} onchange="marcarCR(this.checked)"><b style="font-size:16px">¿Va a generar informe en PDF?</b></label>
    <div class="c" id="crBox" ${pdfOn()?'':'style="display:none"'}><div class="sec">Conclusión y recomendación <span class="dim">(informe PDF)</span></div>
     <div class="dim" style="font-size:12px;margin:-2px 0 6px">Se arman solas con los datos del reporte. Puedes cambiar o agregar texto y tocar Guardar.</div>
     <label>Conclusión</label><textarea id="crC" rows="5">${esc(crDe(S.ult.reg).c)}</textarea>
     <label>Recomendación <span class="dim">(una por línea)</span></label><textarea id="crR" rows="4">${esc(crDe(S.ult.reg).r)}</textarea>
-    <div class="r2" style="margin-top:8px"><button class="btn b-g" onclick="crAuto()">↺ Texto automático</button><button class="btn b-y" onclick="guardarCR()">Guardar</button></div></div>
+    <div class="r2" style="margin-top:8px"><button class="btn b-g" onclick="crAuto()">↺ Texto automático</button><button class="btn b-y" onclick="guardarCR()">Guardar</button></div></div>`}
    <button class="btn b-y" onclick="S.pila=['home'];S.pant='reporte';S.F=nuevoF();pintar()">+ Nuevo reporte</button><button class="btn b-g" onclick="ir('home',true)">Inicio</button>`,
  envios:()=>{const L=S.COLA.slice().sort((a,b)=>String(b.reg.created_local).localeCompare(String(a.reg.created_local)));
   return `<div class="c"><h4>⇅ Envíos</h4><div class="dim" style="margin-bottom:6px">${S.online?'Con señal: se envía al momento.':'Sin señal: los registros quedan en el celular y se envían solos al volver la señal.'}</div>
@@ -1302,7 +1338,7 @@ const P={
  vdet:()=>{const r=S.vdet;if(!r)return '<div class="c dim">Sin datos.</div>';const cr=crDe(r),jefe=miVal()==='JEFE',nf=(r.fotos||[]).length;
   return `<div class="c"><div class="sec">${esc(r.cod_sap)} · ${esc(modN(r))} <span class="pill ${VALC[r.val_estado]||'p-w'}">${VALN[r.val_estado]||'—'}</span></div>
     <div class="resumen">${esc(textoWA(r,nf?(nf===1?'adjunta':nf+' adjuntas'):''))}</div><div class="fotos" id="vFot" style="margin-top:8px"></div></div>
-   <div class="c"><div class="sec">Conclusión</div><div class="resumen">${esc(cr.c)}</div><div class="sec" style="margin-top:8px">Recomendación</div><div class="resumen">${esc(cr.r)}</div></div>
+   ${r.modulo==='CHECKLIST'?'':`<div class="c"><div class="sec">Conclusión</div><div class="resumen">${esc(cr.c)}</div><div class="sec" style="margin-top:8px">Recomendación</div><div class="resumen">${esc(cr.r)}</div></div>`}
    ${r.val_sup&&r.val_sup.estado==='VALIDADO'?`<div class="c"><div class="sec">V°B° supervisor</div>${esc(r.val_sup.nombre||'')} · ${esc(r.val_sup.codigo||'')} · ${esc(r.val_sup.fh||'')}</div>`:''}
    ${r.val_jefe&&r.val_jefe.estado==='VALIDADO'?`<div class="c"><div class="sec">Aprobado por el jefe de equipos</div>${esc(r.val_jefe.nombre||'')} · ${esc(r.val_jefe.codigo||'')} · ${esc(r.val_jefe.fh||'')}</div>`:''}
    ${r.val_obs?`<div class="c" style="border-color:#7f1d1d"><div class="sec">Observación anterior (ya corregida)</div>${esc(r.val_obs)}</div>`:''}
@@ -1321,10 +1357,288 @@ const P={
 };
 const AFTER={hecho:()=>{const r=S.ult&&S.ult.reg;if(!r)return;
   /* puesta en operación de una parada: la conclusión y el PDF unen los dos reportes */
-  buscarPar(r).then(pr=>{const d=r.detalle||{};if(pr&&S.pant==='hecho'&&S.ult&&S.ult.reg===r&&!d.conclusion&&!d.recomendacion&&$('crC'))crAuto();}).catch(()=>{}).finally(()=>setTimeout(()=>prepararPDF(r),100));},home:()=>{cargarPend();cargarVal();cargarValPend();},envios:()=>cargarVal(),val:()=>(S.vtab==='HIST'?cargarValHist():cargarValPend(true)),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
-  MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup()};
+  buscarPar(r).then(pr=>{const d=r.detalle||{};if(pr&&S.pant==='hecho'&&S.ult&&S.ult.reg===r&&!d.conclusion&&!d.recomendacion&&$('crC'))crAuto();}).catch(()=>{}).finally(()=>setTimeout(()=>prepararPDF(r),100));},home:()=>{cargarPend();cargarVal();cargarValPend();ckRefrescar('home');},envios:()=>cargarVal(),val:()=>(S.vtab==='HIST'?cargarValHist():cargarValPend(true)),vdet:()=>fotosVal(),alta:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},perfil:()=>{prevCod();marcarVacios();if(!S.OBRAS)cargarObras();},consulta:()=>{if(S.cq)consultar();},ino:()=>refrescarParadas(),pdet:()=>verPendiente(),pend:()=>cargarPend(),seg:()=>cargarSeg(),
+  MECANICO:fx,LUBRICACION:fx,LLANTAS:fx,GETS:fx,MNTTO_PREV:fx,PENDIENTE:()=>avisoDup(),CHECKLIST:()=>{fx();ckAfter();},movil:()=>ckRefrescar('movil')};
 function fx(){chkHr();avisoDup();}
-const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente'};
+/* ═══════════════════════ CHECK LIST DE MOVILIZACIÓN ═══════════════════════
+   Formatos Fo.JJC-EQ-01-07 (Datos maestros → Check list de movilización: pdm_check_formato + pdm_check_item).
+   El formato sale del tipo de equipo. CHECK-OUT (el equipo sale de la obra, firma quien entrega) y CHECK-IN (llega, firma
+   quien recibe) son dos reportes enlazados (detalle.ck.par = id del check-out); el informe PDF sale unido, con las dos columnas. */
+const CKV=['B','M','R','F','NA','PE'],CKL={NA:'N/A'};
+const CKNV=['Verificar tapaválvulas','Uniformizar presión de todas las ruedas','Verificar neumáticos duales','Verificar desgaste irregular','Rotar si es necesario',
+  'Verificar necesidad de reencauche','Verificar estado de llanta de repuesto','Verificar estado de los aros','Verificar estado de muelles','Aplicar torque recomendado'];
+function ckN(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();}
+const ckTipos=s=>String(s||'').split(',').map(ckN).filter(Boolean);
+const ckK=(s,i)=>s+'|'+i;
+function ckFmt(e){if(!e||e.otro)return null;const t=ckN(tipoEq(e));return (S.CKF||[]).find(f=>ckTipos(f.tipos).includes(t))||null;}
+const ckFmtF=e=>e&&e.otro?(S.CKF||[]).find(f=>f.formato===S.F.ch.ckF)||null:ckFmt(e);
+function ckSecs(f,e){if(!f)return [];const t=e&&!e.otro?ckN(tipoEq(e)):'';
+  const L=(S.CKI||[]).filter(x=>x.formato===f.formato&&(!t||!x.tipos||ckTipos(x.tipos).includes(t))).sort((a,b)=>(a.orden||0)-(b.orden||0));
+  const G=[],m=new Map();L.forEach(x=>{let g=m.get(x.seccion);if(!g){g={s:x.seccion,i:[]};m.set(x.seccion,g);G.push(g);}g.i.push(x);});return G;}
+const ckSE=()=>{const e=eqDe(S.F.eq);return ckSecs(ckFmtF(e),e);};
+const ckLis=t=>String(t||'').split('|').map(x=>x.trim()).filter(Boolean);
+const ckSlots=()=>{const f=ckFmtF(eqDe(S.F.eq));return f?[...ckLis(f.fotos_oblig).map(l=>[l,1]),...ckLis(f.fotos_opc).map(l=>[l,0])]:[];};
+const ckC=()=>S.F.ck||(S.F.ck={R:{},ab:0});
+const ckNeuAplica=(f,e)=>!!f&&f.neumaticos!==false&&!!e&&!e.otro&&(S.NEUE||[]).length>0&&neuEq(e).R.length>0;
+function ckNeuRef(e){const {R}=neuEq(e),u=a=>[...new Set(a.filter(x=>x!=null&&x!==''))];
+  return {torque:u(R.map(x=>x.torque)).join(' / ')||null,retiro:u(R.map(x=>x.retiro_mm))[0]??null,presion:u(R.map(x=>x.presion)).join(' / ')||null};}
+const nomYo=()=>S.col?[S.col.nombres,S.col.ap_paterno,S.col.ap_materno].filter(Boolean).join(' '):'';
+/* check-out sin check-in (equipos en tránsito): base (S.CKP) + lo del celular aún sin enviar */
+function ckPend(){const loc=S.COLA.map(x=>x.reg).filter(r=>r&&r.modulo==='CHECKLIST'),ins=new Set(loc.filter(r=>r.trabajo==='CHECK-IN').map(r=>((r.detalle||{}).ck||{}).par).filter(Boolean));
+  const L=(S.CKP||[]).slice();loc.filter(r=>r.trabajo==='CHECK-OUT'&&!L.some(x=>x.id===r.id)).forEach(r=>{const c=(r.detalle||{}).ck||{};L.push({id:r.id,cod_sap:r.cod_sap,fecha:r.fecha,hora_ini:r.hora_ini,obra:r.obra,registrado_por:r.registrado_por,proc:c.proc,dest:c.dest,fenv:c.fenv});});
+  return L.filter(x=>!ins.has(x.id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));}
+const ckDeObra=()=>ckPend().filter(x=>!S.obra||ckN(x.dest)===ckN(S.obra)||ckN(x.proc)===ckN(S.obra)||ckN(x.obra)===ckN(S.obra));
+async function cargarCk(){if(!S.online||typeof sb==='undefined')return false;const lim=new Date(Date.now()-120*864e5).toISOString().slice(0,10);
+  try{const [o,i]=await Promise.all([sb.from('pdm_registros').select('id,cod_sap,fecha,hora_ini,obra,registrado_por,proc:detalle->ck->>proc,dest:detalle->ck->>dest,fenv:detalle->ck->>fenv').eq('modulo','CHECKLIST').eq('trabajo','CHECK-OUT').eq('anulado',false).gte('fecha',lim).order('fecha',{ascending:false}).limit(300),
+      sb.from('pdm_registros').select('par:detalle->ck->>par').eq('modulo','CHECKLIST').eq('trabajo','CHECK-IN').eq('anulado',false).gte('fecha',lim).limit(1000)]);
+    if(o.error||i.error)return false;const us=new Set((i.data||[]).map(x=>x.par).filter(Boolean));S.CKP=(o.data||[]).filter(x=>!us.has(x.id));DB.set('ckp',S.CKP);return true;}catch(_){return false;}}
+function ckRefrescar(p){if(Date.now()-(S._ckT||0)<20000)return;S._ckT=Date.now();
+  cargarCk().then(ok=>{if(!ok)return;if(p==='movil'&&S.pant==='movil')pintar();const b=$('ckBadge');if(b){const n=ckDeObra().length;b.textContent=n;b.style.display=n?'':'none';}});}
+/* reporte completo (para comparar y para el PDF): del celular, de la copia guardada o de la base */
+async function ckReg(id){if(!id)return null;const c=S.COLA.find(x=>x.id===id);if(c)return c.reg;
+  S.CKX=S.CKX||(await DB.get('ckx').catch(()=>null))||{};if(S.CKX[id])return S.CKX[id];if(!S.online||typeof sb==='undefined')return null;
+  try{const {data}=await sb.from('pdm_registros').select('*').eq('id',id).maybeSingle();if(data){S.CKX[id]=data;const k=Object.keys(S.CKX);if(k.length>30)delete S.CKX[k[0]];DB.set('ckx',S.CKX);}return data||null;}catch(_){return null;}}
+async function ckIn(outId){const c=S.COLA.map(x=>x.reg).find(r=>r&&r.modulo==='CHECKLIST'&&r.trabajo==='CHECK-IN'&&((r.detalle||{}).ck||{}).par===outId);if(c)return c;
+  if(!S.online||typeof sb==='undefined')return null;
+  try{const {data}=await sb.from('pdm_registros').select('*').eq('modulo','CHECKLIST').eq('trabajo','CHECK-IN').eq('anulado',false).eq('detalle->ck->>par',outId).limit(1);return (data||[])[0]||null;}catch(_){return null;}}
+function ckAfter(){if(!S.OBRAS)cargarObras();ckRefrescar('ck');const C=S.F.ck;
+  if(C&&S.F.ch.ckT==='CHECK-IN'&&C.par&&(!S.F._ckOut||S.F._ckOut.id!==C.par)){const id=C.par;
+    ckReg(id).then(r=>{if(!r||S.pant!=='CHECKLIST'||!S.F.ck||S.F.ck.par!==id)return;const c=(r.detalle||{}).ck||{},R={};(c.items||[]).forEach(x=>{R[ckK(x.s,x.i)]={v:x.v,o:x.o};});
+      S.F._ckOut={id,R,fecha:r.fecha,hr:r.hrkm,comb:c.comb};guardarCampos();pintar();});}}
+/* llegar al check-in desde Movilizaciones */
+function ckLlegada(id){const p=ckPend().find(x=>x.id===id);if(!p)return;ir('CHECKLIST');S.F.eq=p.cod_sap;S.F.ch.ckT='CHECK-IN';S.F.ck={R:{},ab:0,par:id};S.F._base=huella(S.F);pintar();
+  if(!eqDe(p.cod_sap))toast('El equipo '+p.cod_sap+' no está activo en el maestro de equipos',5000);}
+/* ── formulario ── */
+function cabCk(){const lista=eqObra();if(!S.F.eq&&lista.length===1)S.F.eq=lista[0].cod_sap;const e=eqDe(S.F.eq);
+  if(!S.F.hini)S.F.hini=new Date().toTimeString().slice(0,5);
+  return `<div class="c"><div class="sec">Equipo</div>
+   ${e?`<label class="eqlab">${e.otro?'<b>Equipo no registrado</b><br><span>solo queda como registro en la tabla</span>':`<b>${esc(e.equipo||tipoEq(e))}</b> / ${esc(e.marca||'—')} / ${esc(e.modelo||'—')} <span>· ${e.contador==='Km'?'KM':'HR'}: <b>${e.hrkm_actual!=null?f0(e.hrkm_actual):'—'}</b>${e.fecha_lectura?' ('+fd(e.fecha_lectura)+')':''}</span>`}</label>`:''}
+   <div class="eqhr"><div><label>Cod. de Equipo</label><div style="position:relative;z-index:6">${eqCombo('f','')}</div></div>
+    <div><label>Hr / Km${e&&e.otro?' (opcional)':''}</label><input type="number" inputmode="numeric" data-k="hr" value="${esc(vF('hr'))}" oninput="chkHr()"></div></div><div id="hrMsg" class="dim"></div><div id="dupAv"></div>
+   ${e&&e.otro?`<label>Descripción del equipo (tipo, marca, modelo, placa)</label><input class="up" data-k="otroDesc" value="${esc(vF('otroDesc'))}">`:''}
+   <label>Fecha</label><input type="date" data-k="fecha" value="${esc(vF('fecha',hoyIso()))}"></div>`;}
+function ckSecHtml(s,si,C){const n=s.i.length,R=C.R,O=S.F._ckOut,ab=C.ab===si,inn=S.F.ch.ckT==='CHECK-IN';
+  const h=s.i.filter(x=>(R[ckK(s.s,x.item)]||{}).v).length,mal=s.i.some(x=>['M','F'].includes((R[ckK(s.s,x.item)]||{}).v));
+  return `<div class="cksc" id="cks${si}"><div class="cksh" onclick="ckAbrir(${si})"><b>${esc(s.s)}</b><em class="${mal?'bad':h===n?'ok':''}">${mal?'⚠ ':''}${h}/${n}</em><span>${ab?'▲':'▼'}</span></div>
+   ${ab?`<div class="cktd"><span onclick="ckTodo(${si},'B')">✓ Resto en B</span><span onclick="ckTodo(${si},'NA')">Toda la sección N/A</span></div>
+    ${s.i.map((x,j)=>{const k=ckK(s.s,x.item),o=R[k]||{},ov=inn&&O&&O.R[k]&&O.R[k].v;
+     return `<div class="ckit"><div class="ckn">${esc(x.item)}</div><div class="ckv">${CKV.map(v=>`<span class="${v} ${o.v===v?'on':''}" onclick="ckMarcar(${si},${j},'${v}')">${CKL[v]||v}</span>`).join('')}</div>
+      ${x.dato?`<div class="ckq"><label>${x.dato==='KG'?'Capacidad (kg)':x.dato==='TN'?'Capacidad (t)':'Cantidad'}</label><input type="number" inputmode="decimal" value="${esc(o.q??'')}" oninput="ckSet(${si},${j},'q',this.value)"></div>`:''}
+      ${ov&&o.v&&ov!==o.v?`<div class="ckcmp">↔ A la salida estaba: ${CKL[ov]||ov}${O.R[k].o?' · '+esc(O.R[k].o):''}</div>`:''}
+      ${['M','R','F'].includes(o.v)?`<label style="margin:6px 0 2px">Observación</label><div class="ckob"><input class="up" value="${esc(o.o||'')}" oninput="ckSet(${si},${j},'o',this.value)"><span onclick="ckFotoObs(${si},${j})" title="Foto de la observación">${icm('CAM',26)}</span></div>`:''}</div>`;}).join('')}`:''}</div>`;}
+function ckIt(si,j){const s=ckSE()[si];return s&&s.i[j]?ckK(s.s,s.i[j].item):null;}
+function ckMarcar(si,j,v){const k=ckIt(si,j);if(!k)return;guardarCampos();const R=ckC().R,o=R[k]||(R[k]={});o.v=o.v===v?null:v;if(!o.v&&!o.q)delete R[k];pintar();}
+function ckSet(si,j,f,v){const k=ckIt(si,j);if(!k)return;const R=ckC().R;(R[k]=R[k]||{})[f]=f==='o'?v.toUpperCase():v;}
+function ckTodo(si,v){const s=ckSE()[si];if(!s)return;guardarCampos();const R=ckC().R;s.i.forEach(x=>{const k=ckK(s.s,x.item),o=R[k]||(R[k]={});if(v==='NA'||!o.v)o.v=v;});pintar();}
+function ckAbrir(si){guardarCampos();const C=ckC();C.ab=C.ab===si?-1:si;pintar();setTimeout(()=>{const h=$('cks'+si);if(h&&C.ab===si)h.scrollIntoView({block:'start'});},0);}
+function ckElegirFoto(lab){S._fotoLab=lab;guardarCampos();const w=document.createElement('div');w.id='lsWrap';
+  w.innerHTML=`<div class="lscard"><div class="lst">${esc(lab)}</div><div class="lsl"><div class="lso" data-a="c">📷 Tomar foto</div><div class="lso" data-a="g">🖼 Elegir de la galería</div></div></div>`;
+  w.onclick=ev=>{const o=ev.target.closest('.lso');w.remove();if(!o)return;if(o.dataset.a==='c')abrirCamara();else $('inFotoG').click();};document.body.appendChild(w);}
+function ckFoto(i){const s=ckSlots()[i];if(s)ckElegirFoto(s[0]);}
+function ckFotoObs(si,j){const s=ckSE()[si];if(s&&s.i[j])ckElegirFoto('OBS · '+s.i[j].item);}
+function ckNeu(i,f,v,re){const N=ckC().neu;if(!N||!N.p[i])return;N.p[i][f]=['b','o'].includes(f)?String(v).toUpperCase():v;if(re){guardarCampos();pintar();}}
+function ckNeuHtml(f,e,C){const {R:NE,ex}=neuEq(e),PP=ex?neuPos(NE):[];
+  if(!C.neu||C.neu.k!==e.cod_sap){C.neu={k:e.cod_sap,p:(PP.length?PP:Array.from({length:4},()=>({o:[]}))).map(q=>({m:(q.o&&q.o[0])||'',b:'',o:'',e:'',psi:'',c:''})),v:{},obs:''};}
+  const N=C.neu;if(!PP.length){const n=+(S.F.ch.ckNeuN||N.p.length);while(N.p.length<n)N.p.push({m:'',b:'',o:'',e:'',psi:'',c:''});N.p.length=n;}
+  const ref=ckNeuRef(e),meds=uniq(NE.flatMap(x=>[x.medida,x.medida2])),MEDS=meds.length?meds:medidasLL();
+  return `<div class="c"><div class="sec">Evaluación de neumáticos <span class="dim">Fo.JJC-EQ-01-09</span></div>
+   <div class="hint">${ex?`Del maestro de llantas: ${NE.map(x=>`${esc(x.cant||'?')} × ${esc(up(x.medida))}`).join(' · ')}`:'Modelo no registrado en el maestro de llantas'}${ref.torque?` · torque ${esc(ref.torque)} N·m`:''}${ref.retiro!=null?` · altura mínima ${esc(ref.retiro)} mm`:''}${ref.presion?` · presión ${esc(ref.presion)} psi`:''}</div>
+   ${PP.length?'':`<label>N° de posiciones</label>${chips('ckNeuN',['2','4','6','8','10','12'],String(N.p.length))}`}
+   <div class="ckneu" style="border:0;padding-bottom:0"><div class="g3 dim" style="font-size:11.5px"><span>Pos.</span><span>Medida</span><span>Marca</span><span>Diseño</span></div><div class="g4 dim" style="font-size:11.5px;margin-top:0"><span></span><span>Estado N/R</span><span>Presión PSI</span><span>Cocada mm</span></div></div>
+   ${N.p.map((t,i)=>{const mo=PP[i]&&PP[i].o.length?PP[i].o:MEDS;return `<div class="ckneu"><div class="g3"><b>P${i+1}</b><select onchange="ckNeu(${i},'m',this.value,1)">${opts(mo,t.m,'')}</select>
+     <input class="up" list="ckMa${i}" value="${esc(t.b)}" oninput="ckNeu(${i},'b',this.value)" onchange="ckNeu(${i},'b',this.value,1)" aria-label="Marca"><input class="up" list="ckDi${i}" value="${esc(t.o)}" oninput="ckNeu(${i},'o',this.value)" aria-label="Diseño"></div>
+     <datalist id="ckMa${i}">${marcasLL(t.m).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="ckDi${i}">${modelosLL(t.b,t.m).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+     <div class="g4"><span></span><select onchange="ckNeu(${i},'e',this.value)">${opts(['N','R'],t.e,'')}</select>
+     <input type="number" inputmode="decimal" value="${esc(t.psi)}" oninput="ckNeu(${i},'psi',this.value)" aria-label="Presión PSI"><input type="number" inputmode="decimal" value="${esc(t.c)}" oninput="ckNeu(${i},'c',this.value)" aria-label="Cocada mm"></div></div>`;}).join('')}
+   <div class="dim" style="font-size:12px">Por posición: medida · marca · diseño / estado (N nuevo, R reencauchado) · presión PSI · cocada actual mm</div>
+   <label>Verificaciones adicionales</label>${CKNV.map((t,i)=>`<label class="ckchk"><input type="checkbox" ${N.v[i]?'checked':''} onchange="S.F.ck.neu.v[${i}]=this.checked">${esc(t)}${i===9&&ref.torque?': '+esc(ref.torque)+' N·m':''}</label>`).join('')}
+   <label>Observaciones de neumáticos</label><textarea class="up" rows="2" oninput="S.F.ck.neu.obs=this.value">${esc(N.obs||'')}</textarea></div>`;}
+Object.assign(P,{
+ CHECKLIST:()=>{const e=eqDe(S.F.eq);
+  if(!(S.CKF||[]).length)return cabCk()+`<div class="c"><div class="warn">⛔ Faltan los formatos de check list. Pide al administrador que ejecute checklist.sql en Supabase y toca Actualizar en Inicio.</div></div>`;
+  if(e&&!aplicaMod('CHECKLIST',e))return cabCk()+noAplica('CHECKLIST',e);
+  if(!e)return cabCk()+`<div class="c dim">Elige el equipo: el formato del check list sale de su tipo.</div>`;
+  const C=ckC();let f=ckFmtF(e);
+  const fsel=e.otro?`<label>Formato</label>${chips('ckF',(S.CKF||[]).map(x=>x.formato))}`:'';
+  if(!f)return cabCk()+`<div class="c">${fsel}<div class="dim" style="margin-top:6px">Elige el formato del check list.</div></div>`;
+  const T=S.F.ch.ckT,inn=T==='CHECK-IN',PE=ckPend().filter(x=>x.cod_sap===e.cod_sap);
+  if(inn&&C.par===undefined&&!C.sin&&PE.length)C.par=PE[0].id;
+  if(!inn&&C.par)C.par=undefined;
+  const par=inn&&C.par?PE.find(x=>x.id===C.par)||{id:C.par}:null;
+  /* valores propuestos al cambiar de tipo o de check-out enlazado */
+  const dk=[T,par&&par.id,e.cod_sap].join('|');if(T&&S.F._ckDef!==dk){S.F._ckDef=dk;
+    if(inn){S.F.ckProc=par?par.proc||'':'';S.F.ckDest=par?par.dest||S.obra||'':S.obra||e.cod_proyec||'';S.F.ckFenv=par?par.fenv||par.fecha||'':'';}
+    else{S.F.ckProc=e.cod_proyec||S.obra||'';S.F.ckDest='';S.F.ckFenv=vF('fecha',hoyIso());}}
+  const SE=ckSecs(f,e),tot=SE.reduce((a,s)=>a+s.i.length,0),hechos=SE.reduce((a,s)=>a+s.i.filter(x=>(C.R[ckK(s.s,x.item)]||{}).v).length,0);
+  const sl=ckSlots();
+  return cabCk()+`<div class="c"><div class="sec">Check list</div>${fsel}
+   <div class="hint">📋 ${esc(f.nombre||f.formato)} · ${esc(f.codigo||'')}${f.revision?' Rev. '+esc(f.revision):''}</div>
+   <label>Tipo de check list</label>${chips('ckT',['CHECK-OUT','CHECK-IN'])}
+   <div class="dim" style="font-size:12.5px;margin-top:4px">CHECK-OUT: el equipo sale de la obra (firma quien entrega) · CHECK-IN: llega a la obra (firma quien recibe).</div>
+   ${inn?(par?`<div class="hint" style="color:#f9a8d4">↔ Check-out del ${fd(par.fecha)}${par.proc||par.dest?` (${esc(par.proc||'—')} → ${esc(par.dest||'—')})`:''}${par.registrado_por?' por '+esc(par.registrado_por):''}: se compara con lo marcado a la salida. <span class="add" style="font-size:13px" onclick="S.F.ck.par=null;S.F.ck.sin=1;S.F._ckOut=null;pintar()">No corresponde</span></div>`
+     :`<div class="dim" style="margin-top:6px">Sin check-out previo: se registra solo la llegada.${PE.length?` <span class="add" style="font-size:13px" onclick="S.F.ck.sin=0;S.F.ck.par=undefined;pintar()">Enlazar con su check-out</span>`:''}</div>`):''}
+   ${T?`<datalist id="ckObras">${obrasAlta().map(o=>`<option value="${esc(o.c)}">${esc(o.n||'')}</option>`).join('')}</datalist>
+   <div class="r2"><div><label>Procedencia</label><input class="up" list="ckObras" data-k="ckProc" value="${esc(vF('ckProc'))}"></div><div><label>Destino</label><input class="up" list="ckObras" data-k="ckDest" value="${esc(vF('ckDest'))}"></div></div>
+   <label>Fecha de envío</label><input type="date" data-k="ckFenv" value="${esc(vF('ckFenv'))}">
+   <label>Nivel de combustible</label>${chips('ckComb',['VACÍO','1/4','1/2','3/4','LLENO'])}
+   ${f.urea!==false?`<label>Nivel de urea</label>${chips('ckUrea',['N/A','1/4','1/2','3/4','LLENO'])}`:''}`:''}</div>
+  ${T?`<div class="ckbar"><b>Inspección · ${hechos} / ${tot} ítems</b> <span class="dim" style="font-size:12px">B bueno · M malo · R regular · F falta · N/A no aplica · PE pendiente de evaluar</span><div><i style="width:${tot?Math.round(hechos/tot*100):0}%"></i></div></div>
+   ${SE.map((s,si)=>ckSecHtml(s,si,C)).join('')}
+   ${ckNeuAplica(f,e)?ckNeuHtml(f,e,C):''}
+   <div class="c nb"><div class="sec">Registro fotográfico</div><div class="ckfot">${sl.map(([l,ob],i)=>{const L=S.F.fotos.filter(x=>x.lab===l);
+     return `<div class="${L.length?'ok':''}" style="${L.length?`background-image:url(${L[L.length-1].url})`:''}" onclick="ckFoto(${i})">${ob?'<em>obligatoria</em>':''}<span>${esc(l)}</span>${L.length?`<i>${L.length}</i>`:''}</div>`;}).join('')}</div>
+    ${S.F.fotos.length?`<div class="cklf">${S.F.fotos.map((x,i)=>`<div style="background-image:url(${x.url})"><i onclick="event.stopPropagation();S.F.fotos.splice(${i},1);guardarCampos();pintar()">✕</i><small>${esc(x.lab||'')}</small></div>`).join('')}</div>`:''}
+    <div class="dim" style="font-size:12.5px;margin-top:6px">Toca un recuadro para tomar la foto (puedes agregar varias). Las fotos de las observaciones se toman con ${icm('CAM',16)} en el ítem.</div></div>
+   <div class="c"><div class="sec">${inn?'Datos de recepción':'Datos de entrega'}</div>
+    <label>Nombre de quien ${inn?'recibe':'entrega'}</label><input class="up" data-k="ckNom" value="${esc(vF('ckNom',up(nomYo())))}">
+    <label>DNI</label><input inputmode="numeric" data-k="ckDni" value="${esc(vF('ckDni',localStorage.getItem('ck_dni')||''))}">
+    <label>Otras observaciones</label><textarea class="up" rows="2" data-k="ckObs">${esc(vF('ckObs'))}</textarea>
+    <div class="dim" style="margin-top:8px">✍ La firma se pide al Guardar; la fecha y la hora se ponen solas.</div></div>`:''}`;},
+ movil:()=>{const A=ckDeObra();
+  return `<div class="c"><h4>Movilizaciones en tránsito</h4><div class="dim" style="margin-bottom:6px">Equipos con CHECK-OUT (salida) que aún no tienen su CHECK-IN (llegada)${S.obra?' · salen de o llegan a '+esc(S.obra):''}. Toca uno para registrar su llegada.</div>
+   ${A.length?A.map(x=>{const e=eqDe(x.cod_sap);return `<div class="row" style="cursor:pointer" onclick="ckLlegada('${esc(x.id)}')"><div><b>${esc(x.cod_sap)}</b>${e?' · '+esc(tipoEq(e)):''}<br><span class="dim">${esc(x.proc||'—')} → ${esc(x.dest||'—')} · salió ${fd(x.fenv||x.fecha)}${x.registrado_por?' · '+esc(x.registrado_por):''}</span></div><span class="pill p-w">Check-in ›</span></div>`;}).join('')
+     :`<div class="dim">${S.online?'No hay equipos en tránsito.':'Sin señal: se muestra lo último descargado. No hay equipos en tránsito.'}</div>`}</div>
+   <button class="btn b-g" onclick="ir('CHECKLIST')">+ Nuevo check list</button>`;}});
+/* ── guardar: arma detalle.ck; devuelve false si falta algo ── */
+function ckDatos(r,e){const f=ckFmtF(e),C=ckC();if(!f){toast(e.otro?'Elige el formato del check list':'No hay formato de check list para este equipo');return false;}
+  const T=S.F.ch.ckT;if(!T){toast('Elige CHECK-OUT (sale) o CHECK-IN (llega)');return false;}
+  const SE=ckSecs(f,e),items=[];let falta=null,sinObs=null;
+  SE.forEach((s,si)=>s.i.forEach(x=>{const o=C.R[ckK(s.s,x.item)]||{};if(!o.v&&falta==null)falta=si;if(['M','R','F'].includes(o.v)&&!String(o.o||'').trim()&&!sinObs)sinObs=[si,x.item];
+    items.push({s:s.s,i:x.item,v:o.v||null,o:up(o.o||'').trim()||null,q:o.q===''||o.q==null?null:Number(o.q),d:x.dato||null});}));
+  if(falta!=null){const n=SE[falta].i.filter(x=>!(C.R[ckK(SE[falta].s,x.item)]||{}).v).length;C.ab=falta;pintar();setTimeout(()=>{const h=$('cks'+falta);if(h)h.scrollIntoView({block:'start'});},0);toast(`Faltan ${n} ítem${n>1?'s':''} por marcar en «${SE[falta].s}»`,4500);return false;}
+  if(sinObs){C.ab=sinObs[0];pintar();toast(`Escribe la observación de «${sinObs[1]}»`,4500);return false;}
+  if(!S.F.ch.ckComb){toast('Elige el nivel de combustible');return false;}
+  const falF=ckLis(f.fotos_oblig).filter(l=>!S.F.fotos.some(x=>x.lab===l));if(falF.length){toast('Falta la foto: '+falF.join(', '),5000);return false;}
+  const nom=up(val('ckNom')||'').trim(),dni=String(val('ckDni')||'').trim();
+  if(!nom){toast('Escribe el nombre de quien '+(T==='CHECK-IN'?'recibe':'entrega'));return false;}
+  if(!/^[0-9A-Za-z]{8,12}$/.test(dni)){toast('Escribe el DNI (8 dígitos)');return false;}
+  localStorage.setItem('ck_dni',dni);
+  let neu=null;const N=C.neu;
+  if(N&&ckNeuAplica(f,e)){const p=N.p.map((x,i)=>({pos:i+1,medida:up(x.m)||null,marca:up(x.b)||null,diseno:up(x.o)||null,estado:x.e||null,psi:x.psi===''||x.psi==null?null:Number(x.psi),cocada:x.c===''||x.c==null?null:Number(x.c)}));
+    if(p.some(x=>x.marca||x.diseno||x.psi!=null||x.cocada!=null)||Object.values(N.v||{}).some(Boolean)||N.obs){neu={p,v:N.v||{},obs:up(N.obs||'')||null,...ckNeuRef(e)};
+      p.forEach(x=>agregarLL(x.medida,x.marca,x.diseno));}}
+  Object.assign(r,{especialidad:(S.col&&S.col.especialidad)||'MECANICO',trabajo:T,sistema:'CHECK LIST',estado_equipo:null,tecnicos:[S.col.codigo]});
+  r.detalle={ck:{fmt:f.formato,fmt_n:f.nombre||null,tit:f.titulo||null,cod:f.codigo||null,rev:f.revision||null,frev:f.fecha_rev||null,urea:f.urea!==false,tipo:T,
+    par:T==='CHECK-IN'?(C.par||null):null,proc:up(val('ckProc')||'')||null,dest:up(val('ckDest')||'')||null,fenv:val('ckFenv')||null,comb:S.F.ch.ckComb||null,urea_n:f.urea!==false?S.F.ch.ckUrea||null:null,
+    items,neu,obs:up(val('ckObs')||'')||null,per:{nom,dni},fl:S.F.fotos.map(x=>x.lab||'')}};
+  return true;}
+/* WhatsApp / vista del mensaje */
+function ckBloques(r,d,B,add){const c=d.ck||{},it=c.items||[],n=v=>it.filter(x=>x.v===v).length;
+  add('Check list',`${c.tipo||r.trabajo}${c.tipo==='CHECK-IN'?' (llegada)':' (salida)'}${c.fmt_n?' · '+c.fmt_n:''}`);
+  add('Movimiento',`${c.proc||'—'} → ${c.dest||'—'}${c.fenv?' · envío '+fd(c.fenv):''}`);
+  add('Combustible',c.comb);if(c.urea_n)add('Urea',c.urea_n);
+  add('Resultado',CKV.map(v=>n(v)?`${CKL[v]||v} ${n(v)}`:'').filter(Boolean).join(' · '));
+  const ob=it.filter(x=>['M','R','F','PE'].includes(x.v));if(ob.length)B.push({k:'Observaciones',lista:ob.map(x=>`${capWA(x.i)} (${CKL[x.v]||x.v})${x.o?': '+capWA(x.o):''}`)});
+  if(c.neu)add('Neumáticos',c.neu.p.filter(x=>x.cocada!=null||x.psi!=null).map(x=>`P${x.pos}${x.cocada!=null?' '+x.cocada+' mm':''}${x.psi!=null?' '+x.psi+' psi':''}`).join(' · ')||'evaluados');
+  add('Otras observaciones',capWA(c.obs));
+  if(c.per)add(c.tipo==='CHECK-IN'?'Recibe':'Entrega',`${tcN(c.per.nom)} · DNI ${c.per.dni}`);}
+/* ── informe PDF: check-out y check-in en un solo documento (formato Fo.JJC-EQ-01-07) ── */
+async function armarPDFck(r){
+  const conVal=x=>{if(!x)return x;const sv=(S.VALX&&S.VALX[x.id])||(S.VAL&&S.VAL[x.id]);return sv?{...x,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs}:x;};
+  const c0=(r.detalle||{}).ck||{};let OUT=null,INN=null;
+  if(c0.tipo==='CHECK-IN'){INN=r;OUT=c0.par?await ckReg(c0.par):null;}else{OUT=r;INN=await ckIn(r.id);}
+  await valFresca([OUT&&OUT.id,INN&&INN.id]);OUT=conVal(OUT);INN=conVal(INN);
+  const base=INN||OUT,cO=OUT?(OUT.detalle||{}).ck||{}:{},cI=INN?(INN.detalle||{}).ck||{}:{},c=(base.detalle||{}).ck||{};
+  const {jsPDF}=await cargarJsPDF(),doc=new jsPDF({unit:'mm',format:'a4'});
+  const e=eqDe(base.cod_sap)||{},km=e.contador==='Km',W=210,M=10,CW=W-2*M,NV=[31,58,95],GR=[150,160,172],FO=[238,242,246],TX=[31,41,51],T=pdfTxt,LIM=297-12;
+  const id8=String(base.id||'').slice(0,8).toUpperCase();let y=0;
+  const fuente=(t,sz,col)=>{doc.setFont('helvetica',t);doc.setFontSize(sz);doc.setTextColor(...(col||TX));};
+  const borde=()=>{doc.setDrawColor(...GR);doc.setLineWidth(0.2);};
+  const LG=S.LOGO&&/^data:image\/(png|jpe?g)/.test(S.LOGO)?await new Promise(ok=>{const im=new Image();im.onload=()=>ok({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>ok(null);im.src=S.LOGO;}):null;
+  const fh=v=>{const x=new Date(v);if(!v||isNaN(x))return '';const z=n=>String(n).padStart(2,'0');return `${z(x.getDate())}/${z(x.getMonth()+1)}/${String(x.getFullYear()).slice(2)} ${z(x.getHours())}:${z(x.getMinutes())}`;};
+  const enc=(tit,sub,cod,rev,fec)=>{
+    if(LG&&LG.w&&LG.h){const k=Math.min(38/LG.w,16/LG.h),lw=LG.w*k,lh=LG.h*k;try{doc.addImage(S.LOGO,/png/.test(S.LOGO.slice(0,20))?'PNG':'JPEG',M,9+(16-lh)/2,lw,lh,'LOGO');}catch(_){}}
+    else{borde();doc.rect(M,9,38,16);fuente('normal',7,[107,117,128]);doc.text('ESPACIO PARA',M+19,16,{align:'center'});doc.text('LOGO',M+19,19.5,{align:'center'});}
+    const cx=M+40+(CW-40-46)/2;fuente('bold',14,NV);doc.text(T(tit),cx,15,{align:'center'});
+    if(sub){fuente('bold',7,NV);doc.text(doc.splitTextToSize(T(sub),CW-40-50).slice(0,2),cx,19.5,{align:'center'});}
+    const X=W-M-46;[['CÓDIGO',cod],['REVISIÓN',rev],['FECHA',fec],['PÁGINA','']].forEach((q,i)=>{const Y=9+i*4.2;borde();doc.rect(X,Y,16,4.2);doc.rect(X+16,Y,30,4.2);
+      fuente('bold',6.2,NV);doc.text(T(q[0]),X+1.2,Y+3);fuente('normal',6.2,[90,100,112]);doc.text(T(q[1]||''),X+17.2,Y+3);});
+    y=28;};
+  const encCk=()=>enc('CHECK LIST',c.tit||cO.tit||'',c.cod||'Fo.JJC-EQ-01-07',c.rev||'01',c.frev||'');
+  /* celdas etiqueta: valor */
+  const celdas=(fila,h)=>{const w=CW/fila.length;fila.forEach(([k,v],i)=>{const X=M+i*w;borde();doc.rect(X,y,w,h);fuente('bold',6.6,NV);doc.text(T(k+':'),X+1.2,y+h/2+1.1);
+      const kw=doc.getTextWidth(T(k+':'))+2;fuente('normal',7.6);doc.text(doc.splitTextToSize(T(v==null||v===''?'—':String(v)),w-kw-2)[0]||'',X+kw,y+h/2+1.1);});y+=h;};
+  encCk();
+  celdas([['Procedencia',c.proc||cO.proc],['Destino',c.dest||cO.dest],['Fecha envío',fd(c.fenv||cO.fenv)]],5.4);
+  celdas([['Equipo',e.equipo||((base.detalle||{}).otro||{}).desc],['Código SAP',base.cod_sap],['Proyecto',base.obra]],5.4);
+  celdas([['Marca',e.marca],['Modelo',e.modelo],['Placa / serie',e.serie_placa]],5.4);
+  celdas([['Capacidad',e.capacidad],['Propietario / proveedor',e.propietario],['N° reg.',id8]],5.4);
+  y+=1.5;fuente('normal',6.6,[75,85,99]);doc.text(T('Abreviaturas: (B) Bueno · (M) Malo · (R) Regular · (F) Falta · (N/A) No aplica · (PE) Pendiente de evaluar'),M,y+2.5);y+=4;
+  /* columnas: descripción + 6 de salida + 6 de llegada */
+  const vw=5.1,dw=CW-12*vw,xo=M+dw,xi=M+dw+6*vw;
+  const cab2=()=>{doc.setFillColor(...NV);doc.rect(M,y,CW,4.6,'F');fuente('bold',6.8,[255,255,255]);doc.text('DESCRIPCIÓN DE COMPONENTES',M+1.5,y+3.2);
+      doc.text('CHECK-OUT · SALIDA',xo+3*vw,y+3.2,{align:'center'});doc.text('CHECK-IN · LLEGADA',xi+3*vw,y+3.2,{align:'center'});y+=4.6;
+      doc.setFillColor(...FO);doc.rect(M,y,CW,3.8,'F');borde();doc.rect(M,y,CW,3.8);fuente('bold',6,NV);
+      CKV.forEach((v,i)=>{doc.text(CKL[v]||v,xo+i*vw+vw/2,y+2.8,{align:'center'});doc.text(CKL[v]||v,xi+i*vw+vw/2,y+2.8,{align:'center'});});
+      for(let i=0;i<=12;i++){doc.line(xo+i*vw,y,xo+i*vw,y+3.8);}y+=3.8;};
+  const salto=h=>{if(y+h>LIM){doc.addPage();encCk();cab2();return true;}return false;};
+  /* datos de salida y llegada */
+  const dRow=(k,a,b)=>{borde();doc.rect(M,y,dw,4.4);doc.rect(xo,y,6*vw,4.4);doc.rect(xi,y,6*vw,4.4);fuente('bold',6.8,NV);doc.text(T(k),M+1.5,y+3.1);
+      fuente('normal',7.2);doc.text(T(a||'—'),xo+3*vw,y+3.1,{align:'center'});doc.text(T(b||'—'),xi+3*vw,y+3.1,{align:'center'});y+=4.4;};
+  cab2();
+  const hrT=x=>x&&x.hrkm!=null?f0(x.hrkm)+(km?' km':' h'):'';
+  dRow('Fecha',OUT?`${fd(OUT.fecha)} ${String(OUT.hora_ini||'').slice(0,5)}`:'',INN?`${fd(INN.fecha)} ${String(INN.hora_ini||'').slice(0,5)}`:'');
+  dRow(km?'Kilometraje':'Horómetro / Km',hrT(OUT),hrT(INN));
+  dRow('Nivel de combustible',cO.comb,cI.comb);
+  if(c.urea!==false&&(cO.urea!==false||cI.urea!==false))dRow('Nivel de urea',cO.urea_n,cI.urea_n);
+  /* ítems: orden del reporte más reciente; los que solo tiene el otro van al final de su sección */
+  const mO=new Map((cO.items||[]).map(x=>[ckK(x.s,x.i),x])),mI=new Map((cI.items||[]).map(x=>[ckK(x.s,x.i),x]));
+  const ord=[];const vis=new Set();[...(c===cI?cI.items||[]:cO.items||[]),...(c===cI?cO.items||[]:cI.items||[])].forEach(x=>{const k=ckK(x.s,x.i);if(!vis.has(k)){vis.add(k);ord.push(x);}});
+  const secs=[];const ms=new Map();ord.forEach(x=>{let g=ms.get(x.s);if(!g){g={s:x.s,i:[]};ms.set(x.s,g);secs.push(g);}g.i.push(x);});
+  const COLV={B:[21,128,61],R:[180,120,0],M:[185,28,28],F:[185,28,28],NA:[90,100,112],PE:[90,100,112]};
+  const tick=(X,Y,v)=>{doc.setDrawColor(...(COLV[v]||TX));doc.setLineWidth(0.45);doc.line(X+1.3,Y+2,X+2.2,Y+2.9);doc.line(X+2.2,Y+2.9,X+3.8,Y+0.9);};
+  const qT=x=>x&&x.q!=null?(x.d==='KG'?` · ${x.q} kg`:x.d==='TN'?` · ${x.q} t`:` · Cant. ${x.q}`):'';
+  secs.forEach(g=>{salto(8.2);doc.setFillColor(226,232,240);doc.rect(M,y,CW,4,'F');borde();doc.rect(M,y,CW,4);fuente('bold',7,NV);doc.text(T(up(g.s)),M+1.5,y+2.9);y+=4;
+    g.i.forEach(x=>{const k=ckK(x.s,x.i),a=mO.get(k),b=mI.get(k);fuente('normal',6.8);const L=doc.splitTextToSize(T(x.i+(qT(b)||qT(a))),dw-3).slice(0,2),h=L.length>1?6.4:3.9;salto(h);
+      borde();doc.rect(M,y,dw,h);for(let i=0;i<12;i++)doc.rect(xo+i*vw,y,vw,h);fuente('normal',6.8);doc.text(L,M+1.5,y+2.8);
+      [[a,xo],[b,xi]].forEach(([q,x0])=>{if(!q||!q.v)return;const i=CKV.indexOf(q.v);if(i>=0)tick(x0+i*vw,y+(h-3.9)/2,q.v);});y+=h;});});
+  /* observaciones */
+  const obsL=cc=>{const L=(cc.items||[]).filter(x=>['M','R','F','PE'].includes(x.v)).map(x=>`• ${oracion(capWA(x.i))} (${CKL[x.v]||x.v})${x.o?': '+oracion(capWA(x.o)):''}`);if(cc.obs)L.push('• '+oracion(capWA(cc.obs)));return L.length?L.join('\n'):'Sin observaciones.';};
+  const ow=(CW-3)/2;fuente('normal',7.2);const lo=doc.splitTextToSize(T(OUT?obsL(cO):'—'),ow-3),li=doc.splitTextToSize(T(INN?obsL(cI):'—'),ow-3),ho=Math.max(lo.length,li.length)*3.2+8;
+  if(y+3+ho>LIM){doc.addPage();encCk();}y+=3;
+  [[lo,'OBSERVACIONES (CHECK-OUT · SALIDA)',M],[li,'OBSERVACIONES (CHECK-IN · LLEGADA)',M+ow+3]].forEach(([L,t,X])=>{doc.setFillColor(...NV);doc.rect(X,y,ow,4.4,'F');fuente('bold',6.8,[255,255,255]);doc.text(T(t),X+1.5,y+3.1);
+    borde();doc.rect(X,y+4.4,ow,ho-4.4);fuente('normal',7.2);doc.text(L,X+1.5,y+7.6);});y+=ho+2;
+  /* acta y firmas */
+  const FH=30;if(y+8+FH>LIM){doc.addPage();encCk();}
+  fuente('normal',7,[75,85,99]);doc.text(doc.splitTextToSize(T('En señal de conformidad se firma la presente acta de entrega y recepción del equipo, documento válido para cualquier aclaración o reclamo futuro por ambas partes.'),CW),M,y+3);y+=8;
+  const vs=base.val_sup&&base.val_sup.estado==='VALIDADO'?base.val_sup:base.val_jefe&&base.val_jefe.estado==='VALIDADO'?base.val_jefe:null;
+  const per=(x,cc)=>x?{nom:tcN((cc.per||{}).nom||nomPers(x.registrado_por||'')[1]||x.registrado_por||''),dni:(cc.per||{}).dni||'',fh:fh(x.created_local||x.created_at)||(fd(x.fecha)+' '+String(x.hora_ini||'').slice(0,5)).trim(),f:firmaImg(x.firma)}:null;
+  const B3=[['DATOS DE ENTREGA (CHECK-OUT)',per(OUT,cO)],['DATOS DE RECEPCIÓN (CHECK-IN)',per(INN,cI)],['V°B° SUPERVISOR / JEFE DE EQUIPOS',vs?{nom:tcN(vs.nombre||''),dni:vs.codigo||'',fh:vs.fh||'',f:vs.firma?firmaImg(vs.firma):null,val:1}:null]];
+  const bw=CW/3;B3.forEach(([t,p],j)=>{const X=M+j*bw;doc.setFillColor(...FO);doc.rect(X,y,bw,5,'F');borde();doc.rect(X,y,bw,5);doc.rect(X,y+5,bw,FH-5);fuente('bold',6.8,NV);doc.text(T(t),X+bw/2,y+3.5,{align:'center'});
+    if(!p)return;if(p.f){const fw=Math.min(34,bw-8),hh=Math.min(11,fw*p.f.h/p.f.w);doc.addImage(p.f.url,'PNG',X+(bw-fw)/2,y+6,fw,hh);}
+    const col=[21,128,61],st=p.val?'VALIDADO':p.f?'FIRMADO':'';if(st){fuente('bold',6.8,col);const sw=doc.getTextWidth(st)+4;doc.setDrawColor(...col);doc.setLineWidth(0.35);doc.roundedRect(X+(bw-sw)/2,y+17.6,sw,4,0.8,0.8,'S');doc.text(st,X+bw/2,y+20.5,{align:'center'});}
+    fuente('normal',6.6,[55,65,81]);doc.text(T(p.nom||'—'),X+bw/2,y+24.4,{align:'center'});doc.text(T([p.val?p.dni:p.dni?'DNI '+p.dni:'',p.fh].filter(Boolean).join(' · ')),X+bw/2,y+27.6,{align:'center'});});
+  y+=FH;
+  /* hoja de neumáticos (una por cada reporte que la tenga) */
+  const mar=S.NEU&&S.NEU.mar||[],cNueva=(m,b)=>{const L=mar.filter(x=>nrmK(x.medida)===nrmK(m)&&nrmK(x.marca)===nrmK(b)&&x.cocada_nueva!=null);return L.length?L.reduce((a,x)=>a+ +x.cocada_nueva,0)/L.length:null;};
+  for(const [x,cc,et] of [[OUT,cO,'DESMOVILIZACIÓN (CHECK-OUT · SALIDA)'],[INN,cI,'MOVILIZACIÓN (CHECK-IN · LLEGADA)']]){const N=cc.neu;if(!x||!N)continue;
+    doc.addPage();enc('EVALUACIÓN DE NEUMÁTICOS','','Fo.JJC-EQ-01-09','05',c.frev||'');
+    celdas([['Procedencia',cc.proc],['Destino',cc.dest],['Fecha envío',fd(cc.fenv)]],5.4);celdas([['Equipo',e.equipo],['Código SAP',x.cod_sap],['Fecha',fd(x.fecha)]],5.4);
+    celdas([[km?'Kilometraje':'Horómetro',hrT(x)],['Tipo de intervención',et]],5.4);y+=3;
+    const cols=[['POS.',10],['MEDIDA',28],['MARCA',30],['DISEÑO',30],['ESTADO',14],['PRESIÓN PSI',18],['COCADA ACTUAL',20],['COCADA NUEVA',20],['% DESG.',CW-170]];
+    const fila=(L,hd)=>{let X=M;L.forEach((v,i)=>{const w=cols[i][1];if(hd){doc.setFillColor(...FO);doc.rect(X,y,w,6,'F');}borde();doc.rect(X,y,w,hd?6:5);fuente(hd?'bold':'normal',hd?6:7.2,hd?NV:TX);
+      doc.text(doc.splitTextToSize(T(String(v??'')),w-2).slice(0,2),X+w/2,y+(hd?2.6:3.5),{align:'center'});X+=w;});y+=hd?6:5;};
+    fila(cols.map(q=>q[0]),1);
+    N.p.forEach(q=>{const nu=cNueva(q.medida,q.marca),dg=nu&&q.cocada!=null?Math.max(0,Math.round((nu-q.cocada)/nu*100))+' %':'';fila([q.pos,q.medida,q.marca,q.diseno,q.estado,q.psi,q.cocada,nu!=null?Math.round(nu*10)/10:'',dg]);});
+    fuente('normal',6.6,[75,85,99]);doc.text('Estado: N = nuevo · R = reencauchado',M,y+3.4);y+=6;
+    fuente('bold',8,NV);doc.text('VERIFICACIONES ADICIONALES',M,y+3);y+=5;
+    CKNV.forEach((t,i)=>{const on=!!(N.v||{})[i];doc.setDrawColor(...NV);doc.setLineWidth(0.3);doc.rect(M,y,3.4,3.4);if(on){doc.setLineWidth(0.5);doc.line(M+.7,y+1.8,M+1.5,y+2.7);doc.line(M+1.5,y+2.7,M+2.8,y+.8);}
+      fuente('normal',7.6);doc.text(T(`${i+1}. ${t}${i===9&&N.torque?': '+N.torque+' N·m':''}`),M+5,y+2.8);y+=4.6;});
+    y+=2;fuente('bold',7.6,NV);doc.text(T(`ALTURA MÍNIMA (COCADA DE RETIRO): ${N.retiro!=null?N.retiro+' mm':'—'}${N.presion?' · PRESIÓN ESTÁNDAR: '+N.presion+' psi':''}`),M,y+3);y+=6;
+    fuente('bold',7.6,NV);doc.text('OBSERVACIONES:',M,y+3);fuente('normal',7.6);doc.text(doc.splitTextToSize(T(N.obs?oracion(capWA(N.obs)):'—'),CW-26),M+25,y+3);y+=8;}
+  /* registro fotográfico: fotos de la salida y de la llegada con su rótulo */
+  const fotosR=async x=>{if(!x)return [];const it=S.COLA.find(q=>q.id===x.id),lab=((x.detalle||{}).ck||{}).fl||[];let L=(it&&it.fotos||[]).filter(Boolean);
+    if(!L.length&&(x.fotos||[]).length&&S.online)L=(await Promise.all(x.fotos.map(f=>sb.storage.from('pdm-fotos').download(f).then(q=>q.data).catch(()=>null))));return L.map((b,i)=>({b,l:lab[i]||''})).filter(q=>q.b);};
+  const FT=[...(await fotosR(OUT)).map(q=>({...q,p:'SALIDA'})),...(await fotosR(INN)).map(q=>({...q,p:'LLEGADA'}))];
+  if(FT.length){const fw=(CW-4)/2,fhh=66;let k=0;
+    for(const q of FT){if(k%6===0){doc.addPage();enc('REGISTRO FOTOGRÁFICO','',c.cod||'Fo.JJC-EQ-01-07',c.rev||'01',c.frev||'');}
+      const X=M+(k%2)*(fw+4),Y=y+Math.floor((k%6)/2)*(fhh+9);const u=await imgCover(q.b,fw/fhh,1200);borde();doc.rect(X,Y,fw,fhh+6);if(u)doc.addImage(u,'JPEG',X+.3,Y+.3,fw-.6,fhh-.3);
+      doc.line(X,Y+fhh,X+fw,Y+fhh);fuente('bold',7.2,NV);doc.text(T(`${q.p} · ${up(q.l||'FOTO '+(k+1))}`).slice(0,70),X+2,Y+fhh+4.2);k++;}}
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);fuente('normal',6.2,[90,100,112]);doc.text(`${i} de ${n}`,W-M-46+17.2,9+3*4.2+3);
+    fuente('normal',6,[150,160,172]);doc.text(T(`Registrado en App REPORTE${OUT?' · salida: '+(OUT.registrado_por||''):''}${INN?' · llegada: '+(INN.registrado_por||''):''}`),M,292);doc.text(T('Reg. '+id8),W-M,292,{align:'right'});}
+  return new File([doc.output('blob')],nomPDF(base),{type:'application/pdf'});}
+const MODN={MECANICO:'Reporte mecánico',LUBRICACION:'Lubricación',LLANTAS:'Llantas',GETS:'GETs',MNTTO_PREV:'Mntto preventivo',PENDIENTE:'Pendiente',CHECKLIST:'Check list'};
 const modN=r=>MODN[r.modulo]||r.modulo||'';
 
 /* ═══════════════════════ ALTA / INGRESO ═══════════════════════ */
@@ -1366,6 +1680,7 @@ async function guardar(){
   if(!e)return toast('Elige el equipo');
   if(NO_APL[mod]&&!aplicaMod(mod,e))return toast(NO_APL[mod]);
   if(e.otro&&!up(val('otroDesc')))return toast('Describe el equipo (tipo, marca, modelo o placa)');
+  if(mod==='CHECKLIST')S.F.tec=[S.col.codigo];   // check list: lo firma quien lo llena
   if(!S.F.tec.length)return toast('Elige al menos un técnico');
   const fecha=val('fecha')||hoyIso();
   let hr=val('hr')===''||val('hr')==null?null:Number(val('hr')), hrPanel=null;
@@ -1409,16 +1724,17 @@ async function guardar(){
   else if(mod==='MNTTO_PREV'){const T=MV('TAREA_PM');Object.assign(r,{especialidad:'MECANICO',trabajo:S.F.ch.pm||null,sistema:'MNTTO PREVENTIVO',insumos:insL});
     r.detalle={pm:S.F.ch.pm||null,tareas:T.filter((_,i)=>S.F.tar[i])};if(!r.trabajo)return toast('Elige el tipo de PM');}
   else if(mod==='PENDIENTE'){Object.assign(r,{trabajo:'PENDIENTE',estado_equipo:S.F.ch.estado});if(!r.backlog)return toast('Describe el pendiente');}
+  else if(mod==='CHECKLIST'){if(!ckDatos(r,e))return;}
   // evitar duplicados: mismo equipo, fecha, módulo y trabajo con alguno de los mismos técnicos
   const igual=x=>x.id!==(S.F._edit||r.id)&&x.cod_sap===r.cod_sap&&x.fecha===r.fecha&&x.modulo===r.modulo&&(x.trabajo||'')===(r.trabajo||'')&&(x.tecnicos||[]).some(t=>r.tecnicos.includes(t));
   let dup=S.COLA.map(x=>x.reg).find(igual)||S.REC.find(igual);
   if(!dup&&S.online){try{const {data}=await sb.from('pdm_registros').select('id,cod_sap,fecha,modulo,trabajo,tecnicos,registrado_por,hora_ini').eq('cod_sap',r.cod_sap).eq('fecha',r.fecha).eq('modulo',r.modulo).eq('anulado',false).limit(20);dup=(data||[]).find(igual);}catch(_){}}
   if(S.F._edit||e.otro)dup=null;
   if(dup&&!confirm(`⚠ Ya existe un registro parecido:\n\n${r.cod_sap} · ${fd(r.fecha)} · ${modN(r)} · ${r.trabajo||''}\nRegistrado por ${dup.registrado_por||'—'} con técnicos ${(dup.tecnicos||[]).join(', ')}${dup.hora_ini?' a las '+String(dup.hora_ini).slice(0,5):''}.\n\nSi fue el mismo trabajo, NO lo vuelvas a registrar (un registro sirve para todos los técnicos).\n\n¿Es un trabajo distinto y quieres guardarlo igual?`))return;
-  r.estado_equipo=r.estado_equipo||S.F.ch.estado||'OPERATIVO';
+  if(mod!=='CHECKLIST')r.estado_equipo=r.estado_equipo||S.F.ch.estado||'OPERATIVO';
   if(['MECANICO','LLANTAS','GETS','PENDIENTE'].includes(mod))r.origen_falla=S.F.ch.origen||null;
   if(e.otro)r.detalle={...(r.detalle||{}),otro:{desc:up(val('otroDesc'))}};
-  if(!prepararParada(r))return;const parNueva=r._parada||null;delete r._parada;
+  if(mod!=='CHECKLIST'&&!prepararParada(r))return;const parNueva=r._parada||null;delete r._parada;
   if(S.F._concl||S.F._reco)r.detalle={...(r.detalle||{}),conclusion:S.F._concl||null,recomendacion:S.F._reco||null};
   if(S.F._crpdf!=null)r.detalle={...(r.detalle||{}),cr_pdf:S.F._crpdf};
   if(!(await pedirFirma()))return;r.firma=firmaTxt()||null;
@@ -1485,7 +1801,7 @@ const capWA=s=>{s=String(s||'').trim();if(!s)return '';let primero=true;
     let o=(/\d/.test(w)||ACR_WA.has(nucleo.toUpperCase()))?w:w.toLowerCase();
     if(TILDE_WA[nucleo.toUpperCase()])o=o.replace(nucleo.toLowerCase(),TILDE_WA[nucleo.toUpperCase()]);
     if(primero){primero=false;o=o.charAt(0).toUpperCase()+o.slice(1);}return o;}).join('');};
-const TIT_WA={MECANICO:'REPORTE MECÁNICO',LUBRICACION:'LUBRICACIÓN',LLANTAS:'LLANTAS (NEUMÁTICOS)',GETS:'HERRAMIENTAS DE CORTE (GETS)',MNTTO_PREV:'MANTENIMIENTO PREVENTIVO (PM)',PENDIENTE:'PENDIENTE REGISTRADO'};
+const TIT_WA={MECANICO:'REPORTE MECÁNICO',LUBRICACION:'LUBRICACIÓN',LLANTAS:'LLANTAS (NEUMÁTICOS)',GETS:'HERRAMIENTAS DE CORTE (GETS)',MNTTO_PREV:'MANTENIMIENTO PREVENTIVO (PM)',PENDIENTE:'PENDIENTE REGISTRADO',CHECKLIST:'CHECK LIST DE MOVILIZACIÓN'};
 /* datos del reporte en bloques {k:título, v:texto} o {k, lista:[…]}: los usa el mensaje de WhatsApp y el informe PDF */
 function itemsInf(r){
   const e=eqDe(r.cod_sap)||{}, d=r.detalle||{}, B=[];
@@ -1498,7 +1814,8 @@ function itemsInf(r){
   add('Modo de falla',capWA(d.modo_falla));
   add('Causa raíz',capWA(d.causa_raiz));
   if(r.modulo==='MNTTO_PREV')add('Mantenimiento',capWA(r.trabajo));
-  else if(r.modulo!=='PENDIENTE')add('Trabajo realizado',capWA(r.trabajo));
+  else if(r.modulo!=='PENDIENTE'&&r.modulo!=='CHECKLIST')add('Trabajo realizado',capWA(r.trabajo));
+  if(r.modulo==='CHECKLIST')ckBloques(r,d,B,add);
   if(d.trabajo_desc)add('Descripción del trabajo',capWA(d.trabajo_desc));
   if(r.modulo==='LLANTAS'){(d.posiciones||[]).forEach(q=>B.push({k:'P'+q.pos,v:`${[q.medida,q.marca,q.modelo].filter(Boolean).join(' · ')}${q.cocada!=null?' · cocada '+q.cocada+' mm':''}${q.presion!=null?' · '+q.presion+' psi':''}`}));
     const c=d.cambio;if(c&&(c.marca||c.medida||c.diseno||c.serie||c.pos))B.push({k:`Llanta nueva P${c.pos||'?'}`,v:`${[c.marca,c.medida,c.diseno,c.estado].filter(Boolean).join(' · ')}${c.serie?' · S/N '+c.serie:''}`});}
@@ -1507,7 +1824,7 @@ function itemsInf(r){
   if(r.insumos&&r.insumos.length)add(r.modulo==='GETS'?'Repuestos':'Insumos',r.insumos.map(x=>{const u=String(x.u||'');return `${capWA(x.n)}${x.q!=null&&x.q!==''?' × '+x.q+(u?' '+(/^[A-Z]{2,}$/.test(u)?u.toLowerCase():u):''):''}`;}).join(', '));
   add('Observación',capWA(r.observacion));
   const C=[];   // cierre
-  C.push({k:'Estado final',v:r.estado_equipo||'—'});
+  if(r.modulo!=='CHECKLIST')C.push({k:'Estado final',v:r.estado_equipo||'—'});
   C.push({k:'Técnicos',v:(r.tecnicos||[]).map(c=>esOtroTec(c)?nombreOtro(c)+' (externo)':c).join(', ')});
   const p=d.parada;
   if(p){if(p.fin){const m=Math.max(0,Math.round((new Date(p.fin)-new Date(p.inicio))/60000));C.push({k:'Parada',v:`${fhTxt(p.inicio)} → ${fhTxt(p.fin)} (${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} h)`});}
@@ -1612,7 +1929,7 @@ function firmaImg(t){if(!t)return null;const pts=t.split(/[ |]/).map(p=>+String(
     if(P.length<2)return;x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0]*k,q[1]*k):x.moveTo(q[0]*k,q[1]*k));x.stroke();});
   return {url:c.toDataURL('image/png'),w:300,h:H};}
 const pdfTxt=v=>String(v==null?'':v).replace(/→/g,'–').replace(/[^\x09\x0A\x20-\x7E\xA0-\xFF–—‘’“”•…]/g,'').trim();
-const nomPDF=r=>`Informe_${String(r.cod_sap||'').replace(/[^\w-]/g,'')}_${fd(r.fecha).replace(/\//g,'-')}_${String(r.hora_ini||'').slice(0,5).replace(':','')}.pdf`;
+const nomPDF=r=>`${r.modulo==='CHECKLIST'?'CheckList_'+((r.detalle||{}).ck||{}).tipo+'_':'Informe_'}${String(r.cod_sap||'').replace(/[^\w-]/g,'')}_${fd(r.fecha).replace(/\//g,'-')}_${String(r.hora_ini||'').slice(0,5).replace(':','')}.pdf`;
 /* ── Conclusión y recomendación: se arman solas con los datos del reporte (reglas, sin costo); el técnico puede editarlas ── */
 const RECO_CAT={'DESGASTE':'Programar el reemplazo preventivo del componente según sus horas de vida útil y revisar los componentes vecinos en el próximo PM.',
   'MANTENIMIENTO':'Revisar el cumplimiento del plan de mantenimiento preventivo del equipo (frecuencias, ajustes y lubricación).',
@@ -1769,6 +2086,7 @@ const nomPers=c=>{if(esOtroTec(c))return ['EXTERNO',nombreOtro(c),'Externo'];con
    3.2 Repuestos · 4 Firmas y validación (al pie de cada hoja) · 5 Registro fotográfico · 6 Conclusión y recomendación).
    Títulos en MAYÚSCULAS; textos de los recuadros en tipo oración. */
 async function armarPDF(r){
+  if(r.modulo==='CHECKLIST')return armarPDFck(r);
   /* firmas de validación siempre al día: con señal se leen de la base antes de armar (el celular del técnico puede tener una copia antigua) */
   const conVal=x=>{const sv=(S.VALX&&S.VALX[x.id])||(S.VAL&&S.VAL[x.id]);return sv?{...x,val_estado:sv.val_estado,val_sup:sv.val_sup,val_jefe:sv.val_jefe,val_obs:sv.val_obs}:x;};
   const PR=await buscarPar(r);await valFresca([r.id,PR&&PR.ini.id,PR&&PR.fin.id]);
