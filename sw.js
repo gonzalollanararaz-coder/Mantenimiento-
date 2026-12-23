@@ -1,7 +1,7 @@
 /* Service Worker — Maestro de Equipos UDE
    Guarda la app en el navegador para que abra sin internet.
    Los datos NO se guardan aquí: eso lo maneja IndexedDB en cada página. */
-const CACHE = 'gllr-app-v79';
+const CACHE = 'gllr-app-v80';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -30,6 +30,8 @@ const ARCHIVOS = [
   './iconos/inoperativos.webp',
   './iconos/pendientes.webp',
   './iconos/seguimiento.webp',
+  './iconos/checklist.webp',
+  './iconos/movilizaciones.webp',
   './iconos/envios.webp',
   './iconos/camara.webp',
   './iconos/galeria.webp',
