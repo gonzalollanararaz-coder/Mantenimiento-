@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.221226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.231226-1" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -307,16 +307,15 @@ select.hsel{font-size:19px;font-weight:700;text-align:center}
 /* inicio y ficha */
 .topo{display:flex;gap:12px;align-items:flex-end;margin-bottom:6px}.topo select.obra{font-size:17px;padding:9px 10px}
 .lblc{font-size:13px;font-weight:800;color:var(--am);text-transform:uppercase;letter-spacing:.07em;margin:16px 2px 8px}
-.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.act{background:var(--card);border:1px solid #262c33;border-radius:16px;padding:14px 4px 12px;text-align:center;font-size:14.5px;font-weight:700;color:#dfe4e9;cursor:pointer;user-select:none}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.act{background:var(--card);border:1px solid #262c33;border-radius:12px;padding:8px 2px 7px;text-align:center;font-size:12px;line-height:1.2;font-weight:700;color:#dfe4e9;cursor:pointer;user-select:none}
 .act{position:relative}.act.curso{border-color:var(--am);box-shadow:0 0 10px rgba(255,194,14,.25)}
-.encurso{position:absolute;top:6px;right:6px;background:var(--am);color:#1c1500;font-size:10.5px;font-weight:900;border-radius:6px;padding:2px 6px;letter-spacing:.03em}
+.encurso{position:absolute;top:-7px;right:4px;background:var(--am);color:#1c1500;font-size:8.5px;font-weight:900;border-radius:5px;padding:1px 4px;letter-spacing:.02em}
 .dupav{margin-top:8px;background:#3d1717;border:1px solid #7f1d1d;border-radius:10px;padding:9px 11px;color:#fecaca;font-size:14.5px}.dupav b{color:#fca5a5;display:block;margin-bottom:3px}.dupav span{color:#fde68a}.dupav small{display:block;color:#f3b4b4;margin-top:4px}
 .b-r{background:#7f1d1d;color:#fff;border:1px solid #b91c1c}
 .act:active{background:#262c33;transform:scale(.98)}
-.act .al{display:block;font-size:11.5px;line-height:1.25;padding:0 2px}
-.act .ic{width:66px;height:62px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
-.act .ic img{width:60px;height:60px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.act .ic{width:44px;height:42px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center}
+.act .ic img{width:40px;height:40px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .lin{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid #262c33;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
 .lin .li-ic{width:40px;height:40px;border-radius:50%;background:#2b323a;display:flex;align-items:center;justify-content:center;flex-shrink:0}.lin .li-ic svg{width:22px;height:22px;fill:var(--am)}
 .lin .li-ic.im,.linino .li-ic.im{background:none!important;border-radius:0}.lin .li-ic img{width:40px;height:40px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
@@ -613,10 +612,9 @@ const IC={
 // íconos 3D (carpeta iconos/, 192 px, fondo transparente). PENDIENTE = registrar uno; PENDS = lista de pendientes (Consultar)
 const ICO={MECANICO:'iconos/mecanico.webp',LUBRICACION:'iconos/lubricacion.webp',LLANTAS:'iconos/llantas.webp',GETS:'iconos/gets.webp',MNTTO_PREV:'iconos/pm.webp',PENDIENTE:'iconos/pendiente.webp',FICHA:'iconos/ficha.webp',INO:'iconos/inoperativos.webp',PENDS:'iconos/pendientes.webp',SEG:'iconos/seguimiento.webp',ENV:'iconos/envios.webp',CAM:'iconos/camara.webp',GAL:'iconos/galeria.webp',WA:'iconos/whatsapp.webp',EDIT:'iconos/editar.webp',PDF:'iconos/pdf.svg',CHECKLIST:'iconos/checklist.webp',MOVIL:'iconos/movilizaciones.webp'};
 const icm=(k,px)=>`<img src="${ICO[k]}" alt="" style="width:${px}px;height:${px}px;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">`;
-const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','PM'],['PENDIENTE','Pendiente'],['CHECKLIST','Check list']];
+const MODS=[['MECANICO','Mecánico'],['LUBRICACION','Lubricación'],['LLANTAS','Llantas'],['GETS','GETs'],['MNTTO_PREV','Mntto. Prev.'],['PENDIENTE','Pendiente'],['CHECKLIST','Check list']];
 /* reporte mecánico: un solo botón para mecánico, eléctrico y soldadura (la especialidad sale del puesto de quien reporta) */
-const MODL={MECANICO:'Mecánico · Eléctrico · Soldadura',MNTTO_PREV:'Mantenimiento Preventivo',CHECKLIST:'Check list de movilización'};
-const gridReg=()=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="ir('${k}')">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${MODL[k]?`<span class="al">${MODL[k]}</span>`:l}</div>`).join('')}</div>`;
+const gridReg=()=>`<div class="acts">${MODS.map(([k,l])=>`<div class="act ${S.BOR&&S.BOR[k]?'curso':''}" onclick="ir('${k}')">${S.BOR&&S.BOR[k]?'<span class="encurso">EN CURSO</span>':''}<div class="ic"><img src="${ICO[k]}" alt=""></div>${l}</div>`).join('')}</div>`;
 const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]||''}</svg>`;
 const AVC={MECANICO:'a1',LUBRICACION:'a2',LLANTAS:'a3',GETS:'a4',MNTTO_PREV:'a5',PENDIENTE:'a6',CHECKLIST:'a1'};
 const TABS=[];
