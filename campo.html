@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.241226-1" data-pagina="REPORTE (app de campo)">
+<meta name="gllr-version" content="V.241226-2" data-pagina="REPORTE (app de campo)">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REPORTE</title>
 <link rel="manifest" href="campo.webmanifest">
@@ -1564,16 +1564,14 @@ async function armarPDFck(r){
   celdas([['Marca',e.marca],['Modelo',e.modelo],['Placa / serie',e.serie_placa]],5.4);
   celdas([['Capacidad',e.capacidad],['Propietario / proveedor',e.propietario],['N° reg.',id8]],5.4);
   /* columnas: descripción + 6 de salida + 6 de llegada */
-  const vw=5.1,dw=CW-12*vw,xo=M+dw,xi=M+dw+6*vw;
-  /* línea roja que separa la descripción, el bloque CHECK-OUT y el bloque CHECK-IN, de arriba abajo de la tabla */
-  const sep=(y0,h)=>{doc.setDrawColor(200,30,30);doc.setLineWidth(0.6);doc.line(xo,y0,xo,y0+h);doc.line(xi,y0,xi,y0+h);};
-  const cab2=()=>{doc.setFillColor(...NV);doc.rect(M,y,CW,4.6,'F');fuente('bold',6.8,[255,255,255]);doc.text('DESCRIPCIÓN DE COMPONENTES',M+1.5,y+3.2);
-      doc.text('CHECK-OUT · SALIDA',xo+3*vw,y+3.2,{align:'center'});doc.text('CHECK-IN · LLEGADA',xi+3*vw,y+3.2,{align:'center'});sep(y,4.6);y+=4.6;};
+  const G=1.8,vw=5.1,dw=CW-12*vw-2*G,xo=M+dw+G,xi=xo+6*vw+G;   // G = espacio en blanco que separa descripción · CHECK-OUT · CHECK-IN
+  const cab2=()=>{doc.setFillColor(...NV);[[M,dw],[xo,6*vw],[xi,6*vw]].forEach(([x,w])=>doc.rect(x,y,w,4.6,'F'));fuente('bold',6.8,[255,255,255]);doc.text('DESCRIPCIÓN DE COMPONENTES',M+1.5,y+3.2);
+      doc.text('CHECK-OUT · SALIDA',xo+3*vw,y+3.2,{align:'center'});doc.text('CHECK-IN · LLEGADA',xi+3*vw,y+3.2,{align:'center'});y+=4.6;};
   const salto=h=>{if(y+h>LIM){doc.addPage();encCk();cab2();return true;}return false;};
-  const LET=()=>{fuente('bold',6,NV);CKV.forEach((v,i)=>{[xo,xi].forEach(x0=>{doc.rect(x0+i*vw,y,vw,4);doc.text(CKL[v]||v,x0+i*vw+vw/2,y+2.9,{align:'center'});});});};
+  const LET=()=>{fuente('bold',6,NV);CKV.forEach((v,i)=>{[xo,xi].forEach(x0=>{doc.setFillColor(226,232,240);borde();doc.rect(x0+i*vw,y,vw,4,'FD');doc.text(CKL[v]||v,x0+i*vw+vw/2,y+2.9,{align:'center'});});});};
   /* datos de salida y llegada */
   const dRow=(k,a,b)=>{borde();doc.rect(M,y,dw,4.4);doc.rect(xo,y,6*vw,4.4);doc.rect(xi,y,6*vw,4.4);fuente('bold',6.8,NV);doc.text(T(k),M+1.5,y+3.1);
-      fuente('normal',7.2);doc.text(T(a||'—'),xo+3*vw,y+3.1,{align:'center'});doc.text(T(b||'—'),xi+3*vw,y+3.1,{align:'center'});sep(y,4.4);y+=4.4;};
+      fuente('normal',7.2);doc.text(T(a||'—'),xo+3*vw,y+3.1,{align:'center'});doc.text(T(b||'—'),xi+3*vw,y+3.1,{align:'center'});y+=4.4;};
   y+=1.5;
   const hrT=x=>x&&x.hrkm!=null?f0(x.hrkm)+(km?' km':' h'):'';
   dRow('Fecha',OUT?fd(OUT.fecha):'',INN?fd(INN.fecha):'');
@@ -1589,11 +1587,11 @@ async function armarPDFck(r){
   const COLV={B:[21,128,61],R:[180,120,0],M:[185,28,28],F:[185,28,28],NA:[90,100,112],PE:[90,100,112]};
   const tick=(X,Y,v)=>{doc.setFont('zapfdingbats','normal');doc.setFontSize(8.5);doc.setTextColor(...(COLV[v]||TX));doc.text('4',X+vw/2,Y+3.1,{align:'center'});};
   const qT=x=>x&&x.q!=null?(x.d==='KG'?` · ${x.q} kg`:x.d==='TN'?` · ${x.q} t`:` · Cant. ${x.q}`):'';
-  secs.forEach(g=>{salto(8.2);doc.setFillColor(226,232,240);doc.rect(M,y,CW,4,'F');borde();doc.rect(M,y,dw,4);fuente('bold',7,NV);doc.text(T(up(g.s)),M+1.5,y+2.9);LET();sep(y,4);y+=4;
+  secs.forEach(g=>{salto(8.2);doc.setFillColor(226,232,240);doc.rect(M,y,dw,4,'F');borde();doc.rect(M,y,dw,4);fuente('bold',7,NV);doc.text(T(up(g.s)),M+1.5,y+2.9);LET();y+=4;
     g.i.forEach(x=>{const k=ckK(x.s,x.i),a=mO.get(k),b=mI.get(k);fuente('normal',6.8);const L=doc.splitTextToSize(T(x.i+(qT(b)||qT(a))),dw-3).slice(0,2),h=L.length>1?6.4:3.9;
-      if(salto(h)){doc.setFillColor(226,232,240);doc.rect(M,y,CW,4,'F');borde();doc.rect(M,y,dw,4);fuente('bold',7,NV);doc.text(T(up(g.s)+' (cont.)'),M+1.5,y+2.9);LET();sep(y,4);y+=4;}
-      borde();doc.rect(M,y,dw,h);for(let i=0;i<12;i++)doc.rect(xo+i*vw,y,vw,h);fuente('normal',6.8);doc.text(L,M+1.5,y+2.8);
-      [[a,xo],[b,xi]].forEach(([q,x0])=>{if(!q||!q.v)return;const i=CKV.indexOf(q.v);if(i>=0)tick(x0+i*vw,y+(h-3.9)/2,q.v);});sep(y,h);y+=h;});});
+      if(salto(h)){doc.setFillColor(226,232,240);doc.rect(M,y,dw,4,'F');borde();doc.rect(M,y,dw,4);fuente('bold',7,NV);doc.text(T(up(g.s)+' (cont.)'),M+1.5,y+2.9);LET();y+=4;}
+      borde();doc.rect(M,y,dw,h);for(let i=0;i<6;i++){doc.rect(xo+i*vw,y,vw,h);doc.rect(xi+i*vw,y,vw,h);}fuente('normal',6.8);doc.text(L,M+1.5,y+2.8);
+      [[a,xo],[b,xi]].forEach(([q,x0])=>{if(!q||!q.v)return;const i=CKV.indexOf(q.v);if(i>=0)tick(x0+i*vw,y+(h-3.9)/2,q.v);});y+=h;});});
   /* observaciones */
   const obsL=cc=>{const L=(cc.items||[]).filter(x=>['M','R','F','PE'].includes(x.v)).map(x=>`• ${oracion(capWA(x.i))} (${CKL[x.v]||x.v})${x.o?': '+oracion(capWA(x.o)):''}`);if(cc.obs)L.push('• '+oracion(capWA(cc.obs)));return L.length?L.join('\n'):'Sin observaciones.';};
   const ow=(CW-3)/2;fuente('normal',7.2);const lo=doc.splitTextToSize(T(OUT?obsL(cO):'—'),ow-3),li=doc.splitTextToSize(T(INN?obsL(cI):'—'),ow-3),ho=Math.max(lo.length,li.length)*3.2+8;
