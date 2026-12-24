@@ -1141,3 +1141,9 @@ drop policy if exists zz_demo_pdm_check_item_upd on public.pdm_check_item;
 create policy zz_demo_pdm_check_item_upd on public.pdm_check_item as restrictive for update to authenticated using (not public.zz_demo_cuenta());
 drop policy if exists zz_demo_pdm_check_item_del on public.pdm_check_item;
 create policy zz_demo_pdm_check_item_del on public.pdm_check_item as restrictive for delete to authenticated using (not public.zz_demo_cuenta());
+
+-- Hoja «Evaluación de neumáticos» (código del formato en Datos maestros)
+-- Se puede volver a ejecutar sin error (no cambia la fila si ya existe).
+insert into public.pdm_check_formato (formato, nombre, titulo, codigo, revision, fecha_rev, tipos, urea, neumaticos, fotos_oblig, fotos_opc, orden, activo)
+values ('NEUMATICOS', 'Evaluación de neumáticos (hoja del informe)', 'EVALUACIÓN DE NEUMÁTICOS', 'Fo.JJC-EQ-01-09', '05', '10.03.2026', '', false, false, '', '', 99, true)
+on conflict (formato) do nothing;
