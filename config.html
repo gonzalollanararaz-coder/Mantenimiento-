@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="gllr-version" content="V.221226-1" data-pagina="Datos maestros">
+<meta name="gllr-version" content="V.241226-1" data-pagina="Datos maestros">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Datos maestros &mdash; UDE</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -137,7 +137,7 @@ const G=[
  {g:'Check list de movilización',it:[
   {id:'ckf',l:'Formatos y tipos de equipo',u:['app'],tb:'pdm_check_formato',key:'formato',orden:'orden',cols:[{k:'formato',l:'Formato',t:'txt',up:1},{k:'nombre',l:'Nombre',t:'txt'},{k:'titulo',l:'Título (equipos del formato)',t:'txt',up:1},{k:'codigo',l:'Código',t:'txt'},{k:'revision',l:'Revisión',t:'txt'},{k:'fecha_rev',l:'Fecha rev.',t:'txt'},
    {k:'tipos',l:'Tipos de equipo (separados por coma)',t:'txt',up:1},{k:'urea',l:'Nivel de urea',t:'bool'},{k:'neumaticos',l:'Hoja de neumáticos',t:'bool'},{k:'fotos_oblig',l:'Fotos obligatorias (separadas por |)',t:'txt'},{k:'fotos_opc',l:'Fotos opcionales (separadas por |)',t:'txt'},C_ORD,C_ACT],
-   d:'Formatos Fo.JJC-EQ-01-07 del check list de movilización / desmovilización de la app REPORTE. El formato se elige solo por el tipo de equipo (sale del nombre del equipo en el maestro, p. ej. EXCAVADORA, VOLQUETE, CAMIONETA, GRUPO ELECTROGENO): escríbelo en «Tipos de equipo». «Hoja de neumáticos» agrega la evaluación de neumáticos (solo a los equipos con llantas en el maestro de llantas). Las fotos obligatorias se piden para guardar. No cambies el código del formato si ya tiene ítems.'},
+   d:'Formatos Fo.JJC-EQ-01-07 del check list de movilización / desmovilización de la app REPORTE. El formato se elige solo por el tipo de equipo (sale del nombre del equipo en el maestro, p. ej. EXCAVADORA, VOLQUETE, CAMIONETA, GRUPO ELECTROGENO): escríbelo en «Tipos de equipo». «Hoja de neumáticos» agrega la evaluación de neumáticos (solo a los equipos con llantas en el maestro de llantas). Las fotos obligatorias se piden para guardar. No cambies el código del formato si ya tiene ítems. La fila NEUMATICOS no es un check list: guarda el Código, la Revisión y la Fecha de la hoja «Evaluación de neumáticos» que va dentro del informe. El Código de cada formato sale también al pie de cada hoja del informe.'},
   {id:'cki',l:'Secciones e ítems',u:['app'],tb:'pdm_check_item',key:'id',orden:'orden',cols:[{k:'formato',l:'Formato',t:'sel',o:['LINEA_AMARILLA','CAMIONES','GRUAS','TRANSPORTE','ESTACIONARIOS','ACCESORIOS']},{k:'seccion',l:'Sección',t:'txt'},{k:'item',l:'Ítem',t:'txt'},
    {k:'dato',l:'Dato extra',t:'sel',o:['','CANT','KG','TN']},{k:'tipos',l:'Solo para tipos de equipo (vacío = todos)',t:'txt',up:1},C_ORD,C_ACT],
    d:'Ítems de cada formato, en el orden de la columna Orden y agrupados por Sección. Cada ítem se califica B · M · R · F · N/A · PE en la salida (check-out) y en la llegada (check-in). «Dato extra» pide además una cantidad (CANT), capacidad en kg (KG) o en toneladas (TN). «Solo para tipos de equipo»: el ítem solo sale para esos tipos (p. ej. la sección Tándem solo para MOTONIVELADORA). Desactivar oculta el ítem en la app y lo conserva en los reportes antiguos.'}]},
